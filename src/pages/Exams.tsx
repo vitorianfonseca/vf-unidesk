@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
+import { useAcademicEvents, Exam } from '@/hooks/useAcademicEvents';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,29 +16,9 @@ import { pt, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-interface Exam {
-  id: string;
-  subject: string;
-  abbreviation: string;
-  date: Date;
-  time: string;
-  location: string;
-  type: 'normal' | 'recurso' | 'especial';
-  status: 'upcoming' | 'completed' | 'missed';
-  grade?: number;
-}
-
-const initialExams: Exam[] = [
-  { id: '1', subject: 'Análise Matemática I', abbreviation: 'AM1', date: addDays(new Date(), 5), time: '09:00', location: 'Pavilhão 1', type: 'normal', status: 'upcoming' },
-  { id: '2', subject: 'Programação I', abbreviation: 'P1', date: addDays(new Date(), 12), time: '14:00', location: 'Anf. III', type: 'normal', status: 'upcoming' },
-  { id: '3', subject: 'Álgebra Linear', abbreviation: 'AL', date: addDays(new Date(), 20), time: '10:00', location: 'Pavilhão 2', type: 'normal', status: 'upcoming' },
-  { id: '4', subject: 'Física I', abbreviation: 'F1', date: addDays(new Date(), -10), time: '09:00', location: 'Pavilhão 1', type: 'normal', status: 'completed', grade: 15 },
-  { id: '5', subject: 'Introdução à Computação', abbreviation: 'IC', date: addDays(new Date(), -5), time: '11:00', location: 'Lab 2.1', type: 'normal', status: 'completed', grade: 17 },
-];
-
 export default function Exams() {
   const { language } = useLanguage();
-  const [exams, setExams] = useState<Exam[]>(initialExams);
+  const { exams, addExam, updateExam, deleteExam: removeExam, markExamCompleted } = useAcademicEvents();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingExam, setEditingExam] = useState<Exam | null>(null);
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'completed'>('all');
@@ -56,9 +37,9 @@ export default function Exams() {
 
     if (exam.status === 'completed') {
       return (
-        <span className="text-sm font-medium text-success-foreground">
-          {exam.grade ? `${exam.grade}/20` : '✓'}
-        </span>
+        <Badge className="bg-success/20 text-green-700">
+          {language === 'pt' ? 'Concluído' : 'Completed'}
+        </Badge>
       );
     }
 
@@ -109,19 +90,17 @@ export default function Exams() {
     if (!form.subject || !form.date) return;
 
     if (editingExam) {
-      setExams(exams.map(e => e.id === editingExam.id ? {
-        ...e,
+      updateExam(editingExam.id, {
         subject: form.subject,
         abbreviation: form.abbreviation,
         date: new Date(form.date),
         time: form.time,
         location: form.location,
         type: form.type,
-      } : e));
+      });
       toast.success(language === 'pt' ? 'Exame atualizado' : 'Exam updated');
     } else {
-      const newExam: Exam = {
-        id: Date.now().toString(),
+      addExam({
         subject: form.subject,
         abbreviation: form.abbreviation,
         date: new Date(form.date),
@@ -129,20 +108,19 @@ export default function Exams() {
         location: form.location,
         type: form.type,
         status: 'upcoming',
-      };
-      setExams([...exams, newExam]);
+      });
       toast.success(language === 'pt' ? 'Exame adicionado' : 'Exam added');
     }
     setIsDialogOpen(false);
   };
 
   const deleteExam = (id: string) => {
-    setExams(exams.filter(e => e.id !== id));
+    removeExam(id);
     toast.success(language === 'pt' ? 'Exame removido' : 'Exam removed');
   };
 
   const markAsCompleted = (id: string, grade?: number) => {
-    setExams(exams.map(e => e.id === id ? { ...e, status: 'completed' as const, grade } : e));
+    markExamCompleted(id, grade);
   };
 
   return (
@@ -167,28 +145,23 @@ export default function Exams() {
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Next Exam */}
-          <Card className={cn(
-            "p-4 border-l-4 bg-card",
-            nextExam ? (() => {
-              const daysUntil = differenceInDays(nextExam.date, new Date());
-              return daysUntil <= 5
-                ? 'border-l-destructive'
-                : daysUntil <= 14
-                  ? 'border-l-warning'
-                  : 'border-l-success';
-            })() : 'border-l-border'
-          )}>
+          <Card className="p-4 bg-card">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Próximo Exame' : 'Next Exam'}</p>
-                {nextExam ? (
-                  <>
-                    <p className="text-lg font-semibold mt-1">{nextExam.abbreviation}</p>
-                    <p className="text-sm text-muted-foreground">{format(nextExam.date, 'PPP', { locale: language === 'pt' ? pt : enUS })}</p>
-                  </>
-                ) : (
-                  <p className="text-lg font-semibold mt-1">{language === 'pt' ? 'Nenhum' : 'None'}</p>
-                )}
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-muted">
+                  <Calendar className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Próximo Exame' : 'Next Exam'}</p>
+                  {nextExam ? (
+                    <>
+                      <p className="text-lg font-semibold mt-1">{nextExam.abbreviation}</p>
+                      <p className="text-sm text-muted-foreground">{format(nextExam.date, 'PPP', { locale: language === 'pt' ? pt : enUS })}</p>
+                    </>
+                  ) : (
+                    <p className="text-lg font-semibold mt-1">{language === 'pt' ? 'Nenhum' : 'None'}</p>
+                  )}
+                </div>
               </div>
               {nextExam && (() => {
                 const daysUntil = differenceInDays(nextExam.date, new Date());
@@ -207,27 +180,37 @@ export default function Exams() {
           </Card>
 
           {/* Upcoming Count */}
-          <Card className="p-6 flex items-center justify-center">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-secondary">
-                <Clock className="h-6 w-6 text-muted-foreground" />
+          <Card className="p-4 bg-card">
+            <div className="flex items-center justify-between h-full">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-muted flex items-center justify-center">
+                  <Clock className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <div className="flex flex-col justify-center">
+                  <p className="text-sm text-muted-foreground leading-tight">{language === 'pt' ? 'Por Fazer' : 'Upcoming'}</p>
+                  <p className="text-lg font-semibold leading-tight">{language === 'pt' ? 'Exames' : 'Exams'}</p>
+                </div>
               </div>
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Por Fazer' : 'Upcoming'}</p>
-                <p className="text-3xl font-bold text-foreground">{upcomingExams.length}</p>
+              <div className="text-2xl font-bold flex items-center">
+                {upcomingExams.length}
               </div>
             </div>
           </Card>
 
           {/* Completed Count */}
-          <Card className="p-6 flex items-center justify-center">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-success/20">
-                <CheckCircle2 className="h-6 w-6 text-success-foreground" />
+          <Card className="p-4 bg-card">
+            <div className="flex items-center justify-between h-full">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-muted flex items-center justify-center">
+                  <CheckCircle2 className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <div className="flex flex-col justify-center">
+                  <p className="text-sm text-muted-foreground leading-tight">{language === 'pt' ? 'Concluídos' : 'Completed'}</p>
+                  <p className="text-lg font-semibold leading-tight">{language === 'pt' ? 'Exames' : 'Exams'}</p>
+                </div>
               </div>
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Concluídos' : 'Completed'}</p>
-                <p className="text-3xl font-bold text-foreground">{exams.filter(e => e.status === 'completed').length}</p>
+              <div className="text-2xl font-bold flex items-center">
+                {exams.filter(e => e.status === 'completed').length}
               </div>
             </div>
           </Card>
@@ -262,12 +245,7 @@ export default function Exams() {
             return (
               <Card
                 key={exam.id}
-                className={cn(
-                  "p-4 transition-all hover:shadow-md bg-card",
-                  exam.status === 'completed' && "border-l-4 border-l-success",
-                  exam.status === 'upcoming' && "border-l-4 border-l-border",
-                  isUrgent && exam.status === 'upcoming' && "border-destructive/50 bg-destructive/5"
-                )}
+                className="p-4 transition-all hover:shadow-md bg-card"
               >
                 <div className="flex items-center gap-4">
                   {/* Subject Icon */}
@@ -322,7 +300,7 @@ export default function Exams() {
                       <span>{language === 'pt' ? 'Tempo restante' : 'Time remaining'}</span>
                       <span>{daysUntil} {language === 'pt' ? 'dias' : 'days'}</span>
                     </div>
-                    <Progress value={Math.max(0, 100 - (daysUntil / 30) * 100)} variant="neutral" className="h-1.5 bg-muted" />
+                    <Progress value={Math.max(0, 100 - (daysUntil / 30) * 100)} className="h-1.5 [&>div]:bg-muted-foreground" />
                   </div>
                 )}
               </Card>
@@ -401,6 +379,7 @@ export default function Exams() {
               </div>
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Época' : 'Type'}</Label>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                 <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as any })}>
                   <SelectTrigger>
                     <SelectValue />

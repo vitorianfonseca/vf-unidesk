@@ -1,0 +1,260 @@
+/* BlockNote Editor Custom Styles - Notion-like Theme */
+
+.blocknote-editor-wrapper {
+  @apply w-full min-h-[500px] bg-background;
+}
+
+/* Read-only mode - hide all editing UI and disable interaction */
+.blocknote-editor-wrapper.read-only-mode .bn-side-menu,
+.blocknote-editor-wrapper.read-only-mode .bn-formatting-toolbar,
+.blocknote-editor-wrapper.read-only-mode .bn-drag-handle,
+.blocknote-editor-wrapper.read-only-mode .bn-add-block-button,
+.blocknote-editor-wrapper.read-only-mode [data-side-menu],
+.blocknote-editor-wrapper.read-only-mode [data-drag-handle],
+.blocknote-editor-wrapper.read-only-mode [data-add-block-button],
+.blocknote-editor-wrapper.read-only-mode .bn-block-outer > div:first-child {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Make editor content non-interactive in read mode */
+.blocknote-editor-wrapper.read-only-mode .bn-editor {
+  pointer-events: none !important;
+  user-select: text !important;
+  cursor: default !important;
+}
+
+.blocknote-editor-wrapper.read-only-mode .bn-editor [contenteditable] {
+  cursor: default !important;
+  caret-color: transparent !important;
+}
+
+/* Hide placeholder text in read mode */
+.blocknote-editor-wrapper.read-only-mode .bn-inline-content[data-is-empty-and-focused]::before,
+.blocknote-editor-wrapper.read-only-mode .bn-block-content[data-is-empty]::before,
+.blocknote-editor-wrapper.read-only-mode [data-placeholder]::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* Main editor container */
+.bn-container {
+  @apply bg-background text-foreground;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+}
+
+/* Editor content area */
+.bn-editor {
+  @apply bg-background px-6 py-4;
+  min-height: 500px;
+}
+
+/* Blocks */
+.bn-block-content {
+  @apply text-foreground;
+}
+
+/* Headings */
+.bn-block-content[data-content-type="heading"] {
+  @apply font-semibold;
+}
+
+.bn-block-content[data-content-type="heading"][data-level="1"] {
+  @apply text-3xl mt-6 mb-2;
+}
+
+.bn-block-content[data-content-type="heading"][data-level="2"] {
+  @apply text-2xl mt-5 mb-2;
+}
+
+.bn-block-content[data-content-type="heading"][data-level="3"] {
+  @apply text-xl mt-4 mb-1;
+}
+
+/* Paragraph */
+.bn-block-content[data-content-type="paragraph"] {
+  @apply text-base leading-relaxed;
+}
+
+/* Lists */
+.bn-block-content[data-content-type="bulletListItem"],
+.bn-block-content[data-content-type="numberedListItem"] {
+  @apply ml-4;
+}
+
+/* Code blocks */
+.bn-block-content[data-content-type="codeBlock"] {
+  @apply bg-secondary/30 rounded-md p-4 font-mono text-sm;
+  border: 1px solid hsl(var(--border));
+}
+
+/* Quotes */
+.bn-block-content[data-content-type="blockquote"] {
+  @apply border-l-4 border-primary pl-4 italic text-muted-foreground;
+}
+
+/* Side menu (drag handle and plus button) */
+.bn-side-menu {
+  @apply text-muted-foreground;
+}
+
+.bn-side-menu-button {
+  @apply hover:bg-accent hover:text-accent-foreground rounded-md transition-colors;
+}
+
+/* Drag handle */
+.bn-drag-handle-menu {
+  @apply cursor-grab active:cursor-grabbing;
+}
+
+/* Slash menu */
+.bn-suggestion-menu {
+  @apply bg-popover border border-border rounded-lg shadow-lg overflow-hidden;
+  max-height: 400px;
+}
+
+.bn-suggestion-menu-item {
+  @apply px-3 py-2 hover:bg-accent cursor-pointer transition-colors;
+}
+
+.bn-suggestion-menu-item[data-selected="true"] {
+  @apply bg-accent text-accent-foreground;
+}
+
+.bn-suggestion-menu-item-title {
+  @apply font-medium text-foreground;
+}
+
+.bn-suggestion-menu-item-badge {
+  @apply text-xs text-muted-foreground;
+}
+
+/* Formatting toolbar */
+.bn-formatting-toolbar {
+  @apply bg-popover border border-border rounded-lg shadow-lg;
+}
+
+.bn-formatting-toolbar-button {
+  @apply hover:bg-accent hover:text-accent-foreground rounded transition-colors;
+}
+
+.bn-formatting-toolbar-button[data-active="true"] {
+  @apply bg-accent text-accent-foreground;
+}
+
+/* Link toolbar */
+.bn-link-toolbar {
+  @apply bg-popover border border-border rounded-lg shadow-lg;
+}
+
+/* File panel */
+.bn-file-panel {
+  @apply bg-secondary/20 border border-border rounded-md p-4;
+}
+
+/* Placeholder text */
+.bn-block-content[data-placeholder]::before {
+  @apply text-muted-foreground/50;
+}
+
+/* Selection */
+.bn-block-content::selection,
+.bn-inline-content::selection {
+  @apply bg-primary/20;
+}
+
+/* Focus styles */
+.bn-editor:focus-within {
+  @apply outline-none;
+}
+
+/* Scrollbar customization */
+.bn-editor::-webkit-scrollbar {
+  @apply w-2;
+}
+
+.bn-editor::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+.bn-editor::-webkit-scrollbar-thumb {
+  @apply bg-border rounded-full;
+}
+
+.bn-editor::-webkit-scrollbar-thumb:hover {
+  @apply bg-border/80;
+}
+
+/* Table styles */
+.bn-table-wrapper {
+  @apply overflow-x-auto;
+}
+
+.bn-table {
+  @apply w-full border-collapse;
+}
+
+.bn-table-cell {
+  @apply border border-border p-2;
+}
+
+.bn-table-header-cell {
+  @apply bg-secondary font-semibold;
+}
+
+/* Image blocks */
+.bn-image {
+  @apply rounded-lg max-w-full;
+}
+
+/* Video blocks */
+.bn-video {
+  @apply rounded-lg max-w-full;
+}
+
+/* Callout blocks */
+.bn-block-content[data-content-type="callout"] {
+  @apply bg-secondary/30 rounded-md p-4 border-l-4;
+}
+
+.bn-block-content[data-content-type="callout"][data-type="info"] {
+  @apply border-blue-500;
+}
+
+.bn-block-content[data-content-type="callout"][data-type="warning"] {
+  @apply border-yellow-500;
+}
+
+.bn-block-content[data-content-type="callout"][data-type="error"] {
+  @apply border-red-500;
+}
+
+.bn-block-content[data-content-type="callout"][data-type="success"] {
+  @apply border-green-500;
+}
+
+/* Loading state */
+.bn-editor-loading {
+  @apply animate-pulse;
+}
+
+/* Animations */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bn-suggestion-menu,
+.bn-formatting-toolbar,
+.bn-link-toolbar {
+  animation: slideIn 0.15s ease-out;
+}

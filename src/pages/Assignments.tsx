@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
+import { useAcademicEvents, Assignment, Priority, AssignmentStatus } from '@/hooks/useAcademicEvents';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,36 +18,19 @@ import { pt, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-type Priority = 'low' | 'medium' | 'high';
-type Status = 'todo' | 'in_progress' | 'completed' | 'submitted';
-
-interface Assignment {
-  id: string;
-  title: string;
-  subject: string;
-  description: string;
-  dueDate: Date;
-  priority: Priority;
-  status: Status;
-  progress: number;
-  grade?: number;
-  files: string[];
-}
-
-const initialAssignments: Assignment[] = [
-  { id: '1', title: 'Projeto Final', subject: 'Programação I', description: 'Desenvolver uma aplicação web com React', dueDate: addDays(new Date(), 7), priority: 'high', status: 'in_progress', progress: 65, files: ['requisitos.pdf'] },
-  { id: '2', title: 'Relatório Lab 3', subject: 'Física I', description: 'Relatório sobre circuitos elétricos', dueDate: addDays(new Date(), 3), priority: 'high', status: 'todo', progress: 0, files: [] },
-  { id: '3', title: 'Exercícios Cap. 5', subject: 'Análise Matemática I', description: 'Resolver exercícios do capítulo sobre integrais', dueDate: addDays(new Date(), 14), priority: 'medium', status: 'todo', progress: 0, files: [] },
-  { id: '4', title: 'Trabalho Grupo', subject: 'Introdução à Computação', description: 'Apresentação sobre redes de computadores', dueDate: addDays(new Date(), -2), priority: 'high', status: 'submitted', progress: 100, grade: 18, files: ['apresentacao.pptx', 'relatorio.pdf'] },
-  { id: '5', title: 'Mini-projeto', subject: 'Álgebra Linear', description: 'Aplicação de matrizes em computação gráfica', dueDate: addDays(new Date(), 21), priority: 'low', status: 'todo', progress: 0, files: [] },
-];
-
 export default function Assignments() {
   const { language } = useLanguage();
-  const [assignments, setAssignments] = useState<Assignment[]>(initialAssignments);
+  const { 
+    assignments, 
+    addAssignment, 
+    updateAssignment, 
+    deleteAssignment: removeAssignment, 
+    updateAssignmentProgress, 
+    markAssignmentSubmitted 
+  } = useAcademicEvents();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
-  const [filter, setFilter] = useState<'all' | Status>('all');
+  const [filter, setFilter] = useState<'all' | AssignmentStatus>('all');
 
   const [form, setForm] = useState({
     title: '',
@@ -58,9 +42,9 @@ export default function Assignments() {
 
   const getPriorityColor = (priority: Priority) => {
     switch (priority) {
-      case 'high': return 'bg-destructive/20 text-destructive-foreground';
-      case 'medium': return 'bg-secondary text-foreground';
-      case 'low': return 'bg-secondary text-muted-foreground';
+      case 'high': return 'bg-destructive/20 text-red-700';
+      case 'medium': return 'bg-warning/20 text-amber-700';
+      case 'low': return 'bg-success/20 text-green-700';
     }
   };
 
@@ -70,22 +54,22 @@ export default function Assignments() {
     switch (assignment.status) {
       case 'submitted':
         return (
-          <Badge className="bg-success/20 text-success-foreground">
+          <Badge className="bg-success/20 text-green-700">
             <CheckCircle2 className="h-3 w-3 mr-1" />
             {assignment.grade ? `${assignment.grade}/20` : (language === 'pt' ? 'Entregue' : 'Submitted')}
           </Badge>
         );
       case 'completed':
-        return <Badge className="bg-success/20 text-success-foreground">{language === 'pt' ? 'Concluído' : 'Completed'}</Badge>;
+        return <Badge className="bg-success/20 text-green-700">{language === 'pt' ? 'Concluído' : 'Completed'}</Badge>;
       case 'in_progress':
         return <Badge className="bg-secondary text-foreground">{language === 'pt' ? 'Em Progresso' : 'In Progress'}</Badge>;
       default:
         if (daysUntil < 0) {
-          return <Badge className="bg-destructive/20 text-destructive-foreground">{language === 'pt' ? 'Atrasado' : 'Overdue'}</Badge>;
+          return <Badge className="bg-destructive/20 text-red-700">{language === 'pt' ? 'Atrasado' : 'Overdue'}</Badge>;
         }
         if (daysUntil <= 2) {
           return (
-            <Badge className="bg-destructive/20 text-destructive-foreground animate-pulse">
+            <Badge className="bg-destructive/20 text-red-700 animate-pulse">
               <AlertTriangle className="h-3 w-3 mr-1" />
               {daysUntil === 0 ? (language === 'pt' ? 'Hoje!' : 'Today!') : `${daysUntil}d`}
             </Badge>
@@ -132,18 +116,16 @@ export default function Assignments() {
     if (!form.title || !form.subject || !form.dueDate) return;
 
     if (editingAssignment) {
-      setAssignments(assignments.map(a => a.id === editingAssignment.id ? {
-        ...a,
+      updateAssignment(editingAssignment.id, {
         title: form.title,
         subject: form.subject,
         description: form.description,
         dueDate: new Date(form.dueDate),
         priority: form.priority,
-      } : a));
+      });
       toast.success(language === 'pt' ? 'Trabalho atualizado' : 'Assignment updated');
     } else {
-      const newAssignment: Assignment = {
-        id: Date.now().toString(),
+      addAssignment({
         title: form.title,
         subject: form.subject,
         description: form.description,
@@ -152,28 +134,23 @@ export default function Assignments() {
         status: 'todo',
         progress: 0,
         files: [],
-      };
-      setAssignments([...assignments, newAssignment]);
+      });
       toast.success(language === 'pt' ? 'Trabalho adicionado' : 'Assignment added');
     }
     setIsDialogOpen(false);
   };
 
   const deleteAssignment = (id: string) => {
-    setAssignments(assignments.filter(a => a.id !== id));
+    removeAssignment(id);
     toast.success(language === 'pt' ? 'Trabalho removido' : 'Assignment removed');
   };
 
   const updateProgress = (id: string, progress: number) => {
-    setAssignments(assignments.map(a => a.id === id ? {
-      ...a,
-      progress,
-      status: progress === 100 ? 'completed' : progress > 0 ? 'in_progress' : 'todo',
-    } : a));
+    updateAssignmentProgress(id, progress);
   };
 
   const markAsSubmitted = (id: string) => {
-    setAssignments(assignments.map(a => a.id === id ? { ...a, status: 'submitted', progress: 100 } : a));
+    markAssignmentSubmitted(id);
     toast.success(language === 'pt' ? 'Marcado como entregue' : 'Marked as submitted');
   };
 
@@ -198,10 +175,10 @@ export default function Assignments() {
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="p-4 border-l-4 border-l-warning">
+          <Card className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-warning/10">
-                <Clock className="h-5 w-5 text-warning" />
+              <div className="p-2 rounded-lg bg-warning/20">
+                <Clock className="h-5 w-5 text-amber-600" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Pendentes' : 'Pending'}</p>
@@ -210,10 +187,10 @@ export default function Assignments() {
             </div>
           </Card>
 
-          <Card className="p-4 border-l-4 border-l-destructive">
+          <Card className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-destructive/10">
-                <AlertTriangle className="h-5 w-5 text-destructive" />
+              <div className="p-2 rounded-lg bg-destructive/20">
+                <AlertTriangle className="h-5 w-5 text-red-700" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Urgentes' : 'Urgent'}</p>
@@ -222,10 +199,10 @@ export default function Assignments() {
             </div>
           </Card>
 
-          <Card className="p-4 border-l-4 border-l-success">
+          <Card className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-success/10">
-                <CheckCircle2 className="h-5 w-5 text-success" />
+              <div className="p-2 rounded-lg bg-success/20">
+                <CheckCircle2 className="h-5 w-5 text-green-700" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Entregues' : 'Submitted'}</p>
@@ -243,7 +220,7 @@ export default function Assignments() {
               className={cn(
                 "px-4 py-2 text-sm font-medium transition-all",
                 filter === f
-                  ? "text-neutral-accent border-b-2 border-primary"
+                  ? "text-foreground border-b-2 border-primary"
                   : "text-muted-foreground hover:text-foreground"
               )}
               onClick={() => setFilter(f)}
@@ -267,19 +244,12 @@ export default function Assignments() {
             return (
               <Card
                 key={assignment.id}
-                className={cn(
-                  "p-4 transition-all hover:shadow-md",
-                  assignment.priority === 'high' && "border-l-4 border-l-destructive",
-                  assignment.priority === 'medium' && "border-l-4 border-l-warning"
-                )}
+                className="p-4 transition-all hover:shadow-md"
               >
                 <div className="flex items-start gap-4">
                   {/* Icon */}
-                  <div className="w-12 h-12 rounded-full bg-neutral-accent flex items-center justify-center shrink-0 relative">
-                    <FileText className="h-6 w-6 text-white" />
-                    {isOverdue && (
-                      <AlertTriangle className="h-4 w-4 text-destructive absolute -top-1 -right-1" />
-                    )}
+                  <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center shrink-0">
+                    <FileText className="h-6 w-6 text-muted-foreground" />
                   </div>
 
                   {/* Content */}
@@ -366,7 +336,7 @@ export default function Assignments() {
 
           {filteredAssignments.length === 0 && (
             <Card className="p-8 text-center">
-              <FileText className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+              <FileText className="h-12 w-12 mx-auto text-gray-700 mb-4" />
               <p className="text-muted-foreground">
                 {language === 'pt' ? 'Nenhum trabalho encontrado' : 'No assignments found'}
               </p>

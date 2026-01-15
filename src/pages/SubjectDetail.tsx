@@ -1,0 +1,631 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AppSidebar } from '@/components/layout/AppSidebar';
+import { AppHeader } from '@/components/layout/AppHeader';
+import { BlockNoteEditor } from '@/components/editor/BlockNoteEditor';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import type { Json } from '@/integrations/supabase/types';
+import { Plus, ArrowLeft, Pin, PinOff, Trash2, Folder, FolderPlus, FileText, Search, FolderOpen, Sparkles, ChevronLeft, ChevronRight, Eye, Pencil } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useSubjectByCode } from '@/hooks/use-subjects';
+import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent } from '@/hooks/use-notes';
+import { useCreateFolder, useFolderTree } from '@/hooks/use-folders';
+import { cn } from '@/lib/utils';
+import { seedDemoDataForSubject } from '@/utils/seed-demo-data';
+import { toast } from 'sonner';
+
+export default function SubjectDetail() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const subjectCode = searchParams.get('code');
+  const { data: subject, isLoading: subjectLoading } = useSubjectByCode(subjectCode || '');
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    const saved = localStorage.getItem("sidebarCollapsed");
+    return saved === "true";
+  });
+
+  const subjectId = subject?.id || '';
+
+  // Debug logs
+  useEffect(() => {
+    console.log('====================================');
+    console.log('SubjectDetail Debug:');
+    console.log('  URL code:', subjectCode);
+    console.log('  Subject data:', subject);
+    console.log('  Subject ID:', subjectId);
+    console.log('  Loading:', subjectLoading);
+    console.log('====================================');
+
+    if (!subjectLoading && !subject && subjectCode) {
+      console.error('⚠️ PROBLEMA: Cadeira não encontrada!');
+      console.error('O código no URL não corresponde a nenhuma cadeira na BD');
+      toast.error(`Cadeira "${subjectCode}" não encontrada`);
+    }
+  }, [subjectCode, subject, subjectId, subjectLoading]);
+
+  const { data: remoteNotes = [], isLoading: notesLoading } = useSubjectNotes(subjectId);
+  const { data: folderTree = [], isLoading: foldersLoading } = useFolderTree(subjectId);
+  const createNoteMutation = useCreateNote();
+  const updateNoteMutation = useUpdateNote();
+  const updateContentMutation = useUpdateNoteContent();
+  const deleteNoteMutation = useDeleteNote();
+  const togglePinMutation = useTogglePinNote();
+  const createFolderMutation = useCreateFolder();
+
+  type LocalNote = {
+    id: string;
+    title: string;
+    content: Json;
+    isPinned?: boolean;
+    folder_id?: string;
+  };
+
+  const [notes, setNotes] = useState<LocalNote[]>([]);
+  const [selectedId, setSelectedId] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [notesSidebarCollapsed, setNotesSidebarCollapsed] = useState(false);
+  const [isReadMode, setIsReadMode] = useState(false);
+  const [showNewFolder, setShowNewFolder] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!remoteNotes || remoteNotes.length === 0) return;
+    const mapped: LocalNote[] = remoteNotes.map(n => ({ 
+      id: n.id, 
+      title: n.title, 
+      content: n.content, 
+      isPinned: n.is_pinned,
+      folder_id: n.folder_id || undefined,
+    }));
+    setNotes(mapped);
+    if (!selectedId && mapped.length > 0) setSelectedId(mapped[0].id);
+  }, [remoteNotes]);
+
+  const selectedNote = useMemo(() => notes.find(n => n.id === selectedId) || null, [notes, selectedId]);
+
+  const createNote = async (folderId?: string) => {
+    console.log('createNote called:', { subjectId, folderId });
+
+    if (!subjectId) {
+      toast.error('A cadeira ainda não foi carregada.');
+      console.error('subjectId is empty');
+      return;
+    }
+
+    try {
+      toast.loading('A criar nota...', { id: 'create-note' });
+      const content = [{ type: 'paragraph', content: [{ type: 'text', text: '' }] }];
+      const created = await createNoteMutation.mutateAsync({
+        subject_id: subjectId,
+        folder_id: folderId || null,
+        title: 'Nova nota',
+        content: content as Json,
+        position: (remoteNotes?.length || 0) + 1,
+        is_pinned: false,
+      });
+      setSelectedId(created.id);
+      toast.success('Nota criada!', { id: 'create-note' });
+    } catch (error) {
+      console.error('Erro ao criar nota:', error);
+      toast.error('Erro ao criar nota', { id: 'create-note' });
+    }
+  };
+
+  const createFolder = async () => {
+    console.log('createFolder called:', { subjectId, newFolderName });
+
+    if (!subjectId) {
+      toast.error('A cadeira ainda não foi carregada.');
+      return;
+    }
+
+    if (!newFolderName.trim()) {
+      toast.error('Por favor, insere um nome para a pasta.');
+      return;
+    }
+
+    try {
+      toast.loading('A criar pasta...', { id: 'create-folder' });
+      await createFolderMutation.mutateAsync({
+        subject_id: subjectId,
+        name: newFolderName,
+        position: folderTree.length + 1,
+      });
+      setNewFolderName('');
+      setShowNewFolder(false);
+      toast.success('Pasta criada!', { id: 'create-folder' });
+    } catch (error) {
+      console.error('Erro ao criar pasta:', error);
+      toast.error('Erro ao criar pasta', { id: 'create-folder' });
+    }
+  };
+
+  const updateNoteTitle = (id: string, title: string) => {
+    setNotes(prev => prev.map(n => n.id === id ? { ...n, title } : n));
+    updateNoteMutation.mutate({ id, updates: { title } });
+  };
+
+  const updateNoteContent = (id: string, content: Json) => {
+    setNotes(prev => prev.map(n => n.id === id ? { ...n, content } : n));
+    updateContentMutation.mutate({ id, content });
+  };
+
+  const togglePin = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setNotes(prev => prev.map(n => n.id === id ? { ...n, isPinned: !n.isPinned } : n));
+    togglePinMutation.mutate(id);
+  };
+
+  const deleteNote = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm('Eliminar esta nota?')) return;
+    setNotes(prev => prev.filter(n => n.id !== id));
+    deleteNoteMutation.mutate(id);
+    if (selectedId === id) {
+      const remaining = notes.filter(n => n.id !== id);
+      if (remaining.length > 0) setSelectedId(remaining[0].id);
+      else setSelectedId('');
+    }
+  };
+
+  const toggleFolder = (folderId: string) => {
+    setExpandedFolders(prev => {
+      const next = new Set(prev);
+      if (next.has(folderId)) next.delete(folderId);
+      else next.add(folderId);
+      return next;
+    });
+  };
+
+  const handleSeedDemoData = async () => {
+    if (!subjectId) {
+      toast.error('Cadeira não carregada');
+      return;
+    }
+
+    toast.loading('A criar dados de exemplo...', { id: 'seed' });
+    const result = await seedDemoDataForSubject(subjectId);
+
+    if (result.success) {
+      toast.success('Dados de exemplo criados!', { id: 'seed' });
+      // Refresh will happen automatically via query invalidation
+    } else {
+      toast.error('Erro ao criar dados de exemplo', { id: 'seed' });
+    }
+  };
+
+  const filteredNotes = notes.filter(n => 
+    !searchQuery || n.title.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const pinnedNotes = filteredNotes.filter(n => n.isPinned && !n.folder_id);
+  const rootNotes = filteredNotes.filter(n => !n.isPinned && !n.folder_id);
+
+  // Error state if subject not found
+  if (!subjectLoading && !subject && subjectCode) {
+    return (
+      <div className="min-h-screen bg-background flex">
+        <AppSidebar
+          collapsed={sidebarCollapsed}
+          onToggle={() => {
+            localStorage.setItem("sidebarCollapsed", String(!sidebarCollapsed));
+            setSidebarCollapsed(!sidebarCollapsed);
+          }}
+        />
+        <div
+          className="flex-1 flex flex-col items-center justify-center"
+          style={{ marginLeft: sidebarCollapsed ? '64px' : '240px' }}
+        >
+          <div className="text-center max-w-md p-8">
+            <div className="text-6xl mb-4">⚠️</div>
+            <h1 className="text-2xl font-bold mb-2">Cadeira não encontrada</h1>
+            <p className="text-muted-foreground mb-6">
+              A cadeira com o código "<span className="font-mono font-semibold">{subjectCode}</span>" não foi encontrada na base de dados.
+            </p>
+            <div className="space-y-2 text-sm text-muted-foreground text-left bg-secondary/20 p-4 rounded-lg mb-6">
+              <p className="font-semibold">Possíveis causas:</p>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>A cadeira ainda não foi criada</li>
+                <li>O código no URL não corresponde ao código da cadeira</li>
+                <li>Não tens permissão para aceder a esta cadeira</li>
+              </ul>
+            </div>
+            <Button onClick={() => navigate('/cadeiras')}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Voltar para Cadeiras
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background flex">
+      {/* App Sidebar */}
+      <AppSidebar
+        collapsed={sidebarCollapsed}
+        onToggle={() => {
+          localStorage.setItem("sidebarCollapsed", String(!sidebarCollapsed));
+          setSidebarCollapsed(!sidebarCollapsed);
+        }}
+      />
+
+      {/* Main area */}
+      <div
+        className="flex-1 flex flex-col"
+        style={{ marginLeft: sidebarCollapsed ? '64px' : '240px' }}
+      >
+        {/* App Header */}
+        <AppHeader />
+
+        {/* Top bar */}
+        <div 
+          className="h-14 px-6 flex items-center justify-between bg-white shrink-0 border-b border-border"
+        >
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
+              <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+            </Button>
+            <h1 className="text-lg font-semibold text-foreground">
+              {subject?.name || subjectCode || 'Cadeira'}
+            </h1>
+          </div>
+          <div className="flex items-center gap-3">
+            {!isReadMode && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  console.log('Nova nota button clicked, subjectId:', subjectId);
+                  createNote();
+                }}
+                disabled={!subjectId}
+                title={!subjectId ? 'A carregar cadeira...' : 'Criar nova nota'}
+              >
+                <Plus className="h-4 w-4 mr-2" /> Nova nota
+              </Button>
+            )}
+            
+            {/* Mode Toggle */}
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={() => setIsReadMode(!isReadMode)}
+                    className={cn(
+                      "relative inline-flex h-9 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
+                      isReadMode ? "bg-primary" : "bg-muted"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "pointer-events-none flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-lg ring-0 transition-transform",
+                        isReadMode ? "translate-x-8" : "translate-x-0.5"
+                      )}
+                    >
+                      {isReadMode ? (
+                        <Eye className="h-4 w-4 text-foreground" />
+                      ) : (
+                        <Pencil className="h-4 w-4 text-foreground" />
+                      )}
+                    </span>
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>{isReadMode ? 'Modo Leitura' : 'Modo Edição'}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        </div>
+
+        {/* Content area */}
+        <div className="flex-1 flex min-h-0 relative">
+          {/* Collapsed sidebar indicator */}
+          {notesSidebarCollapsed && (
+            <div className="w-10 bg-white border-r border-border flex flex-col items-center pt-3 shrink-0">
+              <button
+                onClick={() => setNotesSidebarCollapsed(false)}
+                className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-secondary transition-colors"
+                title="Expandir painel de notas"
+              >
+                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              </button>
+            </div>
+          )}
+
+          {/* Notes Sidebar */}
+          <div 
+            className={cn(
+              "bg-white flex flex-col shrink-0 border-r border-border transition-all duration-300",
+              notesSidebarCollapsed ? "w-0 overflow-hidden" : "w-72"
+            )}
+          >
+            {/* Search - same height as title area */}
+            <div className="h-[52px] px-3 flex items-center gap-2 border-b border-border">
+              <div className="relative flex-1">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Pesquisar notas..."
+                  className="pl-8 h-9"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <button
+                onClick={() => setNotesSidebarCollapsed(true)}
+                className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-secondary transition-colors shrink-0"
+                title="Colapsar painel de notas"
+              >
+                <ChevronLeft className="h-4 w-4 text-muted-foreground" />
+              </button>
+            </div>
+
+            {/* Notes tree */}
+            <div className="flex-1 overflow-y-auto p-2">
+              {(notesLoading || subjectLoading || foldersLoading) && (
+                <p className="text-xs text-muted-foreground px-2 py-4">A carregar...</p>
+              )}
+
+              {/* Empty state */}
+              {!notesLoading && !foldersLoading && !subjectLoading &&
+               folderTree.length === 0 && notes.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+                  <FolderPlus className="h-12 w-12 text-muted-foreground/30 mb-3" />
+                  <p className="text-sm font-medium text-muted-foreground mb-1">
+                    Ainda não tens notas
+                  </p>
+                  <p className="text-xs text-muted-foreground/70 mb-4">
+                    Cria uma pasta ou nota para começar
+                  </p>
+                  <div className="flex flex-col gap-2 w-full">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => createNote()}
+                      className="w-full"
+                    >
+                      <Plus className="h-3 w-3 mr-1.5" />
+                      Criar primeira nota
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleSeedDemoData}
+                      className="w-full text-xs"
+                    >
+                      <Sparkles className="h-3 w-3 mr-1.5" />
+                      Criar dados de exemplo
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Pinned */}
+              {pinnedNotes.length > 0 && (
+                <div className="mb-2">
+                  <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Fixadas</div>
+                  {pinnedNotes.map(n => (
+                    <NoteItem
+                      key={n.id}
+                      note={n}
+                      isSelected={selectedId === n.id}
+                      onSelect={() => setSelectedId(n.id)}
+                      onTogglePin={(e) => togglePin(n.id, e)}
+                      onDelete={(e) => deleteNote(n.id, e)}
+                      isReadMode={isReadMode}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* Folders */}
+              {folderTree.map(folder => (
+                <FolderItem
+                  key={folder.id}
+                  folder={folder}
+                  expanded={expandedFolders.has(folder.id)}
+                  onToggle={() => toggleFolder(folder.id)}
+                  selectedNoteId={selectedId}
+                  onNoteSelect={setSelectedId}
+                  onTogglePin={togglePin}
+                  onDeleteNote={deleteNote}
+                  onCreateNote={() => createNote(folder.id)}
+                  isReadMode={isReadMode}
+                />
+              ))}
+
+              {/* Root notes */}
+              {rootNotes.length > 0 && (
+                <div className="mt-2">
+                  <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Notas</div>
+                  {rootNotes.map(n => (
+                    <NoteItem
+                      key={n.id}
+                      note={n}
+                      isSelected={selectedId === n.id}
+                      onSelect={() => setSelectedId(n.id)}
+                      onTogglePin={(e) => togglePin(n.id, e)}
+                      onDelete={(e) => deleteNote(n.id, e)}
+                      isReadMode={isReadMode}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* New folder button */}
+              {!isReadMode && (
+                <button
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm text-muted-foreground hover:bg-secondary/50 transition-colors mt-2"
+                  onClick={() => {
+                    console.log('Nova pasta button clicked');
+                    setShowNewFolder(true);
+                  }}
+                >
+                  <FolderPlus className="h-4 w-4" />
+                  Nova pasta
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Editor */}
+          <div className="flex-1 flex flex-col min-h-0 bg-[#fafafa]">
+            {selectedNote ? (
+              <>
+                {/* Title - aligned with sidebar search */}
+                <div className="h-[52px] px-8 flex items-center shrink-0 bg-white border-b border-border">
+                  <Input
+                    value={selectedNote.title}
+                    onChange={(e) => !isReadMode && updateNoteTitle(selectedNote.id, e.target.value)}
+                    className="text-2xl font-semibold border-0 px-0 focus-visible:ring-0 shadow-none bg-transparent h-auto"
+                    placeholder="Título da nota"
+                    readOnly={isReadMode}
+                  />
+                </div>
+                {/* Editor */}
+                <div className="flex-1 overflow-y-auto px-8 py-6">
+                  <BlockNoteEditor
+                    key={selectedNote.id}
+                    initialContent={selectedNote.content}
+                    onChange={(content) => updateNoteContent(selectedNote.id, content)}
+                    editable={!isReadMode}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="flex-1 flex items-center justify-center text-muted-foreground">
+                <div className="text-center">
+                  <FileText className="h-12 w-12 mx-auto mb-3 opacity-20" />
+                  <p>Seleciona uma nota para editar</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* New folder dialog */}
+      <Dialog open={showNewFolder} onOpenChange={setShowNewFolder}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nova pasta</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div>
+              <Label>Nome da pasta</Label>
+              <Input
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                placeholder="Ex: Aulas, Resumos, Projetos"
+                onKeyDown={(e) => e.key === 'Enter' && createFolder()}
+              />
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="ghost" onClick={() => setShowNewFolder(false)}>Cancelar</Button>
+              <Button onClick={createFolder}>Criar</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function NoteItem({ 
+  note, 
+  isSelected, 
+  onSelect, 
+  onTogglePin, 
+  onDelete,
+  isReadMode = false,
+}: { 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  note: any; 
+  isSelected: boolean; 
+  onSelect: () => void; 
+  onTogglePin: (e: React.MouseEvent) => void; 
+  onDelete: (e: React.MouseEvent) => void; 
+  isReadMode?: boolean;
+}) {
+  return (
+    <button
+      className={cn(
+        'w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors group',
+        isSelected ? 'bg-secondary text-foreground' : 'hover:bg-secondary/50 text-muted-foreground'
+      )}
+      onClick={onSelect}
+    >
+      <FileText className="h-4 w-4 shrink-0" />
+      <span className="flex-1 truncate text-left">{note.title}</span>
+      {!isReadMode && (
+        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100">
+          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onTogglePin}>
+            {note.isPinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
+          </Button>
+          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onDelete}>
+            <Trash2 className="h-3 w-3" />
+          </Button>
+        </div>
+      )}
+    </button>
+  );
+}
+
+function FolderItem({ 
+  folder, 
+  expanded, 
+  onToggle, 
+  selectedNoteId, 
+  onNoteSelect, 
+  onTogglePin, 
+  onDeleteNote,
+  onCreateNote,
+  isReadMode = false,
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+}: any) {
+  const notes = folder.notes || [];
+  
+  return (
+    <div className="mb-1">
+      <button
+        className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded text-sm hover:bg-secondary/50 transition-colors group"
+        onClick={onToggle}
+      >
+        <div className="h-4 w-4 flex items-center justify-center shrink-0">
+          {expanded ? <FolderOpen className="h-4 w-4 text-muted-foreground" /> : <Folder className="h-4 w-4 text-muted-foreground" />}
+        </div>
+        <span className="flex-1 truncate text-left text-muted-foreground">{folder.name}</span>
+        {!isReadMode && (
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-6 w-6 opacity-0 group-hover:opacity-100" 
+            onClick={(e) => { e.stopPropagation(); onCreateNote(); }}
+          >
+            <Plus className="h-3 w-3" />
+          </Button>
+        )}
+      </button>
+      {expanded && notes.length > 0 && (
+        <div className="ml-4 mt-0.5">
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          {notes.map((n: any) => (
+            <NoteItem
+              key={n.id}
+              note={n}
+              isSelected={selectedNoteId === n.id}
+              onSelect={() => onNoteSelect(n.id)}
+              onTogglePin={(e) => onTogglePin(n.id, e)}
+              onDelete={(e) => onDeleteNote(n.id, e)}
+              isReadMode={isReadMode}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

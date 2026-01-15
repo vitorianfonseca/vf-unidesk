@@ -8,46 +8,15 @@ import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { ChevronRight, ChevronLeft, GraduationCap, Building2, Calendar } from 'lucide-react';
-
-const universities = [
-  'Universidade de Lisboa',
-  'Universidade do Porto',
-  'Universidade de Coimbra',
-  'Universidade Nova de Lisboa',
-  'Universidade do Minho',
-  'Universidade de Aveiro',
-  'ISCTE - Instituto Universitário de Lisboa',
-  'Universidade Católica Portuguesa',
-  'Instituto Politécnico de Lisboa',
-  'Instituto Politécnico do Porto',
-  'Instituto Politécnico de Coimbra',
-  'Instituto Politécnico de Setúbal',
-  'Instituto Politécnico de Leiria',
-  'Instituto Politécnico de Santarém',
-  'Instituto Politécnico de Viana do Castelo',
-  'Instituto Politécnico de Bragança',
-  'Instituto Politécnico de Beja',
-  'Instituto Politécnico de Castelo Branco',
-  'Instituto Politécnico de Tomar',
-  'Instituto Politécnico de Portalegre',
-  'Outra',
-];
-
-const courses = [
-  'Engenharia Informática',
-  'Engenharia Eletrotécnica',
-  'Engenharia Mecânica',
-  'Engenharia Civil',
-  'Medicina',
-  'Direito',
-  'Economia',
-  'Gestão',
-  'Psicologia',
-  'Arquitetura',
-  'Design',
-  'Outro',
-];
+import { ChevronRight, ChevronLeft, GraduationCap, Building2, Calendar, BookOpen, Loader2, Sparkles } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { 
+  useInstituicoes, 
+  useCursosPorInstituicao, 
+  useCadeirasAteAnoSemestre,
+  useCriarCadeirasUtilizador 
+} from '@/hooks/use-institutions';
+import type { Instituicao } from '@/types/institutions';
 
 export default function Onboarding() {
   const { user, loading: authLoading } = useAuth();
@@ -57,12 +26,32 @@ export default function Onboarding() {
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
-    university: '',
+    institutionId: '',
+    institutionName: '',
     studentNumber: '',
-    course: '',
+    courseId: '',
+    courseName: '',
     academicYear: '',
     currentSemester: '',
   });
+
+  // Buscar instituições
+  const { data: instituicoes, isLoading: loadingInstituicoes } = useInstituicoes();
+  
+  // Buscar cursos quando instituição é selecionada
+  const { data: cursos, isLoading: loadingCursos } = useCursosPorInstituicao(
+    formData.institutionId || undefined
+  );
+  
+  // Preview das cadeiras até ao ano/semestre selecionado
+  const { data: previewCadeiras } = useCadeirasAteAnoSemestre(
+    formData.courseId || undefined,
+    formData.academicYear ? parseInt(formData.academicYear) : undefined,
+    formData.currentSemester ? (parseInt(formData.currentSemester) as 1 | 2) : undefined
+  );
+  
+  // Mutation para criar cadeiras
+  const criarCadeiras = useCriarCadeirasUtilizador();
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -76,7 +65,7 @@ export default function Onboarding() {
     }
   }, [profile, navigate]);
 
-  const totalSteps = 3;
+  const totalSteps = 4;
 
   const handleNext = () => {
     if (step < totalSteps) {
@@ -90,26 +79,71 @@ export default function Onboarding() {
     }
   };
 
+  const handleInstitutionSelect = (institutionId: string) => {
+    const instituicao = instituicoes?.find(i => i.id === institutionId);
+    setFormData({ 
+      ...formData, 
+      institutionId, 
+      institutionName: instituicao?.nome || '',
+      courseId: '',
+      courseName: '',
+    });
+  };
+
+  const handleCourseSelect = (courseId: string) => {
+    const curso = cursos?.find(c => c.id === courseId);
+    setFormData({ 
+      ...formData, 
+      courseId, 
+      courseName: curso?.nome || '',
+    });
+  };
+
   const handleComplete = async () => {
+    if (!user) return;
+    
     setSaving(true);
     
-    const { error } = await updateProfile({
-      university: formData.university || null,
-      student_number: formData.studentNumber || null,
-      course: formData.course || null,
-      academic_year: formData.academicYear ? parseInt(formData.academicYear) : null,
-      current_semester: formData.currentSemester ? parseInt(formData.currentSemester) : null,
-      onboarding_completed: true,
-    });
+    try {
+      // 1. Update profile
+      const { error } = await updateProfile({
+        university: formData.institutionName || null,
+        student_number: formData.studentNumber || null,
+        course: formData.courseName || null,
+        academic_year: formData.academicYear ? parseInt(formData.academicYear) : null,
+        current_semester: formData.currentSemester ? parseInt(formData.currentSemester) : null,
+        onboarding_completed: true,
+      });
 
-    if (error) {
-      toast.error('Erro ao guardar informações');
-    } else {
-      toast.success('Perfil configurado com sucesso!');
+      if (error) {
+        throw error;
+      }
+
+      // 2. Criar cadeiras se curso selecionado
+      if (formData.courseId && formData.academicYear && formData.currentSemester) {
+        try {
+          await criarCadeiras.mutateAsync({
+            userId: user.id,
+            cursoId: formData.courseId,
+            anoCurricular: parseInt(formData.academicYear),
+            semestreAtual: parseInt(formData.currentSemester) as 1 | 2,
+          });
+          toast.success('Perfil e cadeiras configurados com sucesso!');
+        } catch (subjectError) {
+          console.error('Erro ao criar cadeiras:', subjectError);
+          toast.success('Perfil configurado! (Cadeiras serão adicionadas manualmente)');
+        }
+      } else {
+        toast.success('Perfil configurado com sucesso!');
+      }
+      
       navigate('/');
+    } catch (err) {
+      toast.error('Erro ao guardar informações');
+      console.error(err);
+    } finally {
+      setSaving(false);
     }
-    
-    setSaving(false);
   };
 
   const handleSkip = async () => {
@@ -118,6 +152,14 @@ export default function Onboarding() {
     navigate('/');
     setSaving(false);
   };
+
+  // Agrupar instituições por tipo
+  const gruposInstituicoes = instituicoes?.reduce((acc, inst) => {
+    const label = inst.tipo || 'Outras';
+    if (!acc[label]) acc[label] = [];
+    acc[label].push(inst);
+    return acc;
+  }, {} as Record<string, Instituicao[]>);
 
   if (authLoading || profileLoading) {
     return (
@@ -177,33 +219,51 @@ export default function Onboarding() {
         </div>
 
         <Card className="p-6 shadow-lg border-border/50">
-          {/* Step 1: University */}
+          {/* Step 1: Institution */}
           {step === 1 && (
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-primary/10">
+                <div className="p-2 rounded-xl bg-primary/10">
                   <Building2 className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h2 className="font-semibold text-foreground">Universidade</h2>
+                  <h2 className="font-semibold text-foreground">Instituição</h2>
                   <p className="text-sm text-muted-foreground">Onde estudas?</p>
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Universidade</Label>
+                  <Label>Universidade / Politécnico</Label>
                   <Select
-                    value={formData.university}
-                    onValueChange={(value) => setFormData({ ...formData, university: value })}
+                    value={formData.institutionId}
+                    onValueChange={handleInstitutionSelect}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Seleciona a tua universidade" />
+                      <SelectValue placeholder={loadingInstituicoes ? "A carregar..." : "Seleciona a tua instituição"} />
                     </SelectTrigger>
-                    <SelectContent>
-                      {universities.map((uni) => (
-                        <SelectItem key={uni} value={uni}>{uni}</SelectItem>
-                      ))}
+                    <SelectContent className="max-h-80">
+                      {loadingInstituicoes ? (
+                        <div className="flex items-center justify-center py-4">
+                          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                        </div>
+                      ) : (
+                        gruposInstituicoes && Object.entries(gruposInstituicoes).map(([grupo, lista]) => (
+                          <div key={grupo}>
+                            <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                              {grupo}
+                            </div>
+                            {lista.map((inst) => (
+                              <SelectItem key={inst.id} value={inst.id}>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium">{inst.sigla}</span>
+                                  <span className="text-muted-foreground">- {inst.nome}</span>
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </div>
+                        ))
+                      )}
                     </SelectContent>
                   </Select>
                 </div>
@@ -224,7 +284,7 @@ export default function Onboarding() {
           {step === 2 && (
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-primary/10">
+                <div className="p-2 rounded-xl bg-primary/10">
                   <GraduationCap className="h-5 w-5 text-primary" />
                 </div>
                 <div>
@@ -236,18 +296,48 @@ export default function Onboarding() {
               <div className="space-y-2">
                 <Label>Curso</Label>
                 <Select
-                  value={formData.course}
-                  onValueChange={(value) => setFormData({ ...formData, course: value })}
+                  value={formData.courseId}
+                  onValueChange={handleCourseSelect}
+                  disabled={!formData.institutionId}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Seleciona o teu curso" />
+                    <SelectValue placeholder={
+                      !formData.institutionId 
+                        ? "Seleciona primeiro a instituição" 
+                        : loadingCursos 
+                          ? "A carregar cursos..." 
+                          : "Seleciona o teu curso"
+                    } />
                   </SelectTrigger>
-                  <SelectContent>
-                    {courses.map((course) => (
-                      <SelectItem key={course} value={course}>{course}</SelectItem>
-                    ))}
+                  <SelectContent className="max-h-80">
+                    {loadingCursos ? (
+                      <div className="flex items-center justify-center py-4">
+                        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                      </div>
+                    ) : cursos?.length === 0 ? (
+                      <div className="text-center py-4 text-muted-foreground text-sm">
+                        Nenhum curso disponível para esta instituição
+                      </div>
+                    ) : (
+                      cursos?.map((curso) => (
+                        <SelectItem key={curso.id} value={curso.id}>
+                          <div className="flex items-center gap-2">
+                            {curso.codigo_curso && <span className="font-medium">{curso.codigo_curso}</span>}
+                            <span>{curso.nome}</span>
+                          </div>
+                        </SelectItem>
+                      ))
+                    )}
                   </SelectContent>
                 </Select>
+                
+                {formData.courseId && cursos?.find(c => c.id === formData.courseId) && (
+                  <p className="text-xs text-muted-foreground mt-2">
+                    {cursos.find(c => c.id === formData.courseId)?.grau === 'Licenciatura' && '📚 Licenciatura - 3 anos'}
+                    {cursos.find(c => c.id === formData.courseId)?.grau === 'Mestrado Integrado' && '📚 Mestrado Integrado - 5 anos'}
+                    {cursos.find(c => c.id === formData.courseId)?.grau === 'Mestrado' && '📚 Mestrado - 2 anos'}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -256,12 +346,12 @@ export default function Onboarding() {
           {step === 3 && (
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-primary/10">
+                <div className="p-2 rounded-xl bg-primary/10">
                   <Calendar className="h-5 w-5 text-primary" />
                 </div>
                 <div>
                   <h2 className="font-semibold text-foreground">Ano Letivo</h2>
-                  <p className="text-sm text-muted-foreground">Em que ano estás?</p>
+                  <p className="text-sm text-muted-foreground">Em que ano e semestre estás?</p>
                 </div>
               </div>
 
@@ -304,6 +394,73 @@ export default function Onboarding() {
             </div>
           )}
 
+          {/* Step 4: Confirmation & Preview */}
+          {step === 4 && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-xl bg-primary/10">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <h2 className="font-semibold text-foreground">Confirmação</h2>
+                  <p className="text-sm text-muted-foreground">Revê as tuas escolhas</p>
+                </div>
+              </div>
+
+              <div className="space-y-3 rounded-xl bg-muted/50 p-4">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Instituição:</span>
+                  <span className="font-medium">{formData.institutionName || 'Não selecionada'}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Curso:</span>
+                  <span className="font-medium">{formData.courseName || 'Não selecionado'}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Ano/Semestre:</span>
+                  <span className="font-medium">
+                    {formData.academicYear && formData.currentSemester 
+                      ? `${formData.academicYear}º Ano, ${formData.currentSemester}º Semestre`
+                      : 'Não selecionado'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Preview das cadeiras */}
+              {previewCadeiras && previewCadeiras.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    <BookOpen className="h-4 w-4 text-primary" />
+                    Cadeiras que serão criadas ({previewCadeiras.length}):
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto">
+                    {previewCadeiras.map((cadeira) => (
+                      <div 
+                        key={cadeira.id}
+                        className="text-xs px-3 py-2 rounded-lg bg-secondary/50 text-foreground truncate"
+                        title={cadeira.nome}
+                      >
+                        {cadeira.codigo && <span className="font-semibold">{cadeira.codigo} - </span>}
+                        {cadeira.nome}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    ✨ Estas cadeiras serão adicionadas automaticamente ao teu Unidesk
+                  </p>
+                </div>
+              )}
+
+              {formData.courseId && !previewCadeiras?.length && formData.academicYear && formData.currentSemester && (
+                <div className="text-sm text-muted-foreground text-center py-4">
+                  O plano curricular deste curso ainda não está disponível.
+                  <br />
+                  Podes adicionar cadeiras manualmente depois.
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Navigation */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
             <div>
@@ -327,7 +484,17 @@ export default function Onboarding() {
                 </Button>
               ) : (
                 <Button onClick={handleComplete} disabled={saving}>
-                  {saving ? 'A guardar...' : 'Concluir'}
+                  {saving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      A guardar...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      Começar
+                    </>
+                  )}
                 </Button>
               )}
             </div>

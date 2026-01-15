@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 export default function StudyPlan() {
   const { language } = useLanguage();
   const [isGenerating, setIsGenerating] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [plan, setPlan] = useState<any>(null);
 
   const generatePlan = async () => {
@@ -67,6 +68,7 @@ export default function StudyPlan() {
           </Card>
         ) : (
           <div className="space-y-4">
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {plan.weeks.map((week: any) => (
               <Card key={week.week} className="p-4">
                 <div className="flex items-center justify-between">

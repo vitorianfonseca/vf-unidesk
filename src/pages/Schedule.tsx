@@ -1,5 +1,6 @@
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useAcademicEvents } from "@/hooks/useAcademicEvents";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Calendar, ChevronLeft, ChevronRight, Plus, Trash2, CheckSquare, GripVertical, Pencil, CalendarDays, LayoutGrid } from "lucide-react";
-import { useState, useCallback, DragEvent } from "react";
+import { Calendar, ChevronLeft, ChevronRight, Plus, Trash2, CheckSquare, GripVertical, Pencil, CalendarDays, LayoutGrid, FileText, BookOpen } from "lucide-react";
+import { useState, useCallback, DragEvent, useMemo } from "react";
 import { format, startOfWeek, addDays, addWeeks, subWeeks, isToday, isSameDay, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ interface ScheduleEvent {
   startTime: string;
   endTime: string;
   recurring?: boolean;
+  isSynced?: boolean; // Events synced from exams/assignments
 }
 
 interface Task {
@@ -43,20 +45,7 @@ interface Task {
   dueDate?: Date;
 }
 
-const initialSchedule: ScheduleEvent[] = [
-  { id: '1', title: 'Análise Matemática I', abbreviation: 'AM1', category: 'class', classType: 'theoretical', location: 'Anf. I', startTime: '09:00', endTime: '11:00', day: 0, recurring: true },
-  { id: '2', title: 'Programação I', abbreviation: 'P1', category: 'class', classType: 'practical', location: 'Lab 3.2', startTime: '11:00', endTime: '13:00', day: 0, recurring: true },
-  { id: '3', title: 'Álgebra Linear', abbreviation: 'AL', category: 'class', classType: 'theoretical', location: 'Anf. II', startTime: '14:00', endTime: '16:00', day: 0, recurring: true },
-  { id: '4', title: 'Introdução à Computação', abbreviation: 'IC', category: 'class', classType: 'lab', location: 'Lab 2.1', startTime: '09:00', endTime: '11:00', day: 1, recurring: true },
-  { id: '5', title: 'Análise Matemática I', abbreviation: 'AM1', category: 'class', classType: 'practical', location: 'Sala 1.3', startTime: '14:00', endTime: '16:00', day: 1, recurring: true },
-  { id: '6', title: 'Programação I', abbreviation: 'P1', category: 'class', classType: 'theoretical', location: 'Anf. III', startTime: '09:00', endTime: '11:00', day: 2, recurring: true },
-  { id: '7', title: 'Física I', abbreviation: 'F1', category: 'class', classType: 'theoretical', location: 'Anf. I', startTime: '11:00', endTime: '13:00', day: 2, recurring: true },
-  { id: '8', title: 'Álgebra Linear', abbreviation: 'AL', category: 'class', classType: 'practical', location: 'Sala 2.4', startTime: '14:00', endTime: '16:00', day: 2, recurring: true },
-  { id: '9', title: 'Física I', abbreviation: 'F1', category: 'class', classType: 'lab', location: 'Lab Física', startTime: '09:00', endTime: '12:00', day: 3, recurring: true },
-  { id: '10', title: 'Introdução à Computação', abbreviation: 'IC', category: 'class', classType: 'theoretical', location: 'Anf. II', startTime: '14:00', endTime: '16:00', day: 3, recurring: true },
-  { id: '11', title: 'Programação I', abbreviation: 'P1', category: 'class', classType: 'lab', location: 'Lab 3.1', startTime: '09:00', endTime: '12:00', day: 4, recurring: true },
-  { id: '12', title: 'Análise Matemática I', abbreviation: 'AM1', category: 'class', classType: 'theoretical', location: 'Anf. I', startTime: '14:00', endTime: '16:00', day: 4, recurring: true },
-];
+// Schedule events are now managed dynamically - no hardcoded data
 
 const timeSlots = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 
@@ -71,18 +60,51 @@ const categoryColors: Record<EventCategory, { bg: string; border: string; badge:
 
 const Schedule = () => {
   const { t, language } = useLanguage();
+  const { exams, assignments } = useAcademicEvents();
+  
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const [events, setEvents] = useState<ScheduleEvent[]>([
-    ...initialSchedule,
-    { id: 'evt1', title: 'Entrega Projeto P1', category: 'delivery', date: new Date(2024, 11, 28), startTime: '23:59', endTime: '23:59' },
-    { id: 'evt2', title: 'Teste AM1', category: 'exam', date: new Date(2024, 11, 30), startTime: '10:00', endTime: '12:00' },
-  ]);
-  const [tasks, setTasks] = useState<Task[]>([
-    { id: '1', title: 'Estudar para o exame de Física', completed: false, dueDate: new Date(2024, 11, 27) },
-    { id: '2', title: 'Fazer exercícios de AL', completed: true, dueDate: new Date(2024, 11, 26) },
-    { id: '3', title: 'Rever apontamentos IC', completed: false },
-  ]);
+  const [events, setEvents] = useState<ScheduleEvent[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+
+  // Convert exams and assignments to schedule events
+  const syncedEvents = useMemo(() => {
+    const examEvents: ScheduleEvent[] = exams
+      .filter(exam => exam.status === 'upcoming')
+      .map(exam => ({
+        id: `synced-exam-${exam.id}`,
+        title: `${exam.abbreviation} - ${language === 'pt' ? 'Exame' : 'Exam'}`,
+        abbreviation: exam.abbreviation,
+        description: exam.subject,
+        location: exam.location,
+        category: 'exam' as EventCategory,
+        date: new Date(exam.date),
+        startTime: exam.time,
+        endTime: (() => {
+          const [hours, minutes] = exam.time.split(':').map(Number);
+          return `${String(hours + 2).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+        })(),
+        recurring: false,
+        isSynced: true,
+      }));
+
+    const assignmentEvents: ScheduleEvent[] = assignments
+      .filter(a => a.status !== 'submitted' && a.status !== 'completed')
+      .map(assignment => ({
+        id: `synced-assign-${assignment.id}`,
+        title: assignment.title,
+        abbreviation: assignment.subject.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 3),
+        description: `${assignment.subject}: ${assignment.description}`,
+        category: 'delivery' as EventCategory,
+        date: new Date(assignment.dueDate),
+        startTime: '23:59',
+        endTime: '23:59',
+        recurring: false,
+        isSynced: true,
+      }));
+
+    return [...events, ...examEvents, ...assignmentEvents];
+  }, [events, exams, assignments, language]);
 
   // View state
   const [viewMode, setViewMode] = useState<'week' | 'month'>('week');
@@ -134,7 +156,7 @@ const Schedule = () => {
 
   // Get recurring classes (cadeiras) for a specific day and time
   const getClassesStartsAt = (dayIndex: number, time: string) => {
-    return events.filter(evt => 
+    return syncedEvents.filter(evt => 
       evt.category === 'class' && evt.recurring && evt.day === dayIndex && evt.startTime === time
     );
   };
@@ -142,7 +164,7 @@ const Schedule = () => {
   // Get non-recurring events for a specific day and time
   const getEventsStartingAt = (dayIndex: number, time: string) => {
     const targetDate = weekDays[dayIndex];
-    return events.filter(evt => 
+    return syncedEvents.filter(evt => 
       evt.date && !evt.recurring && isSameDay(evt.date, targetDate) && evt.startTime === time
     );
   };
@@ -186,6 +208,16 @@ const Schedule = () => {
 
   // Open dialog for editing event
   const openEditEvent = (evt: ScheduleEvent) => {
+    // Don't allow editing synced events - redirect user to the source page
+    if (evt.isSynced) {
+      if (evt.category === 'exam') {
+        toast.info(language === 'pt' ? 'Para editar este exame, acede à página de Exames' : 'To edit this exam, go to the Exams page');
+      } else if (evt.category === 'delivery') {
+        toast.info(language === 'pt' ? 'Para editar este trabalho, acede à página de Trabalhos' : 'To edit this assignment, go to the Assignments page');
+      }
+      return;
+    }
+    
     setEditingEvent(evt);
     setEventForm({
       title: evt.title,
@@ -311,7 +343,7 @@ const Schedule = () => {
     e.dataTransfer.dropEffect = 'move';
   };
 
-  const eventsForSelectedDate = events.filter(e => e.date && isSameDay(e.date, selectedDate) && !e.recurring);
+  const eventsForSelectedDate = syncedEvents.filter(e => e.date && isSameDay(e.date, selectedDate) && !e.recurring);
 
   return (
     <DashboardLayout>
@@ -492,7 +524,7 @@ const Schedule = () => {
                     </div>
                     <div className={cn(
                       "text-xs mt-0.5",
-                      isToday(day) ? "text-primary font-medium" : "text-muted-foreground"
+                      isToday(day) ? "text-foreground font-medium" : "text-muted-foreground"
                     )}>
                       {format(day, 'd MMM', { locale: language === 'pt' ? pt : enUS })}
                     </div>
@@ -542,11 +574,13 @@ const Schedule = () => {
                               onDragStart={(e) => handleEventDragStart(e, cls)}
                               onClick={(e) => { e.stopPropagation(); openEditEvent(cls); }}
                               className={cn(
-                                "absolute left-1 right-1 rounded-lg border-l-4 p-2 cursor-grab active:cursor-grabbing transition-all z-10 hover:shadow-md group",
-                                colors.bg,
+                                "absolute left-1 right-1 rounded-lg border-l-2 p-2 cursor-grab active:cursor-grabbing transition-all z-10 hover:shadow-md group backdrop-blur-sm",
                                 colors.border
                               )}
-                              style={{ height: `calc(${duration * 60}px - 8px)` }}
+                              style={{ 
+                                height: `calc(${duration * 60}px - 8px)`,
+                                backgroundColor: `hsl(var(--event-${cls.category}-bg) / 0.5)`
+                              }}
                             >
                               <div className="flex flex-col h-full">
                                 <div className="flex items-start justify-between gap-1">
@@ -576,23 +610,26 @@ const Schedule = () => {
                           return (
                             <div
                               key={evt.id}
-                              draggable
-                              onDragStart={(e) => handleEventDragStart(e, evt)}
+                              draggable={!evt.isSynced}
+                              onDragStart={(e) => !evt.isSynced && handleEventDragStart(e, evt)}
                               onClick={(e) => { e.stopPropagation(); openEditEvent(evt); }}
                               className={cn(
-                                "absolute left-1 right-1 rounded-lg border-l-4 p-2 cursor-grab active:cursor-grabbing transition-all z-20 hover:shadow-md group",
-                                colors.bg,
-                                colors.border
+                                "absolute left-1 right-1 rounded-lg border-l-2 p-2 transition-all z-20 hover:shadow-md group backdrop-blur-sm",
+                                colors.border,
+                                evt.isSynced ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
                               )}
                               style={{ 
                                 height: `calc(${duration * 60}px - 8px)`,
-                                top: classesStartingHere.length > 0 ? `${classesStartingHere.length * 64}px` : undefined
+                                top: classesStartingHere.length > 0 ? `${classesStartingHere.length * 64}px` : undefined,
+                                backgroundColor: `hsl(var(--event-${evt.category}-bg) / 0.5)`
                               }}
                             >
                               <div className="flex flex-col h-full">
                                 <div className="flex items-start justify-between gap-1">
                                   <div className="flex items-center gap-1">
-                                    <GripVertical className="h-3 w-3 opacity-0 group-hover:opacity-50 transition-opacity" />
+                                    {!evt.isSynced && <GripVertical className="h-3 w-3 opacity-0 group-hover:opacity-50 transition-opacity" />}
+                                    {evt.isSynced && evt.category === 'exam' && <BookOpen className="h-3 w-3 text-muted-foreground" />}
+                                    {evt.isSynced && evt.category === 'delivery' && <FileText className="h-3 w-3 text-muted-foreground" />}
                                     <span className="font-semibold text-sm leading-tight">{evt.title}</span>
                                   </div>
                                   <Badge className={cn("text-[10px] px-1.5 py-0 border-0", colors.badge)}>
@@ -632,9 +669,9 @@ const Schedule = () => {
           const adjustedDayIndex = dayOfWeek === 0 ? 4 : dayOfWeek - 1; // Mon=0, Tue=1, etc.
           
           // Recurring events for this day of week
-          const recurringEvents = events.filter(e => e.recurring && e.day === adjustedDayIndex);
+          const recurringEvents = syncedEvents.filter(e => e.recurring && e.day === adjustedDayIndex);
           // Non-recurring events for this specific date
-          const nonRecurringEvents = events.filter(e => e.date && isSameDay(e.date, date) && !e.recurring);
+          const nonRecurringEvents = syncedEvents.filter(e => e.date && isSameDay(e.date, date) && !e.recurring);
           
           return [...recurringEvents, ...nonRecurringEvents];
         };
@@ -957,8 +994,8 @@ const Schedule = () => {
             {(() => {
               const dayOfWeek = getDay(selectedDate);
               const adjustedDayIndex = dayOfWeek === 0 ? 4 : dayOfWeek - 1;
-              const recurringEvents = events.filter(e => e.recurring && e.day === adjustedDayIndex);
-              const nonRecurringEvents = events.filter(e => e.date && isSameDay(e.date, selectedDate) && !e.recurring);
+              const recurringEvents = syncedEvents.filter(e => e.recurring && e.day === adjustedDayIndex);
+              const nonRecurringEvents = syncedEvents.filter(e => e.date && isSameDay(e.date, selectedDate) && !e.recurring);
               const dayEvents = [...recurringEvents, ...nonRecurringEvents].sort((a, b) => a.startTime.localeCompare(b.startTime));
               const dayTasks = tasks.filter(t => t.dueDate && isSameDay(t.dueDate, selectedDate));
 
@@ -972,20 +1009,31 @@ const Schedule = () => {
                         return (
                           <div
                             key={evt.id}
-                            onClick={() => { openEditEvent(evt); setIsDayDetailOpen(false); }}
+                            onClick={() => { openEditEvent(evt); if (!evt.isSynced) setIsDayDetailOpen(false); }}
                             className={cn(
-                              "p-3 rounded-lg cursor-pointer hover:opacity-80 transition-opacity",
-                              colors.bg,
-                              "border-l-4",
+                              "p-3 rounded-lg cursor-pointer hover:opacity-80 transition-opacity backdrop-blur-sm border-l-2",
                               colors.border
                             )}
+                            style={{ backgroundColor: `hsl(var(--event-${evt.category}-bg) / 0.5)` }}
                           >
                             <div className="flex items-center justify-between">
-                              <span className="font-medium text-foreground">{evt.title}</span>
+                              <div className="flex items-center gap-2">
+                                {evt.isSynced && evt.category === 'exam' && <BookOpen className="h-4 w-4 text-muted-foreground" />}
+                                {evt.isSynced && evt.category === 'delivery' && <FileText className="h-4 w-4 text-muted-foreground" />}
+                                <span className="font-medium text-foreground">{evt.title}</span>
+                              </div>
                               <span className="text-sm text-muted-foreground">{evt.startTime} - {evt.endTime}</span>
                             </div>
                             {evt.location && (
                               <p className="text-sm text-muted-foreground mt-1">{evt.location}</p>
+                            )}
+                            {evt.isSynced && (
+                              <p className="text-xs text-muted-foreground mt-1 italic">
+                                {evt.category === 'exam' 
+                                  ? (language === 'pt' ? 'Sincronizado de Exames' : 'Synced from Exams')
+                                  : (language === 'pt' ? 'Sincronizado de Trabalhos' : 'Synced from Assignments')
+                                }
+                              </p>
                             )}
                           </div>
                         );

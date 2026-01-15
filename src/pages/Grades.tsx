@@ -30,58 +30,7 @@ interface SubjectGrade {
   year: number;
 }
 
-const initialSubjects: SubjectGrade[] = [
-  {
-    id: '1', name: 'Análise Matemática I', abbreviation: 'AM1', ects: 6, semester: 1, year: 1,
-    grades: [
-      { component: 'Teste 1', weight: 25, grade: 14 },
-      { component: 'Teste 2', weight: 25, grade: 16 },
-      { component: 'Exame', weight: 50, grade: 15 },
-    ],
-    finalGrade: 15,
-  },
-  {
-    id: '2', name: 'Programação I', abbreviation: 'P1', ects: 6, semester: 1, year: 1,
-    grades: [
-      { component: 'Projeto', weight: 40, grade: 18 },
-      { component: 'Exame', weight: 60, grade: 16 },
-    ],
-    finalGrade: 17,
-  },
-  {
-    id: '3', name: 'Álgebra Linear', abbreviation: 'AL', ects: 6, semester: 1, year: 1,
-    grades: [
-      { component: 'Frequência', weight: 30, grade: 12 },
-      { component: 'Exame', weight: 70, grade: 14 },
-    ],
-    finalGrade: 13,
-  },
-  {
-    id: '4', name: 'Física I', abbreviation: 'F1', ects: 6, semester: 1, year: 1,
-    grades: [
-      { component: 'Laboratório', weight: 20, grade: 17 },
-      { component: 'Teste', weight: 30, grade: 14 },
-      { component: 'Exame', weight: 50 },
-    ],
-  },
-  {
-    id: '5', name: 'Introdução à Computação', abbreviation: 'IC', ects: 6, semester: 1, year: 1,
-    grades: [
-      { component: 'Projeto', weight: 50, grade: 19 },
-      { component: 'Apresentação', weight: 20, grade: 18 },
-      { component: 'Relatório', weight: 30, grade: 17 },
-    ],
-    finalGrade: 18,
-  },
-  {
-    id: '6', name: 'História da Ciência', abbreviation: 'HC', ects: 6, semester: 1, year: 1,
-    grades: [
-      { component: 'Teste', weight: 50, grade: 9 },
-      { component: 'Exame', weight: 50, grade: 9 },
-    ],
-    finalGrade: 9,
-  },
-];
+// Grades data is now managed dynamically - no hardcoded data
 
 const COLORS = [
   'hsl(var(--success))',
@@ -93,7 +42,7 @@ const COLORS = [
 
 export default function Grades() {
   const { language } = useLanguage();
-  const [subjects, setSubjects] = useState<SubjectGrade[]>(initialSubjects);
+  const [subjects, setSubjects] = useState<SubjectGrade[]>([]);
   const [selectedSubject, setSelectedSubject] = useState<SubjectGrade | null>(null);
   const [isGradeDialogOpen, setIsGradeDialogOpen] = useState(false);
 
@@ -119,9 +68,9 @@ export default function Grades() {
   }));
 
   const pieChartData = [
-    { name: language === 'pt' ? 'Excelente (16-20)' : 'Excellent (16-20)', value: completedSubjects.filter(s => (s.finalGrade || 0) >= 16).length, color: 'hsl(var(--success))' },
-    { name: language === 'pt' ? 'Bom (10-15)' : 'Good (10-15)', value: completedSubjects.filter(s => (s.finalGrade || 0) >= 10 && (s.finalGrade || 0) < 16).length, color: 'hsl(var(--warning))' },
-    { name: language === 'pt' ? 'Insuficiente (0-9)' : 'Insufficient (0-9)', value: completedSubjects.filter(s => (s.finalGrade || 0) < 10).length, color: 'hsl(var(--destructive))' },
+    { name: language === 'pt' ? 'Excelente (16-20)' : 'Excellent (16-20)', value: completedSubjects.filter(s => (s.finalGrade || 0) >= 16).length },
+    { name: language === 'pt' ? 'Bom (10-15)' : 'Good (10-15)', value: completedSubjects.filter(s => (s.finalGrade || 0) >= 10 && (s.finalGrade || 0) < 16).length },
+    { name: language === 'pt' ? 'Insuficiente (0-9)' : 'Insufficient (0-9)', value: completedSubjects.filter(s => (s.finalGrade || 0) < 10).length },
   ].filter(d => d.value > 0);
 
   const radarData = completedSubjects.map(s => ({
@@ -267,7 +216,7 @@ export default function Grades() {
                 <h3 className="font-semibold mb-4">{language === 'pt' ? 'Notas por Cadeira' : 'Grades by Subject'}</h3>
                 <ResponsiveContainer width="100%" height={250}>
                   <BarChart data={barChartData}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--foreground))" strokeOpacity={0.1} />
                     <XAxis dataKey="name" className="text-xs" />
                     <YAxis domain={[0, 20]} />
                     <Tooltip 
@@ -278,7 +227,7 @@ export default function Grades() {
                         borderRadius: '8px'
                       }} 
                     />
-                    <Bar dataKey="nota" radius={[4, 4, 0, 0]} activeBar={false} fillOpacity={0.05} stroke="" strokeWidth={2}>
+                    <Bar dataKey="nota" radius={[4, 4, 0, 0]} fillOpacity={0.15} strokeWidth={1.5}>
                       {barChartData.map((entry, index) => {
                         const grade = entry.nota || 0;
                         const color = grade >= 16 ? 'hsl(var(--success))' 
@@ -305,13 +254,15 @@ export default function Grades() {
                       paddingAngle={5}
                       dataKey="value"
                       label
-                      fillOpacity={0.05}
-                      stroke=""
-                      strokeWidth={2}
+                      fillOpacity={0.15}
+                      strokeWidth={1.5}
                     >
-                      {pieChartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} stroke={entry.color} />
-                      ))}
+                      {pieChartData.map((entry, index) => {
+                        const color = index === 0 ? 'hsl(var(--success))' 
+                          : index === 1 ? 'hsl(var(--warning))' 
+                          : 'hsl(var(--destructive))';
+                        return <Cell key={`cell-${index}`} fill={color} stroke={color} />;
+                      })}
                     </Pie>
                     <Tooltip />
                     <Legend />
@@ -326,7 +277,7 @@ export default function Grades() {
                 <h3 className="font-semibold">{language === 'pt' ? 'Progresso do Curso' : 'Degree Progress'}</h3>
                 <span className="text-sm text-muted-foreground">{totalEcts}/180 ECTS</span>
               </div>
-              <Progress value={(totalEcts / 180) * 100} variant="neutral" className="h-3" />
+              <Progress value={(totalEcts / 180) * 100} className="h-3 [&>div]:bg-muted-foreground" />
               <p className="text-sm text-muted-foreground mt-2">
                 {language === 'pt' 
                   ? `${Math.round((totalEcts / 180) * 100)}% do curso concluído`
@@ -347,9 +298,9 @@ export default function Grades() {
                     <Radar
                       name={language === 'pt' ? 'Nota' : 'Grade'}
                       dataKey="grade"
-                      stroke="hsl(var(--neutral-accent))"
-                      fill="hsl(var(--neutral-accent))"
-                      fillOpacity={0.5}
+                      stroke="#bdbdbd"
+                      fill="#bdbdbd"
+                      fillOpacity={0.08}
                     />
                   </RadarChart>
                 </ResponsiveContainer>
@@ -371,7 +322,7 @@ export default function Grades() {
                       }} 
                     />
                     <Legend />
-                    <Line type="monotone" dataKey="nota" name={language === 'pt' ? 'Nota' : 'Grade'} stroke="hsl(var(--neutral-accent))" strokeWidth={2} />
+                    <Line type="monotone" dataKey="nota" name={language === 'pt' ? 'Nota' : 'Grade'} stroke="#bdbdbd" strokeWidth={2} dot={{ stroke: '#bdbdbd', strokeWidth: 2, fill: '#bdbdbd' }} />
                     <Line type="monotone" dataKey="media" name={language === 'pt' ? 'Média' : 'Average'} stroke="hsl(var(--muted-foreground))" strokeDasharray="5 5" />
                   </LineChart>
                 </ResponsiveContainer>
@@ -383,22 +334,29 @@ export default function Grades() {
               const calculated = calculateSubjectGrade(subject);
               const isComplete = subject.grades.every(g => g.grade !== undefined);
               const grade = subject.finalGrade || calculated || 0;
-              const borderColor = grade >= 16 ? 'border-l-success' 
-                : grade >= 10 ? 'border-l-warning' 
-                : 'border-l-destructive';
+              const dotColor = grade >= 16 ? 'bg-success' 
+                : grade >= 10 ? 'bg-warning' 
+                : 'bg-destructive';
               
               return (
-                <Card key={subject.id} className={cn("p-4", subject.finalGrade && `border-l-4 ${borderColor}`)}>
+                <Card key={subject.id} className="p-4">
                   <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-semibold">{subject.name}</h3>
-                        <Badge variant="outline">{subject.abbreviation}</Badge>
-                        <Badge variant="secondary">{subject.ects} ECTS</Badge>
+                    <div className="flex items-start gap-3">
+                      {subject.finalGrade && (
+                        <div className="relative mt-1">
+                          <div className={cn("w-3 h-3 rounded-full", dotColor)} />
+                        </div>
+                      )}
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold">{subject.name}</h3>
+                          <Badge variant="outline">{subject.abbreviation}</Badge>
+                          <Badge variant="secondary">{subject.ects} ECTS</Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {language === 'pt' ? `${subject.year}º Ano - ${subject.semester}º Semestre` : `Year ${subject.year} - Semester ${subject.semester}`}
+                        </p>
                       </div>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {language === 'pt' ? `${subject.year}º Ano - ${subject.semester}º Semestre` : `Year ${subject.year} - Semester ${subject.semester}`}
-                      </p>
                     </div>
                     
                     {subject.finalGrade !== undefined && (

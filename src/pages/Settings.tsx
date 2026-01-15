@@ -146,8 +146,8 @@ export default function Settings() {
         {/* Profile Section */}
         <Card className="p-6 shadow-sm border-border/50">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <User className="h-5 w-5 text-primary" />
+            <div className="p-2 rounded-lg bg-secondary">
+              <User className="h-5 w-5 text-foreground" />
             </div>
             <div>
               <h2 className="font-semibold text-foreground">{t('settings.profile')}</h2>
@@ -272,8 +272,8 @@ export default function Settings() {
         {/* Notifications Section */}
         <Card className="p-6 shadow-sm border-border/50">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Bell className="h-5 w-5 text-primary" />
+            <div className="p-2 rounded-lg bg-secondary">
+              <Bell className="h-5 w-5 text-foreground" />
             </div>
             <div>
               <h2 className="font-semibold text-foreground">Notificações</h2>
@@ -308,8 +308,8 @@ export default function Settings() {
         {/* Preferences Section */}
         <Card className="p-6 shadow-sm border-border/50">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Palette className="h-5 w-5 text-primary" />
+            <div className="p-2 rounded-lg bg-secondary">
+              <Palette className="h-5 w-5 text-foreground" />
             </div>
             <div>
               <h2 className="font-semibold text-foreground">Preferências</h2>
@@ -356,26 +356,40 @@ export default function Settings() {
           {/* Color Theme Selector */}
           <div className="space-y-3">
             <Label>{language === 'pt' ? 'Cor do tema' : 'Theme color'}</Label>
-            <div className="flex gap-3">
+            <div className="relative flex items-center h-12 rounded-full bg-muted/50 p-1 overflow-hidden">
+              {/* Sliding indicator */}
+              <div 
+                className="absolute h-10 rounded-full bg-background shadow-md transition-all duration-300 ease-out"
+                style={{
+                  width: `${100 / colorThemeOptions.length}%`,
+                  left: `${(colorThemeOptions.findIndex(o => o.value === colorTheme) * 100) / colorThemeOptions.length}%`,
+                }}
+              />
               {colorThemeOptions.map((option) => (
                 <button
                   key={option.value}
                   onClick={() => setColorTheme(option.value)}
                   className={cn(
-                    "w-10 h-10 rounded-full border-2 transition-all flex items-center justify-center",
+                    "relative z-10 flex-1 h-10 flex items-center justify-center gap-2 rounded-full transition-all duration-200",
                     colorTheme === option.value 
-                      ? "border-foreground scale-110 shadow-lg" 
-                      : "border-transparent hover:scale-105"
+                      ? "text-foreground" 
+                      : "text-muted-foreground hover:text-foreground"
                   )}
-                  style={{ backgroundColor: option.color }}
                   title={option.label}
                 >
-                  {colorTheme === option.value && (
-                    <Check className={cn(
-                      "h-5 w-5",
-                      option.value === 'sage' || option.value === 'default' ? "text-foreground" : "text-white"
-                    )} />
-                  )}
+                  <span 
+                    className={cn(
+                      "w-5 h-5 rounded-full border-2 transition-transform",
+                      colorTheme === option.value ? "scale-110 border-foreground/30" : "border-transparent"
+                    )}
+                    style={{ backgroundColor: option.color }}
+                  />
+                  <span className={cn(
+                    "text-xs font-medium transition-opacity",
+                    colorTheme === option.value ? "opacity-100" : "opacity-0 hidden sm:block sm:opacity-60"
+                  )}>
+                    {option.label}
+                  </span>
                 </button>
               ))}
             </div>

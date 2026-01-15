@@ -6,7 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BookOpen, FileText, Video, Link2, Search, ExternalLink, Star, Clock } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { BookOpen, FileText, Video, Link2, Search, ExternalLink, Star, Plus, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Resource {
@@ -15,17 +19,9 @@ interface Resource {
   type: 'book' | 'pdf' | 'video' | 'link';
   subject: string;
   url?: string;
+  description?: string;
   favorite: boolean;
 }
-
-const resources: Resource[] = [
-  { id: '1', title: 'Cálculo Vol. 1 - James Stewart', type: 'book', subject: 'AM1', favorite: true },
-  { id: '2', title: 'Introduction to Algorithms', type: 'book', subject: 'P1', favorite: true },
-  { id: '3', title: 'Resumo Integrais', type: 'pdf', subject: 'AM1', favorite: false },
-  { id: '4', title: 'Python Crash Course', type: 'video', subject: 'P1', url: 'https://youtube.com', favorite: false },
-  { id: '5', title: 'Khan Academy - Linear Algebra', type: 'link', subject: 'AL', url: 'https://khanacademy.org', favorite: true },
-  { id: '6', title: 'Física Universitária - Sears', type: 'book', subject: 'F1', favorite: false },
-];
 
 const getIcon = (type: string) => {
   switch (type) {
@@ -40,16 +36,94 @@ const getIcon = (type: string) => {
 export default function Library() {
   const { language } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
-  const [items, setItems] = useState(resources);
+  const [items, setItems] = useState<Resource[]>([]);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newResource, setNewResource] = useState<Partial<Resource>>({
+    title: '',
+    type: 'link',
+    subject: '',
+    url: '',
+    description: '',
+    favorite: false
+  });
 
   const toggleFavorite = (id: string) => {
     setItems(items.map(i => i.id === id ? { ...i, favorite: !i.favorite } : i));
   };
 
+  const deleteResource = (id: string) => {
+    setItems(items.filter(i => i.id !== id));
+  };
+
+  const addResource = () => {
+    if (!newResource.title || !newResource.subject) return;
+    
+    const resource: Resource = {
+      id: Date.now().toString(),
+      title: newResource.title || '',
+      type: (newResource.type as Resource['type']) || 'link',
+      subject: newResource.subject || '',
+      url: newResource.url,
+      description: newResource.description,
+      favorite: false
+    };
+    
+    setItems([...items, resource]);
+    setNewResource({ title: '', type: 'link', subject: '', url: '', description: '', favorite: false });
+    setIsDialogOpen(false);
+  };
+
   const filtered = items.filter(i => 
     i.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    i.subject.toLowerCase().includes(searchQuery.toLowerCase())
+    i.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    i.description?.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const ResourceCard = ({ resource }: { resource: Resource }) => {
+    const Icon = getIcon(resource.type);
+    return (
+      <Card className="p-4 hover:shadow-md transition-all group">
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-secondary">
+            <Icon className="h-5 w-5 text-foreground" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold truncate">{resource.title}</h3>
+            <Badge variant="outline" className="mt-1">{resource.subject}</Badge>
+            {resource.description && (
+              <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{resource.description}</p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1">
+            <Button 
+              variant="ghost" 
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => toggleFavorite(resource.id)}
+            >
+              <Star className={cn("h-4 w-4", resource.favorite && "fill-warning text-warning")} />
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="icon"
+              className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+              onClick={() => deleteResource(resource.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+        {resource.url && (
+          <Button variant="outline" size="sm" className="w-full mt-3" asChild>
+            <a href={resource.url} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="h-3.5 w-3.5 mr-2" />
+              {language === 'pt' ? 'Abrir' : 'Open'}
+            </a>
+          </Button>
+        )}
+      </Card>
+    );
+  };
 
   return (
     <DashboardLayout>
@@ -63,14 +137,83 @@ export default function Library() {
               {language === 'pt' ? 'Recursos e materiais de estudo' : 'Study resources and materials'}
             </p>
           </div>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder={language === 'pt' ? 'Pesquisar...' : 'Search...'}
-              className="pl-9 w-64"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder={language === 'pt' ? 'Pesquisar...' : 'Search...'}
+                className="pl-9 w-64"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  {language === 'pt' ? 'Adicionar' : 'Add'}
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{language === 'pt' ? 'Adicionar Recurso' : 'Add Resource'}</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label>{language === 'pt' ? 'Título' : 'Title'}</Label>
+                    <Input 
+                      value={newResource.title}
+                      onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
+                      placeholder={language === 'pt' ? 'Nome do recurso...' : 'Resource name...'}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>{language === 'pt' ? 'Tipo' : 'Type'}</Label>
+                      <Select value={newResource.type} onValueChange={(v) => setNewResource({ ...newResource, type: v as Resource['type'] })}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="book">{language === 'pt' ? 'Livro' : 'Book'}</SelectItem>
+                          <SelectItem value="pdf">PDF</SelectItem>
+                          <SelectItem value="video">{language === 'pt' ? 'Vídeo' : 'Video'}</SelectItem>
+                          <SelectItem value="link">Link</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{language === 'pt' ? 'Cadeira' : 'Subject'}</Label>
+                      <Input 
+                        value={newResource.subject}
+                        onChange={(e) => setNewResource({ ...newResource, subject: e.target.value.toUpperCase() })}
+                        placeholder="Ex: AM1"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>URL</Label>
+                    <Input 
+                      value={newResource.url}
+                      onChange={(e) => setNewResource({ ...newResource, url: e.target.value })}
+                      placeholder="https://..."
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{language === 'pt' ? 'Descrição' : 'Description'}</Label>
+                    <Textarea 
+                      value={newResource.description}
+                      onChange={(e) => setNewResource({ ...newResource, description: e.target.value })}
+                      placeholder={language === 'pt' ? 'Breve descrição do recurso...' : 'Brief description...'}
+                      rows={3}
+                    />
+                  </div>
+                  <Button onClick={addResource} className="w-full">
+                    {language === 'pt' ? 'Adicionar Recurso' : 'Add Resource'}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
@@ -83,94 +226,52 @@ export default function Library() {
           </TabsList>
 
           <TabsContent value="all" className="mt-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filtered.map((resource) => {
-                const Icon = getIcon(resource.type);
-                return (
-                  <Card key={resource.id} className="p-4 hover:shadow-md transition-all">
-                    <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-primary/10">
-                        <Icon className="h-5 w-5 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold truncate">{resource.title}</h3>
-                        <Badge variant="outline" className="mt-1">{resource.subject}</Badge>
-                      </div>
-                      <Button 
-                        variant="ghost" 
-                        size="icon"
-                        onClick={() => toggleFavorite(resource.id)}
-                      >
-                        <Star className={cn("h-4 w-4", resource.favorite && "fill-warning text-warning")} />
-                      </Button>
-                    </div>
-                    {resource.url && (
-                      <Button variant="outline" size="sm" className="w-full mt-3" asChild>
-                        <a href={resource.url} target="_blank" rel="noopener noreferrer">
-                          <ExternalLink className="h-3.5 w-3.5 mr-2" />
-                          {language === 'pt' ? 'Abrir' : 'Open'}
-                        </a>
-                      </Button>
-                    )}
-                  </Card>
-                );
-              })}
-            </div>
+            {filtered.length === 0 ? (
+              <Card className="p-12 text-center">
+                <BookOpen className="h-16 w-16 mx-auto text-muted-foreground/50 mb-6" />
+                <h2 className="text-xl font-semibold mb-2">
+                  {language === 'pt' ? 'A tua biblioteca está vazia' : 'Your library is empty'}
+                </h2>
+                <p className="text-muted-foreground max-w-md mx-auto mb-6">
+                  {language === 'pt' 
+                    ? 'Adiciona livros, PDFs, vídeos e links úteis para os teus estudos.'
+                    : 'Add books, PDFs, videos and useful links for your studies.'
+                  }
+                </p>
+                <Button onClick={() => setIsDialogOpen(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  {language === 'pt' ? 'Adicionar Recurso' : 'Add Resource'}
+                </Button>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filtered.map((resource) => (
+                  <ResourceCard key={resource.id} resource={resource} />
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="favorites" className="mt-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filtered.filter(r => r.favorite).map((resource) => {
-                const Icon = getIcon(resource.type);
-                return (
-                  <Card key={resource.id} className="p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-primary/10">
-                        <Icon className="h-5 w-5 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="font-semibold">{resource.title}</h3>
-                        <Badge variant="outline" className="mt-1">{resource.subject}</Badge>
-                      </div>
-                    </div>
-                  </Card>
-                );
-              })}
+              {filtered.filter(r => r.favorite).map((resource) => (
+                <ResourceCard key={resource.id} resource={resource} />
+              ))}
             </div>
           </TabsContent>
 
           <TabsContent value="books" className="mt-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filtered.filter(r => r.type === 'book').map((resource) => (
-                <Card key={resource.id} className="p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-lg bg-primary/10">
-                      <BookOpen className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-semibold">{resource.title}</h3>
-                      <Badge variant="outline" className="mt-1">{resource.subject}</Badge>
-                    </div>
-                  </div>
-                </Card>
+                <ResourceCard key={resource.id} resource={resource} />
               ))}
             </div>
           </TabsContent>
 
           <TabsContent value="videos" className="mt-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filtered.filter(r => r.type === 'video').map((resource) => (
-                <Card key={resource.id} className="p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-lg bg-primary/10">
-                      <Video className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-semibold">{resource.title}</h3>
-                      <Badge variant="outline" className="mt-1">{resource.subject}</Badge>
-                    </div>
-                  </div>
-                </Card>
+              {filtered.filter(r => r.type === 'video' || r.type === 'link').map((resource) => (
+                <ResourceCard key={resource.id} resource={resource} />
               ))}
             </div>
           </TabsContent>

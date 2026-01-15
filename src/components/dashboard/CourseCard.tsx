@@ -14,8 +14,8 @@ interface CourseCardProps {
 export function CourseCard({ name, code, professor, days, time, location, delay = 0 }: CourseCardProps) {
   return (
     <Card
-      className="p-5 bg-card border-border/50 shadow-sm hover:shadow-md hover:border-l-[3px] hover:border-l-primary hover:-translate-y-0.5 transition-all duration-300 cursor-pointer animate-fade-in"
-      style={{ animationDelay: `${delay}ms` }}
+      className="group p-5 bg-card border-border/50 shadow-sm hover:shadow-xl hover:border-l-[3px] hover:border-l-primary hover:-translate-y-1.5 hover:bg-gradient-to-br hover:from-card hover:to-primary/[0.02] transition-all duration-300 ease-out cursor-pointer animate-fade-in"
+      style={{ animationDelay: `${delay}ms`, animationFillMode: 'backwards' }}
     >
       <div className="flex items-start gap-3 mb-4">
         <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center flex-shrink-0">

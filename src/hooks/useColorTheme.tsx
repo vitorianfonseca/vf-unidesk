@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
-export type ColorTheme = 'default' | 'salute' | 'carmine' | 'sage' | 'vista';
+export type ColorTheme = 'default' | 'salute' | 'sky' | 'blush';
 
 interface ColorThemeContextType {
   colorTheme: ColorTheme;
@@ -12,9 +12,8 @@ const ColorThemeContext = createContext<ColorThemeContextType | undefined>(undef
 export const colorThemeOptions: { value: ColorTheme; label: string; color: string }[] = [
   { value: 'default', label: 'Lime', color: 'hsl(62, 91%, 47%)' },
   { value: 'salute', label: 'Salute', color: 'hsl(220, 18%, 21%)' },
-  { value: 'carmine', label: 'Carmine', color: 'hsl(347, 51%, 52%)' },
-  { value: 'sage', label: 'Sage', color: 'hsl(90, 18%, 70%)' },
-  { value: 'vista', label: 'Vista Blue', color: 'hsl(218, 54%, 66%)' },
+  { value: 'sky', label: 'Sky', color: 'hsl(199, 95%, 78%)' },
+  { value: 'blush', label: 'Blush', color: 'hsl(350, 90%, 85%)' },
 ];
 
 export function ColorThemeProvider({ children }: { children: ReactNode }) {
@@ -31,7 +30,7 @@ export function ColorThemeProvider({ children }: { children: ReactNode }) {
     const root = window.document.documentElement;
     
     // Remove all theme classes
-    root.classList.remove('theme-default', 'theme-salute', 'theme-carmine', 'theme-sage', 'theme-vista');
+    root.classList.remove('theme-default', 'theme-salute', 'theme-sky', 'theme-blush');
     
     // Add current theme class
     root.classList.add(`theme-${colorTheme}`);

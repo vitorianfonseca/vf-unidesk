@@ -8,6 +8,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { ColorThemeProvider } from "@/hooks/useColorTheme";
 import { LanguageProvider, useLanguage } from "@/hooks/useLanguage";
+import { AcademicEventsProvider } from "@/hooks/useAcademicEvents";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
@@ -17,11 +18,14 @@ import Exams from "./pages/Exams";
 import Assignments from "./pages/Assignments";
 import Grades from "./pages/Grades";
 import Subjects from "./pages/Subjects";
+import SubjectDetail from "./pages/SubjectDetail";
 import StudyPlan from "./pages/StudyPlan";
 import Attendance from "./pages/Attendance";
 import Library from "./pages/Library";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
+import Diagnostic from "./pages/Diagnostic";
+import { ErrorBoundary } from "./pages/ErrorBoundary";
 
 const queryClient = new QueryClient();
 
@@ -60,33 +64,39 @@ const AppRoutes = () => (
     <Route path="/trabalhos" element={<ProtectedRoute><Assignments /></ProtectedRoute>} />
     <Route path="/notas" element={<ProtectedRoute><Grades /></ProtectedRoute>} />
     <Route path="/cadeiras" element={<ProtectedRoute><Subjects /></ProtectedRoute>} />
+    <Route path="/cadeiras/detalhe" element={<ProtectedRoute><SubjectDetail /></ProtectedRoute>} />
     <Route path="/plano" element={<ProtectedRoute><StudyPlan /></ProtectedRoute>} />
     <Route path="/presencas" element={<ProtectedRoute><Attendance /></ProtectedRoute>} />
     <Route path="/biblioteca" element={<ProtectedRoute><Library /></ProtectedRoute>} />
     <Route path="/definicoes" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
     <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+    <Route path="/diagnostic" element={<Diagnostic />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <ThemeProvider>
-      <ColorThemeProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <AuthProvider>
-              <LanguageProvider>
-                <AppRoutes />
-              </LanguageProvider>
-            </AuthProvider>
-          </BrowserRouter>
-        </TooltipProvider>
-      </ColorThemeProvider>
-    </ThemeProvider>
-  </QueryClientProvider>
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <ColorThemeProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <AuthProvider>
+                <LanguageProvider>
+                  <AcademicEventsProvider>
+                    <AppRoutes />
+                  </AcademicEventsProvider>
+                </LanguageProvider>
+              </AuthProvider>
+            </BrowserRouter>
+          </TooltipProvider>
+        </ColorThemeProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  </ErrorBoundary>
 );
 
 export default App;
