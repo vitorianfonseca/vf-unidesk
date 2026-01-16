@@ -1,0 +1,152 @@
+[
+  {
+    "name": "Universidade dos Açores",
+    "website": "https://www.uac.pt/",
+    "slug": "universidade-dos-acores"
+  },
+  {
+    "name": "Universidade do Algarve",
+    "website": "https://www.ualg.pt/",
+    "slug": "universidade-do-algarve"
+  },
+  {
+    "name": "Universidade de Aveiro",
+    "website": "https://www.ua.pt/",
+    "slug": "universidade-de-aveiro"
+  },
+  {
+    "name": "Universidade da Beira Interior",
+    "website": "https://www.ubi.pt/",
+    "slug": "universidade-da-beira-interior"
+  },
+  {
+    "name": "Universidade de Coimbra",
+    "website": "https://www.uc.pt/",
+    "slug": "universidade-de-coimbra"
+  },
+  {
+    "name": "Universidade de Évora",
+    "website": "https://www.uevora.pt/",
+    "slug": "universidade-de-evora"
+  },
+  {
+    "name": "Universidade de Lisboa",
+    "website": "https://www.ulisboa.pt/",
+    "slug": "universidade-de-lisboa"
+  },
+  {
+    "name": "Universidade da Madeira",
+    "website": "https://www.uma.pt/",
+    "slug": "universidade-da-madeira"
+  },
+  {
+    "name": "Universidade do Minho",
+    "website": "https://www.uminho.pt/",
+    "slug": "universidade-do-minho"
+  },
+  {
+    "name": "Universidade NOVA de Lisboa",
+    "website": "https://www.unl.pt/",
+    "slug": "universidade-nova-de-lisboa"
+  },
+  {
+    "name": "Universidade do Porto",
+    "website": "https://www.up.pt/",
+    "slug": "universidade-do-porto"
+  },
+  {
+    "name": "Universidade de Trás-os-Montes e Alto Douro (UTAD)",
+    "website": "https://www.utad.pt/",
+    "slug": "universidade-de-tras-os-montes-e-alto-douro"
+  },
+  {
+    "name": "Universidade Aberta",
+    "website": "https://www.uab.pt/",
+    "slug": "universidade-aberta"
+  },
+  {
+    "name": "ISCTE – Instituto Universitário de Lisboa",
+    "website": "https://www.iscte-iul.pt/",
+    "slug": "iscte-instituto-universitario-de-lisboa"
+  },
+  {
+    "name": "Instituto Universitário Militar",
+    "website": "https://ium.pt/",
+    "slug": "instituto-universitario-militar"
+  },
+  {
+    "name": "Instituto Politécnico de Beja",
+    "website": "https://www.ipbeja.pt/",
+    "slug": "instituto-politecnico-de-beja"
+  },
+  {
+    "name": "Instituto Politécnico de Bragança",
+    "website": "https://www.ipb.pt/",
+    "slug": "instituto-politecnico-de-braganca"
+  },
+  {
+    "name": "Instituto Politécnico de Castelo Branco",
+    "website": "https://www.ipcb.pt/",
+    "slug": "instituto-politecnico-de-castelo-branco"
+  },
+  {
+    "name": "Instituto Politécnico do Cávado e do Ave",
+    "website": "https://www.ipca.pt/",
+    "slug": "instituto-politecnico-do-cavado-e-do-ave"
+  },
+  {
+    "name": "Instituto Politécnico de Coimbra",
+    "website": "https://www.ipc.pt/",
+    "slug": "instituto-politecnico-de-coimbra"
+  },
+  {
+    "name": "Instituto Politécnico da Guarda",
+    "website": "https://www.ipg.pt/",
+    "slug": "instituto-politecnico-da-guarda"
+  },
+  {
+    "name": "Instituto Politécnico de Leiria",
+    "website": "https://www.ipleiria.pt/",
+    "slug": "instituto-politecnico-de-leiria"
+  },
+  {
+    "name": "Instituto Politécnico de Lisboa",
+    "website": "https://www.ipl.pt/",
+    "slug": "instituto-politecnico-de-lisboa"
+  },
+  {
+    "name": "Instituto Politécnico de Portalegre",
+    "website": "https://www.ipportalegre.pt/",
+    "slug": "instituto-politecnico-de-portalegre"
+  },
+  {
+    "name": "Instituto Politécnico do Porto",
+    "website": "https://www.ipp.pt/",
+    "slug": "instituto-politecnico-do-porto"
+  },
+  {
+    "name": "Instituto Politécnico de Santarém",
+    "website": "https://www.ipsantarem.pt/",
+    "slug": "instituto-politecnico-de-santarem"
+  },
+  {
+    "name": "Instituto Politécnico de Setúbal",
+    "website": "https://www.ips.pt/",
+    "slug": "instituto-politecnico-de-setubal"
+  },
+  {
+    "name": "Instituto Politécnico de Tomar",
+    "website": "https://www.ipt.pt/",
+    "slug": "instituto-politecnico-de-tomar"
+  },
+  {
+    "name": "Instituto Politécnico de Viana do Castelo",
+    "website": "https://www.ipvc.pt/",
+    "slug": "instituto-politecnico-de-viana-do-castelo"
+  },
+  {
+    "name": "Instituto Politécnico de Viseu",
+    "website": "https://www.ipv.pt/",
+    "slug": "instituto-politecnico-de-viseu"
+  }
+]

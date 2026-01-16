@@ -9,7 +9,9 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "seed:example": "node scripts/seed-with-auth.mjs"
+    "seed:example": "node scripts/seed-with-auth.mjs",
+    "crawl": "node scraper/crawl_courses.js",
+    "import": "psql -f db/import_staging_to_final.sql"
   },
   "dependencies": {
     "@blocknote/core": "^0.45.0",
@@ -67,7 +69,9 @@
     "y-protocols": "^1.0.7",
     "y-websocket": "^3.0.0",
     "yjs": "^13.6.28",
-    "zod": "^3.25.76"
+    "zod": "^3.25.76",
+    "playwright": "^1.41.0",
+    "cheerio": "^1.0.0-rc.12"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
