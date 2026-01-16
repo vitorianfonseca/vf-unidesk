@@ -28,7 +28,6 @@ export default function Onboarding() {
   const [formData, setFormData] = useState({
     institutionId: '',
     institutionName: '',
-    studentNumber: '',
     courseId: '',
     courseName: '',
     academicYear: '',
@@ -108,7 +107,6 @@ export default function Onboarding() {
       // 1. Update profile
       const { error } = await updateProfile({
         university: formData.institutionName || null,
-        student_number: formData.studentNumber || null,
         course: formData.courseName || null,
         academic_year: formData.academicYear ? parseInt(formData.academicYear) : null,
         current_semester: formData.currentSemester ? parseInt(formData.currentSemester) : null,
@@ -268,14 +266,6 @@ export default function Onboarding() {
                   </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label>Número de Estudante</Label>
-                  <Input
-                    placeholder="Ex: 2021012345"
-                    value={formData.studentNumber}
-                    onChange={(e) => setFormData({ ...formData, studentNumber: e.target.value })}
-                  />
-                </div>
               </div>
             </div>
           )}

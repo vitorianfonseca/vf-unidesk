@@ -59,7 +59,6 @@ export default function Settings() {
     lastName: '',
     avatarUrl: '',
     university: '',
-    studentNumber: '',
     course: '',
     academicYear: '',
     currentSemester: '',
@@ -77,7 +76,6 @@ export default function Settings() {
         lastName: profile.last_name || '',
         avatarUrl: profile.avatar_url || '',
         university: profile.university || '',
-        studentNumber: profile.student_number || '',
         course: profile.course || '',
         academicYear: profile.academic_year?.toString() || '',
         currentSemester: profile.current_semester?.toString() || '',
@@ -101,7 +99,6 @@ export default function Settings() {
       first_name: formData.firstName || null,
       last_name: formData.lastName || null,
       university: formData.university || null,
-      student_number: formData.studentNumber || null,
       course: formData.course || null,
       academic_year: formData.academicYear ? parseInt(formData.academicYear) : null,
       current_semester: formData.currentSemester ? parseInt(formData.currentSemester) : null,
@@ -204,13 +201,6 @@ export default function Settings() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Nº Estudante</Label>
-                <Input
-                  value={formData.studentNumber}
-                  onChange={(e) => setFormData({ ...formData, studentNumber: e.target.value })}
-                />
               </div>
             </div>
 
