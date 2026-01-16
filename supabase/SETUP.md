@@ -24,7 +24,7 @@ Copy the **Connection string** (URI format)
 4. Click **Run**
 5. Wait for "Success"
 6. Create another new query
-7. Copy the contents of `migrations/20260116000001_rls_policies.sql`
+7. Copy the contents of `migrations/20260116000001_rls_policies_fixed.sql` (**use the FIXED version!**)
 8. Click **Run**
 9. ✅ Done!
 

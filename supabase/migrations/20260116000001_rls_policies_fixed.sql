@@ -1,4 +1,4 @@
--- VF Unidesk - Row Level Security Policies
+-- VF Unidesk - Row Level Security Policies (FIXED)
 -- Created: 2026-01-16
 -- Description: Security policies to ensure users can only access their own data
 
@@ -22,11 +22,18 @@ ALTER TABLE files ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
 
 -- =====================================================
+-- DROP OLD FUNCTIONS (if they exist)
+-- =====================================================
+
+DROP FUNCTION IF EXISTS get_user_role(uuid);
+DROP FUNCTION IF EXISTS has_role(uuid, app_role);
+
+-- =====================================================
 -- HELPER FUNCTIONS
 -- =====================================================
 
 -- Get current user's role
-CREATE OR REPLACE FUNCTION get_user_role(user_uuid UUID)
+CREATE FUNCTION get_user_role(user_uuid UUID)
 RETURNS app_role AS $$
 BEGIN
     RETURN (
@@ -38,7 +45,7 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Check if user has specific role
-CREATE OR REPLACE FUNCTION has_role(user_uuid UUID, check_role app_role)
+CREATE FUNCTION has_role(user_uuid UUID, check_role app_role)
 RETURNS BOOLEAN AS $$
 BEGIN
     RETURN EXISTS (
@@ -49,25 +56,101 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- =====================================================
+-- DROP OLD POLICIES (if they exist)
+-- =====================================================
+
+-- Profiles
+DROP POLICY IF EXISTS "Users can view own profile" ON profiles;
+DROP POLICY IF EXISTS "Users can update own profile" ON profiles;
+DROP POLICY IF EXISTS "Users can insert own profile" ON profiles;
+DROP POLICY IF EXISTS "Admins can view all profiles" ON profiles;
+
+-- User roles
+DROP POLICY IF EXISTS "Users can view own roles" ON user_roles;
+DROP POLICY IF EXISTS "Admins can manage roles" ON user_roles;
+
+-- Institutions
+DROP POLICY IF EXISTS "Anyone can view institutions" ON institutions;
+DROP POLICY IF EXISTS "Admins can modify institutions" ON institutions;
+
+-- Courses
+DROP POLICY IF EXISTS "Anyone can view courses" ON courses;
+DROP POLICY IF EXISTS "Admins can modify courses" ON courses;
+
+-- Course plans
+DROP POLICY IF EXISTS "Anyone can view course plans" ON course_plans;
+DROP POLICY IF EXISTS "Admins can modify course plans" ON course_plans;
+
+-- Subjects
+DROP POLICY IF EXISTS "Users can view own subjects" ON subjects;
+DROP POLICY IF EXISTS "Users can create own subjects" ON subjects;
+DROP POLICY IF EXISTS "Users can update own subjects" ON subjects;
+DROP POLICY IF EXISTS "Users can delete own subjects" ON subjects;
+
+-- Grades
+DROP POLICY IF EXISTS "Users can view own grades" ON grades;
+DROP POLICY IF EXISTS "Users can create own grades" ON grades;
+DROP POLICY IF EXISTS "Users can update own grades" ON grades;
+DROP POLICY IF EXISTS "Users can delete own grades" ON grades;
+
+-- Exams
+DROP POLICY IF EXISTS "Users can view own exams" ON exams;
+DROP POLICY IF EXISTS "Users can create own exams" ON exams;
+DROP POLICY IF EXISTS "Users can update own exams" ON exams;
+DROP POLICY IF EXISTS "Users can delete own exams" ON exams;
+
+-- Assignments
+DROP POLICY IF EXISTS "Users can view own assignments" ON assignments;
+DROP POLICY IF EXISTS "Users can create own assignments" ON assignments;
+DROP POLICY IF EXISTS "Users can update own assignments" ON assignments;
+DROP POLICY IF EXISTS "Users can delete own assignments" ON assignments;
+
+-- Attendance
+DROP POLICY IF EXISTS "Users can view own attendance" ON attendance;
+DROP POLICY IF EXISTS "Users can create own attendance" ON attendance;
+DROP POLICY IF EXISTS "Users can update own attendance" ON attendance;
+DROP POLICY IF EXISTS "Users can delete own attendance" ON attendance;
+
+-- Academic events
+DROP POLICY IF EXISTS "Users can view own events" ON academic_events;
+DROP POLICY IF EXISTS "Users can create own events" ON academic_events;
+DROP POLICY IF EXISTS "Users can update own events" ON academic_events;
+DROP POLICY IF EXISTS "Users can delete own events" ON academic_events;
+
+-- Folders
+DROP POLICY IF EXISTS "Users can view own folders" ON folders;
+DROP POLICY IF EXISTS "Users can create own folders" ON folders;
+DROP POLICY IF EXISTS "Users can update own folders" ON folders;
+DROP POLICY IF EXISTS "Users can delete own folders" ON folders;
+
+-- Files
+DROP POLICY IF EXISTS "Users can view own files" ON files;
+DROP POLICY IF EXISTS "Users can create own files" ON files;
+DROP POLICY IF EXISTS "Users can update own files" ON files;
+DROP POLICY IF EXISTS "Users can delete own files" ON files;
+
+-- Notes
+DROP POLICY IF EXISTS "Users can view own notes" ON notes;
+DROP POLICY IF EXISTS "Users can create own notes" ON notes;
+DROP POLICY IF EXISTS "Users can update own notes" ON notes;
+DROP POLICY IF EXISTS "Users can delete own notes" ON notes;
+
+-- =====================================================
 -- PROFILES POLICIES
 -- =====================================================
 
--- Users can view their own profile
 CREATE POLICY "Users can view own profile"
     ON profiles FOR SELECT
     USING (auth.uid() = user_id);
 
--- Users can update their own profile
 CREATE POLICY "Users can update own profile"
     ON profiles FOR UPDATE
     USING (auth.uid() = user_id);
 
--- Users can insert their own profile
 CREATE POLICY "Users can insert own profile"
     ON profiles FOR INSERT
     WITH CHECK (auth.uid() = user_id);
 
--- Admins can view all profiles
 CREATE POLICY "Admins can view all profiles"
     ON profiles FOR SELECT
     USING (has_role(auth.uid(), 'admin'));
@@ -76,12 +159,10 @@ CREATE POLICY "Admins can view all profiles"
 -- USER ROLES POLICIES
 -- =====================================================
 
--- Users can view their own roles
 CREATE POLICY "Users can view own roles"
     ON user_roles FOR SELECT
     USING (auth.uid() = user_id);
 
--- Only admins can insert/update/delete roles
 CREATE POLICY "Admins can manage roles"
     ON user_roles FOR ALL
     USING (has_role(auth.uid(), 'admin'));
@@ -90,13 +171,11 @@ CREATE POLICY "Admins can manage roles"
 -- INSTITUTIONS POLICIES (Public Read)
 -- =====================================================
 
--- Anyone (authenticated) can view institutions
 CREATE POLICY "Anyone can view institutions"
     ON institutions FOR SELECT
     TO authenticated
     USING (true);
 
--- Only admins can modify institutions
 CREATE POLICY "Admins can modify institutions"
     ON institutions FOR ALL
     USING (has_role(auth.uid(), 'admin'));
@@ -105,13 +184,11 @@ CREATE POLICY "Admins can modify institutions"
 -- COURSES POLICIES (Public Read)
 -- =====================================================
 
--- Anyone (authenticated) can view courses
 CREATE POLICY "Anyone can view courses"
     ON courses FOR SELECT
     TO authenticated
     USING (true);
 
--- Only admins can modify courses
 CREATE POLICY "Admins can modify courses"
     ON courses FOR ALL
     USING (has_role(auth.uid(), 'admin'));
@@ -120,13 +197,11 @@ CREATE POLICY "Admins can modify courses"
 -- COURSE PLANS POLICIES (Public Read)
 -- =====================================================
 
--- Anyone (authenticated) can view course plans
 CREATE POLICY "Anyone can view course plans"
     ON course_plans FOR SELECT
     TO authenticated
     USING (true);
 
--- Only admins can modify course plans
 CREATE POLICY "Admins can modify course plans"
     ON course_plans FOR ALL
     USING (has_role(auth.uid(), 'admin'));
@@ -135,22 +210,18 @@ CREATE POLICY "Admins can modify course plans"
 -- SUBJECTS POLICIES
 -- =====================================================
 
--- Users can view their own subjects
 CREATE POLICY "Users can view own subjects"
     ON subjects FOR SELECT
     USING (auth.uid() = user_id);
 
--- Users can create their own subjects
 CREATE POLICY "Users can create own subjects"
     ON subjects FOR INSERT
     WITH CHECK (auth.uid() = user_id);
 
--- Users can update their own subjects
 CREATE POLICY "Users can update own subjects"
     ON subjects FOR UPDATE
     USING (auth.uid() = user_id);
 
--- Users can delete their own subjects
 CREATE POLICY "Users can delete own subjects"
     ON subjects FOR DELETE
     USING (auth.uid() = user_id);
@@ -314,11 +385,3 @@ CREATE POLICY "Users can update own notes"
 CREATE POLICY "Users can delete own notes"
     ON notes FOR DELETE
     USING (auth.uid() = user_id);
-
--- =====================================================
--- STORAGE POLICIES (Supabase Storage)
--- =====================================================
-
--- Note: Storage policies should be configured in Supabase Dashboard
--- Bucket: user-files
--- Policy: Users can only access their own folder (user_id/*)
