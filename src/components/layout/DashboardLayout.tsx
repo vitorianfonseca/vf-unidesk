@@ -2,6 +2,7 @@ import { ReactNode, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { AppSidebar } from "./AppSidebar";
 import { AppHeader } from "./AppHeader";
+import { SectionErrorBoundary } from "@/components/error";
 import { cn } from "@/lib/utils";
 
 interface DashboardLayoutProps {
@@ -30,7 +31,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       )}>
         <AppHeader />
         <main key={location.pathname} className="p-6 animate-fade-in">
-          {children}
+          <SectionErrorBoundary sectionName="Conteúdo">
+            {children}
+          </SectionErrorBoundary>
         </main>
       </div>
     </div>

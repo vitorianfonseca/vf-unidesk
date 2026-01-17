@@ -26,6 +26,7 @@ import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 import Diagnostic from "./pages/Diagnostic";
 import { ErrorBoundary } from "./pages/ErrorBoundary";
+import { PageErrorBoundary } from "@/components/error";
 
 const queryClient = new QueryClient();
 
@@ -56,21 +57,21 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 const AppRoutes = () => (
   <Routes>
-    <Route path="/auth" element={<Auth />} />
-    <Route path="/onboarding" element={<Onboarding />} />
-    <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-    <Route path="/horario" element={<ProtectedRoute><Schedule /></ProtectedRoute>} />
-    <Route path="/exames" element={<ProtectedRoute><Exams /></ProtectedRoute>} />
-    <Route path="/trabalhos" element={<ProtectedRoute><Assignments /></ProtectedRoute>} />
-    <Route path="/notas" element={<ProtectedRoute><Grades /></ProtectedRoute>} />
-    <Route path="/cadeiras" element={<ProtectedRoute><Subjects /></ProtectedRoute>} />
-    <Route path="/cadeiras/detalhe" element={<ProtectedRoute><SubjectDetail /></ProtectedRoute>} />
-    <Route path="/plano" element={<ProtectedRoute><StudyPlan /></ProtectedRoute>} />
-    <Route path="/presencas" element={<ProtectedRoute><Attendance /></ProtectedRoute>} />
-    <Route path="/biblioteca" element={<ProtectedRoute><Library /></ProtectedRoute>} />
-    <Route path="/definicoes" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-    <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
-    <Route path="/diagnostic" element={<Diagnostic />} />
+    <Route path="/auth" element={<PageErrorBoundary pageName="Autenticação"><Auth /></PageErrorBoundary>} />
+    <Route path="/onboarding" element={<PageErrorBoundary pageName="Onboarding"><Onboarding /></PageErrorBoundary>} />
+    <Route path="/" element={<ProtectedRoute><PageErrorBoundary pageName="Dashboard"><Index /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/horario" element={<ProtectedRoute><PageErrorBoundary pageName="Horário"><Schedule /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/exames" element={<ProtectedRoute><PageErrorBoundary pageName="Exames"><Exams /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/trabalhos" element={<ProtectedRoute><PageErrorBoundary pageName="Trabalhos"><Assignments /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/notas" element={<ProtectedRoute><PageErrorBoundary pageName="Notas"><Grades /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/cadeiras" element={<ProtectedRoute><PageErrorBoundary pageName="Cadeiras"><Subjects /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/cadeiras/detalhe" element={<ProtectedRoute><PageErrorBoundary pageName="Detalhe da Cadeira"><SubjectDetail /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/plano" element={<ProtectedRoute><PageErrorBoundary pageName="Plano de Estudos"><StudyPlan /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/presencas" element={<ProtectedRoute><PageErrorBoundary pageName="Presenças"><Attendance /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/biblioteca" element={<ProtectedRoute><PageErrorBoundary pageName="Biblioteca"><Library /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/definicoes" element={<ProtectedRoute><PageErrorBoundary pageName="Definições"><Settings /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/admin" element={<ProtectedRoute><PageErrorBoundary pageName="Admin"><Admin /></PageErrorBoundary></ProtectedRoute>} />
+    <Route path="/diagnostic" element={<PageErrorBoundary pageName="Diagnóstico"><Diagnostic /></PageErrorBoundary>} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
