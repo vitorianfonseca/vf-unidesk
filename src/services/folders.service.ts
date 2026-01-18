@@ -8,7 +8,7 @@ export const foldersService = {
       .from('folders')
       .select('*')
       .eq('subject_id', subjectId)
-      .order('position');
+      .order('name');
 
     if (error) throw error;
     return data as Folder[];
@@ -20,7 +20,7 @@ export const foldersService = {
       .from('folders')
       .select('*')
       .eq('subject_id', subjectId)
-      .order('position');
+      .order('name');
 
     if (foldersError) throw foldersError;
 
@@ -28,39 +28,32 @@ export const foldersService = {
       .from('files')
       .select('*')
       .eq('subject_id', subjectId)
-      .order('position');
+      .order('name');
 
     if (filesError) throw filesError;
 
-    // Try to fetch notes, but catch errors to prevent 500
+    // Fetch notes
     let notes: Note[] = [];
     try {
-      console.log('Fetching notes for subject:', subjectId);
       const { data: notesData, error: notesError } = await supabase
         .from('notes')
         .select('*')
         .eq('subject_id', subjectId)
-        .order('position');
+        .order('title');
 
       if (notesError) {
-        console.error('Error fetching notes:', {
-          message: notesError.message,
-          details: notesError.details,
-          hint: notesError.hint,
-          code: notesError.code,
-        });
+        console.error('Error fetching notes:', notesError);
       } else if (notesData) {
         notes = notesData as Note[];
-        console.log('Notes fetched successfully:', notes.length);
       }
     } catch (error) {
-      console.error('Failed to fetch notes (exception):', error);
+      console.error('Failed to fetch notes:', error);
     }
 
     // Build tree structure
     const buildTree = (parentId: string | null = null): FolderTree[] => {
       return (folders as Folder[])
-        .filter(f => f.parent_folder_id === parentId)
+        .filter(f => f.parent_id === parentId)
         .map(folder => ({
           ...folder,
           children: buildTree(folder.id),
@@ -85,10 +78,16 @@ export const foldersService = {
   },
 
   // Create new folder
-  async create(folder: Omit<Folder, 'id' | 'created_at' | 'updated_at'>): Promise<Folder> {
+  async create(folder: Omit<Folder, 'id' | 'created_at' | 'updated_at' | 'user_id'>): Promise<Folder> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('User not authenticated');
+
     const { data, error } = await supabase
       .from('folders')
-      .insert(folder)
+      .insert({
+        ...folder,
+        user_id: user.id,
+      })
       .select()
       .single();
 
@@ -119,29 +118,16 @@ export const foldersService = {
     if (error) throw error;
   },
 
-  // Move folder to different parent or subject
-  async move(id: string, parentFolderId: string | null, position?: number): Promise<Folder> {
-    const updates: Partial<Folder> = { parent_folder_id: parentFolderId };
-    if (position !== undefined) updates.position = position;
-
+  // Move folder to different parent
+  async move(id: string, parentId: string | null): Promise<Folder> {
     const { data, error } = await supabase
       .from('folders')
-      .update(updates)
+      .update({ parent_id: parentId })
       .eq('id', id)
       .select()
       .single();
 
     if (error) throw error;
     return data as Folder;
-  },
-
-  // Reorder folders
-  async reorder(folderId: string, newPosition: number): Promise<void> {
-    const { error } = await supabase
-      .from('folders')
-      .update({ position: newPosition })
-      .eq('id', folderId);
-
-    if (error) throw error;
   },
 };

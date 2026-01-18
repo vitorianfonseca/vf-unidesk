@@ -7,96 +7,653 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.1"
-  }
   public: {
     Tables: {
       profiles: {
         Row: {
-          academic_year: number | null
+          id: string
+          user_id: string
+          first_name: string | null
+          last_name: string | null
+          email_notifications: boolean | null
+          push_notifications: boolean | null
+          language: string | null
+          theme: string | null
           avatar_url: string | null
+          student_number: string | null
+          university: string | null
           course: string | null
-          created_at: string
+          academic_year: number | null
           current_semester: number | null
           date_of_birth: string | null
-          email_notifications: boolean | null
-          first_name: string | null
-          id: string
-          language: string | null
-          last_name: string | null
           onboarding_completed: boolean | null
-          push_notifications: boolean | null
-          student_number: string | null
-          theme: string | null
-          university: string | null
+          created_at: string
           updated_at: string
-          user_id: string
         }
         Insert: {
-          academic_year?: number | null
+          id?: string
+          user_id: string
+          first_name?: string | null
+          last_name?: string | null
+          email_notifications?: boolean | null
+          push_notifications?: boolean | null
+          language?: string | null
+          theme?: string | null
           avatar_url?: string | null
+          student_number?: string | null
+          university?: string | null
           course?: string | null
-          created_at?: string
+          academic_year?: number | null
           current_semester?: number | null
           date_of_birth?: string | null
-          email_notifications?: boolean | null
-          first_name?: string | null
-          id?: string
-          language?: string | null
-          last_name?: string | null
           onboarding_completed?: boolean | null
-          push_notifications?: boolean | null
-          student_number?: string | null
-          theme?: string | null
-          university?: string | null
+          created_at?: string
           updated_at?: string
-          user_id: string
         }
         Update: {
-          academic_year?: number | null
+          id?: string
+          user_id?: string
+          first_name?: string | null
+          last_name?: string | null
+          email_notifications?: boolean | null
+          push_notifications?: boolean | null
+          language?: string | null
+          theme?: string | null
           avatar_url?: string | null
+          student_number?: string | null
+          university?: string | null
           course?: string | null
-          created_at?: string
+          academic_year?: number | null
           current_semester?: number | null
           date_of_birth?: string | null
-          email_notifications?: boolean | null
-          first_name?: string | null
-          id?: string
-          language?: string | null
-          last_name?: string | null
           onboarding_completed?: boolean | null
-          push_notifications?: boolean | null
-          student_number?: string | null
-          theme?: string | null
-          university?: string | null
+          created_at?: string
           updated_at?: string
-          user_id?: string
         }
         Relationships: []
       }
       user_roles: {
         Row: {
-          created_at: string
           id: string
-          role: Database["public"]["Enums"]["app_role"]
           user_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          created_at: string
         }
         Insert: {
-          created_at?: string
           id?: string
-          role?: Database["public"]["Enums"]["app_role"]
           user_id: string
+          role?: Database["public"]["Enums"]["app_role"]
+          created_at?: string
         }
         Update: {
-          created_at?: string
           id?: string
-          role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          created_at?: string
         }
         Relationships: []
+      }
+      institutions: {
+        Row: {
+          id: string
+          name: string
+          slug: string
+          country: string | null
+          logo_url: string | null
+          website_url: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          slug: string
+          country?: string | null
+          logo_url?: string | null
+          website_url?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          slug?: string
+          country?: string | null
+          logo_url?: string | null
+          website_url?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      courses: {
+        Row: {
+          id: string
+          institution_id: string | null
+          name: string
+          slug: string
+          degree_level: string | null
+          duration_years: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          institution_id?: string | null
+          name: string
+          slug: string
+          degree_level?: string | null
+          duration_years?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          institution_id?: string | null
+          name?: string
+          slug?: string
+          degree_level?: string | null
+          duration_years?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courses_institution_id_fkey"
+            columns: ["institution_id"]
+            referencedRelation: "institutions"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      course_plans: {
+        Row: {
+          id: string
+          course_id: string | null
+          subject_code: string
+          subject_name: string
+          credits: number | null
+          semester: number | null
+          year: number | null
+          is_mandatory: boolean | null
+          prerequisites: string[] | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          course_id?: string | null
+          subject_code: string
+          subject_name: string
+          credits?: number | null
+          semester?: number | null
+          year?: number | null
+          is_mandatory?: boolean | null
+          prerequisites?: string[] | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          course_id?: string | null
+          subject_code?: string
+          subject_name?: string
+          credits?: number | null
+          semester?: number | null
+          year?: number | null
+          is_mandatory?: boolean | null
+          prerequisites?: string[] | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_plans_course_id_fkey"
+            columns: ["course_id"]
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      subjects: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          abbreviation: string | null
+          code: string | null
+          credits: number | null
+          color: string | null
+          semester: number | null
+          academic_year: string | null
+          professor: string | null
+          room: string | null
+          schedule: Json | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          name: string
+          abbreviation?: string | null
+          code?: string | null
+          credits?: number | null
+          color?: string | null
+          semester?: number | null
+          academic_year?: string | null
+          professor?: string | null
+          room?: string | null
+          schedule?: Json | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          name?: string
+          abbreviation?: string | null
+          code?: string | null
+          credits?: number | null
+          color?: string | null
+          semester?: number | null
+          academic_year?: string | null
+          professor?: string | null
+          room?: string | null
+          schedule?: Json | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      grades: {
+        Row: {
+          id: string
+          user_id: string
+          subject_id: string | null
+          name: string
+          grade: number
+          max_grade: number | null
+          weight: number | null
+          date: string | null
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          subject_id?: string | null
+          name: string
+          grade: number
+          max_grade?: number | null
+          weight?: number | null
+          date?: string | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          subject_id?: string | null
+          name?: string
+          grade?: number
+          max_grade?: number | null
+          weight?: number | null
+          date?: string | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grades_subject_id_fkey"
+            columns: ["subject_id"]
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      exams: {
+        Row: {
+          id: string
+          user_id: string
+          subject_id: string | null
+          title: string
+          date: string
+          duration: number | null
+          room: string | null
+          type: string | null
+          notes: string | null
+          is_completed: boolean | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          subject_id?: string | null
+          title: string
+          date: string
+          duration?: number | null
+          room?: string | null
+          type?: string | null
+          notes?: string | null
+          is_completed?: boolean | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          subject_id?: string | null
+          title?: string
+          date?: string
+          duration?: number | null
+          room?: string | null
+          type?: string | null
+          notes?: string | null
+          is_completed?: boolean | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exams_subject_id_fkey"
+            columns: ["subject_id"]
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      assignments: {
+        Row: {
+          id: string
+          user_id: string
+          subject_id: string | null
+          title: string
+          description: string | null
+          due_date: string | null
+          priority: string | null
+          status: string | null
+          grade: number | null
+          max_grade: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          subject_id?: string | null
+          title: string
+          description?: string | null
+          due_date?: string | null
+          priority?: string | null
+          status?: string | null
+          grade?: number | null
+          max_grade?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          subject_id?: string | null
+          title?: string
+          description?: string | null
+          due_date?: string | null
+          priority?: string | null
+          status?: string | null
+          grade?: number | null
+          max_grade?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignments_subject_id_fkey"
+            columns: ["subject_id"]
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      attendance: {
+        Row: {
+          id: string
+          user_id: string
+          subject_id: string
+          date: string
+          status: string
+          notes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          subject_id: string
+          date: string
+          status?: string
+          notes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          subject_id?: string
+          date?: string
+          status?: string
+          notes?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_subject_id_fkey"
+            columns: ["subject_id"]
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      academic_events: {
+        Row: {
+          id: string
+          user_id: string
+          subject_id: string | null
+          title: string
+          description: string | null
+          event_type: Database["public"]["Enums"]["event_type"] | null
+          start_time: string
+          end_time: string
+          location: string | null
+          is_recurring: boolean | null
+          recurrence_rule: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          subject_id?: string | null
+          title: string
+          description?: string | null
+          event_type?: Database["public"]["Enums"]["event_type"] | null
+          start_time: string
+          end_time: string
+          location?: string | null
+          is_recurring?: boolean | null
+          recurrence_rule?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          subject_id?: string | null
+          title?: string
+          description?: string | null
+          event_type?: Database["public"]["Enums"]["event_type"] | null
+          start_time?: string
+          end_time?: string
+          location?: string | null
+          is_recurring?: boolean | null
+          recurrence_rule?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academic_events_subject_id_fkey"
+            columns: ["subject_id"]
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      folders: {
+        Row: {
+          id: string
+          user_id: string
+          subject_id: string | null
+          name: string
+          parent_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          subject_id?: string | null
+          name: string
+          parent_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          subject_id?: string | null
+          name?: string
+          parent_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folders_subject_id_fkey"
+            columns: ["subject_id"]
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folders_parent_id_fkey"
+            columns: ["parent_id"]
+            referencedRelation: "folders"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      files: {
+        Row: {
+          id: string
+          user_id: string
+          subject_id: string | null
+          folder_id: string | null
+          name: string
+          file_path: string
+          file_type: string | null
+          file_size: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          subject_id?: string | null
+          folder_id?: string | null
+          name: string
+          file_path: string
+          file_type?: string | null
+          file_size?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          subject_id?: string | null
+          folder_id?: string | null
+          name?: string
+          file_path?: string
+          file_type?: string | null
+          file_size?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "files_subject_id_fkey"
+            columns: ["subject_id"]
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "files_folder_id_fkey"
+            columns: ["folder_id"]
+            referencedRelation: "folders"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      notes: {
+        Row: {
+          id: string
+          user_id: string
+          subject_id: string | null
+          folder_id: string | null
+          title: string
+          content: Json | null
+          is_favorite: boolean | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          subject_id?: string | null
+          folder_id?: string | null
+          title: string
+          content?: Json | null
+          is_favorite?: boolean | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          subject_id?: string | null
+          folder_id?: string | null
+          title?: string
+          content?: Json | null
+          is_favorite?: boolean | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notes_subject_id_fkey"
+            columns: ["subject_id"]
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notes_folder_id_fkey"
+            columns: ["folder_id"]
+            referencedRelation: "folders"
+            referencedColumns: ["id"]
+          }
+        ]
       }
     }
     Views: {
@@ -104,19 +661,20 @@ export type Database = {
     }
     Functions: {
       get_user_role: {
-        Args: { _user_id: string }
+        Args: { user_uuid: string }
         Returns: Database["public"]["Enums"]["app_role"]
       }
       has_role: {
         Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
+          user_uuid: string
+          check_role: Database["public"]["Enums"]["app_role"]
         }
         Returns: boolean
       }
     }
     Enums: {
       app_role: "admin" | "user"
+      event_type: "exam" | "assignment" | "class" | "other"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -124,127 +682,20 @@ export type Database = {
   }
 }
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
-
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type PublicSchema = Database["public"]
 
 export type Tables<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
-    }
-    ? R
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
-      }
-      ? R
-      : never
-    : never
+  TableName extends keyof PublicSchema["Tables"]
+> = PublicSchema["Tables"][TableName]["Row"]
 
 export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
-    }
-    ? I
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
-      }
-      ? I
-      : never
-    : never
+  TableName extends keyof PublicSchema["Tables"]
+> = PublicSchema["Tables"][TableName]["Insert"]
 
 export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
-    }
-    ? U
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
-      }
-      ? U
-      : never
-    : never
+  TableName extends keyof PublicSchema["Tables"]
+> = PublicSchema["Tables"][TableName]["Update"]
 
 export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
-
-export type CompositeTypes<
-  PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
-
-export const Constants = {
-  public: {
-    Enums: {
-      app_role: ["admin", "user"],
-    },
-  },
-} as const
+  EnumName extends keyof PublicSchema["Enums"]
+> = PublicSchema["Enums"][EnumName]

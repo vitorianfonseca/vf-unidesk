@@ -3,18 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { ChevronRight, ChevronLeft, GraduationCap, Building2, Calendar, BookOpen, Loader2, Sparkles } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { 
-  useInstituicoes, 
-  useCursosPorInstituicao, 
+import { ChevronRight, ChevronLeft, GraduationCap, Building2, Calendar, Loader2, Sparkles } from 'lucide-react';
+import { ManualSubjectsAdder, ManualSubject } from '@/components/onboarding/ManualSubjectsAdder';
+import { useCreateSubject } from '@/hooks/use-subjects';
+import {
+  useInstituicoes,
+  useCursosPorInstituicao,
   useCadeirasAteAnoSemestre,
-  useCriarCadeirasUtilizador 
+  useCriarCadeirasUtilizador
 } from '@/hooks/use-institutions';
 import type { Instituicao } from '@/types/institutions';
 
@@ -22,9 +22,12 @@ export default function Onboarding() {
   const { user, loading: authLoading } = useAuth();
   const { profile, updateProfile, loading: profileLoading } = useProfile();
   const navigate = useNavigate();
-  
+  const createSubjectMutation = useCreateSubject();
+
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [savingSubjectCode, setSavingSubjectCode] = useState<string | null>(null);
+  const [manualSubjects, setManualSubjects] = useState<ManualSubject[]>([]);
   const [formData, setFormData] = useState({
     institutionId: '',
     institutionName: '',
@@ -83,7 +86,7 @@ export default function Onboarding() {
     setFormData({ 
       ...formData, 
       institutionId, 
-      institutionName: instituicao?.nome || '',
+      institutionName: instituicao?.name || '',
       courseId: '',
       courseName: '',
     });
@@ -94,15 +97,15 @@ export default function Onboarding() {
     setFormData({ 
       ...formData, 
       courseId, 
-      courseName: curso?.nome || '',
+      courseName: curso?.name || '',
     });
   };
 
   const handleComplete = async () => {
     if (!user) return;
-    
+
     setSaving(true);
-    
+
     try {
       // 1. Update profile
       const { error } = await updateProfile({
@@ -117,30 +120,59 @@ export default function Onboarding() {
         throw error;
       }
 
-      // 2. Criar cadeiras se curso selecionado
+      // 2. Criar cadeiras do plano curricular se curso selecionado
       if (formData.courseId && formData.academicYear && formData.currentSemester) {
         try {
           await criarCadeiras.mutateAsync({
             userId: user.id,
-            cursoId: formData.courseId,
-            anoCurricular: parseInt(formData.academicYear),
-            semestreAtual: parseInt(formData.currentSemester) as 1 | 2,
+            courseId: formData.courseId,
+            currentYear: parseInt(formData.academicYear),
+            currentSemester: parseInt(formData.currentSemester),
           });
-          toast.success('Perfil e cadeiras configurados com sucesso!');
         } catch (subjectError) {
-          console.error('Erro ao criar cadeiras:', subjectError);
-          toast.success('Perfil configurado! (Cadeiras serão adicionadas manualmente)');
+          console.error('Erro ao criar cadeiras do plano:', subjectError);
+        }
+      }
+
+      // 3. Criar cadeiras manuais
+      if (manualSubjects.length > 0) {
+        let savedCount = 0;
+        for (const subject of manualSubjects) {
+          if (subject.id) continue; // Já foi guardada
+
+          try {
+            setSavingSubjectCode(subject.code);
+            await createSubjectMutation.mutateAsync({
+              name: subject.name,
+              abbreviation: subject.abbreviation,
+              code: subject.code,
+              academic_year: formData.academicYear || null,
+              semester: formData.currentSemester ? parseInt(formData.currentSemester) : null,
+            });
+            savedCount++;
+            // Update the subject with saved status
+            setManualSubjects(prev =>
+              prev.map(s => s.code === subject.code ? { ...s, id: 'saved' } : s)
+            );
+          } catch (err) {
+            console.error('Erro ao criar cadeira manual:', subject.name, err);
+          }
+        }
+        if (savedCount > 0) {
+          toast.success(`${savedCount} cadeira${savedCount > 1 ? 's' : ''} criada${savedCount > 1 ? 's' : ''} com sucesso!`);
         }
       } else {
         toast.success('Perfil configurado com sucesso!');
       }
-      
-      navigate('/');
+
+      setSavingSubjectCode(null);
+      window.location.href = '/';
     } catch (err) {
       toast.error('Erro ao guardar informações');
       console.error(err);
     } finally {
       setSaving(false);
+      setSavingSubjectCode(null);
     }
   };
 
@@ -153,11 +185,30 @@ export default function Onboarding() {
 
   // Agrupar instituições por tipo
   const gruposInstituicoes = instituicoes?.reduce((acc, inst) => {
-    const label = inst.tipo || 'Outras';
+    const label = inst.type || 'Outras';
     if (!acc[label]) acc[label] = [];
     acc[label].push(inst);
     return acc;
   }, {} as Record<string, Instituicao[]>);
+
+  // Calcular número de anos do curso selecionado
+  const selectedCourse = cursos?.find(c => c.id === formData.courseId);
+  const getCourseDurationYears = (): number => {
+    if (!selectedCourse) return 3; // default
+    // Usar duration_semesters se disponível
+    if (selectedCourse.duration_semesters) {
+      return Math.ceil(selectedCourse.duration_semesters / 2);
+    }
+    // Fallback baseado no degree_level
+    switch (selectedCourse.degree_level) {
+      case 'Licenciatura': return 3;
+      case 'Mestrado': return 2;
+      case 'Mestrado Integrado': return 5;
+      case 'Doutoramento': return 4;
+      default: return 3;
+    }
+  };
+  const courseDurationYears = getCourseDurationYears();
 
   if (authLoading || profileLoading) {
     return (
@@ -254,8 +305,8 @@ export default function Onboarding() {
                             {lista.map((inst) => (
                               <SelectItem key={inst.id} value={inst.id}>
                                 <div className="flex items-center gap-2">
-                                  <span className="font-medium">{inst.sigla}</span>
-                                  <span className="text-muted-foreground">- {inst.nome}</span>
+                                  <span className="font-medium">{inst.abbreviation}</span>
+                                  <span className="text-muted-foreground">- {inst.name}</span>
                                 </div>
                               </SelectItem>
                             ))}
@@ -312,8 +363,8 @@ export default function Onboarding() {
                       cursos?.map((curso) => (
                         <SelectItem key={curso.id} value={curso.id}>
                           <div className="flex items-center gap-2">
-                            {curso.codigo_curso && <span className="font-medium">{curso.codigo_curso}</span>}
-                            <span>{curso.nome}</span>
+                            {curso.code && <span className="font-medium">{curso.code}</span>}
+                            <span>{curso.name}</span>
                           </div>
                         </SelectItem>
                       ))
@@ -323,9 +374,9 @@ export default function Onboarding() {
                 
                 {formData.courseId && cursos?.find(c => c.id === formData.courseId) && (
                   <p className="text-xs text-muted-foreground mt-2">
-                    {cursos.find(c => c.id === formData.courseId)?.grau === 'Licenciatura' && '📚 Licenciatura - 3 anos'}
-                    {cursos.find(c => c.id === formData.courseId)?.grau === 'Mestrado Integrado' && '📚 Mestrado Integrado - 5 anos'}
-                    {cursos.find(c => c.id === formData.courseId)?.grau === 'Mestrado' && '📚 Mestrado - 2 anos'}
+                    {cursos.find(c => c.id === formData.courseId)?.degree_level === 'Licenciatura' && '📚 Licenciatura - 3 anos'}
+                    {cursos.find(c => c.id === formData.courseId)?.degree_level === 'Mestrado Integrado' && '📚 Mestrado Integrado - 5 anos'}
+                    {cursos.find(c => c.id === formData.courseId)?.degree_level === 'Mestrado' && '📚 Mestrado - 2 anos'}
                   </p>
                 )}
               </div>
@@ -356,11 +407,11 @@ export default function Onboarding() {
                       <SelectValue placeholder="Ano" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="1">1º Ano</SelectItem>
-                      <SelectItem value="2">2º Ano</SelectItem>
-                      <SelectItem value="3">3º Ano</SelectItem>
-                      <SelectItem value="4">4º Ano</SelectItem>
-                      <SelectItem value="5">5º Ano</SelectItem>
+                      {Array.from({ length: courseDurationYears }, (_, i) => (
+                        <SelectItem key={i + 1} value={String(i + 1)}>
+                          {i + 1}º Ano
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -400,53 +451,34 @@ export default function Onboarding() {
               <div className="space-y-3 rounded-xl bg-muted/50 p-4">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Instituição:</span>
-                  <span className="font-medium">{formData.institutionName || 'Não selecionada'}</span>
+                  <span className="font-medium text-right max-w-[200px] truncate">{formData.institutionName || 'Não selecionada'}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Curso:</span>
-                  <span className="font-medium">{formData.courseName || 'Não selecionado'}</span>
+                  <span className="font-medium text-right max-w-[200px] truncate">{formData.courseName || 'Não selecionado'}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Ano/Semestre:</span>
                   <span className="font-medium">
-                    {formData.academicYear && formData.currentSemester 
+                    {formData.academicYear && formData.currentSemester
                       ? `${formData.academicYear}º Ano, ${formData.currentSemester}º Semestre`
                       : 'Não selecionado'}
                   </span>
                 </div>
               </div>
 
-              {/* Preview das cadeiras */}
-              {previewCadeiras && previewCadeiras.length > 0 && (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                    <BookOpen className="h-4 w-4 text-primary" />
-                    Cadeiras que serão criadas ({previewCadeiras.length}):
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto">
-                    {previewCadeiras.map((cadeira) => (
-                      <div 
-                        key={cadeira.id}
-                        className="text-xs px-3 py-2 rounded-lg bg-secondary/50 text-foreground truncate"
-                        title={cadeira.nome}
-                      >
-                        {cadeira.codigo && <span className="font-semibold">{cadeira.codigo} - </span>}
-                        {cadeira.nome}
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    ✨ Estas cadeiras serão adicionadas automaticamente ao teu Unidesk
-                  </p>
-                </div>
-              )}
+              {/* Adicionar cadeiras manuais */}
+              <ManualSubjectsAdder
+                subjects={manualSubjects}
+                onSubjectsChange={setManualSubjects}
+                loading={saving}
+                savingId={savingSubjectCode}
+              />
 
-              {formData.courseId && !previewCadeiras?.length && formData.academicYear && formData.currentSemester && (
-                <div className="text-sm text-muted-foreground text-center py-4">
-                  O plano curricular deste curso ainda não está disponível.
-                  <br />
-                  Podes adicionar cadeiras manualmente depois.
-                </div>
+              {manualSubjects.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center">
+                  Podes adicionar cadeiras agora ou mais tarde na dashboard
+                </p>
               )}
             </div>
           )}

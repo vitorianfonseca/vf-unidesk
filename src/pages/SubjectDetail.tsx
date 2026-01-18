@@ -7,12 +7,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import type { Json } from '@/integrations/supabase/types';
-import { Plus, ArrowLeft, Pin, PinOff, Trash2, Folder, FolderPlus, FileText, Search, FolderOpen, Sparkles, ChevronLeft, ChevronRight, Eye, Pencil } from 'lucide-react';
+import { Plus, ArrowLeft, Pin, PinOff, Trash2, Folder, FolderPlus, FileText, Search, FolderOpen, Sparkles, ChevronLeft, ChevronRight, Eye, Pencil, MoreHorizontal, Edit } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSubjectByCode } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent } from '@/hooks/use-notes';
-import { useCreateFolder, useFolderTree } from '@/hooks/use-folders';
+import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder } from '@/hooks/use-folders';
 import { cn } from '@/lib/utils';
 import { seedDemoDataForSubject } from '@/utils/seed-demo-data';
 import { toast } from 'sonner';
@@ -72,14 +79,21 @@ export default function SubjectDetail() {
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [renameNoteId, setRenameNoteId] = useState<string | null>(null);
+  const [renameNoteTitle, setRenameNoteTitle] = useState('');
+  const [renameFolderId, setRenameFolderId] = useState<string | null>(null);
+  const [renameFolderName, setRenameFolderName] = useState('');
+
+  const deleteFolderMutation = useDeleteFolder();
+  const updateFolderMutation = useUpdateFolder();
 
   useEffect(() => {
     if (!remoteNotes || remoteNotes.length === 0) return;
-    const mapped: LocalNote[] = remoteNotes.map(n => ({ 
-      id: n.id, 
-      title: n.title, 
-      content: n.content, 
-      isPinned: n.is_pinned,
+    const mapped: LocalNote[] = remoteNotes.map(n => ({
+      id: n.id,
+      title: n.title,
+      content: n.content,
+      isPinned: n.is_favorite ?? false,
       folder_id: n.folder_id || undefined,
     }));
     setNotes(mapped);
@@ -105,8 +119,7 @@ export default function SubjectDetail() {
         folder_id: folderId || null,
         title: 'Nova nota',
         content: content as Json,
-        position: (remoteNotes?.length || 0) + 1,
-        is_pinned: false,
+        is_favorite: false,
       });
       setSelectedId(created.id);
       toast.success('Nota criada!', { id: 'create-note' });
@@ -134,7 +147,6 @@ export default function SubjectDetail() {
       await createFolderMutation.mutateAsync({
         subject_id: subjectId,
         name: newFolderName,
-        position: folderTree.length + 1,
       });
       setNewFolderName('');
       setShowNewFolder(false);
@@ -180,6 +192,51 @@ export default function SubjectDetail() {
       else next.add(folderId);
       return next;
     });
+  };
+
+  const startRenameNote = (noteId: string, currentTitle: string) => {
+    setRenameNoteId(noteId);
+    setRenameNoteTitle(currentTitle);
+  };
+
+  const confirmRenameNote = async () => {
+    if (!renameNoteId || !renameNoteTitle.trim()) return;
+    try {
+      await updateNoteMutation.mutateAsync({ id: renameNoteId, updates: { title: renameNoteTitle.trim() } });
+      setNotes(prev => prev.map(n => n.id === renameNoteId ? { ...n, title: renameNoteTitle.trim() } : n));
+      toast.success('Nota renomeada');
+    } catch {
+      toast.error('Erro ao renomear nota');
+    }
+    setRenameNoteId(null);
+    setRenameNoteTitle('');
+  };
+
+  const startRenameFolder = (folderId: string, currentName: string) => {
+    setRenameFolderId(folderId);
+    setRenameFolderName(currentName);
+  };
+
+  const confirmRenameFolder = async () => {
+    if (!renameFolderId || !renameFolderName.trim()) return;
+    try {
+      await updateFolderMutation.mutateAsync({ id: renameFolderId, updates: { name: renameFolderName.trim() } });
+      toast.success('Pasta renomeada');
+    } catch {
+      toast.error('Erro ao renomear pasta');
+    }
+    setRenameFolderId(null);
+    setRenameFolderName('');
+  };
+
+  const deleteFolder = async (folderId: string) => {
+    if (!confirm('Eliminar esta pasta e todo o seu conteúdo?')) return;
+    try {
+      await deleteFolderMutation.mutateAsync({ id: folderId, subjectId });
+      toast.success('Pasta eliminada');
+    } catch {
+      toast.error('Erro ao eliminar pasta');
+    }
   };
 
   const handleSeedDemoData = async () => {
@@ -416,6 +473,7 @@ export default function SubjectDetail() {
                       onSelect={() => setSelectedId(n.id)}
                       onTogglePin={(e) => togglePin(n.id, e)}
                       onDelete={(e) => deleteNote(n.id, e)}
+                      onRename={() => startRenameNote(n.id, n.title)}
                       isReadMode={isReadMode}
                     />
                   ))}
@@ -433,7 +491,10 @@ export default function SubjectDetail() {
                   onNoteSelect={setSelectedId}
                   onTogglePin={togglePin}
                   onDeleteNote={deleteNote}
+                  onRenameNote={startRenameNote}
                   onCreateNote={() => createNote(folder.id)}
+                  onRenameFolder={() => startRenameFolder(folder.id, folder.name)}
+                  onDeleteFolder={() => deleteFolder(folder.id)}
                   isReadMode={isReadMode}
                 />
               ))}
@@ -450,6 +511,7 @@ export default function SubjectDetail() {
                       onSelect={() => setSelectedId(n.id)}
                       onTogglePin={(e) => togglePin(n.id, e)}
                       onDelete={(e) => deleteNote(n.id, e)}
+                      onRename={() => startRenameNote(n.id, n.title)}
                       isReadMode={isReadMode}
                     />
                   ))}
@@ -531,24 +593,76 @@ export default function SubjectDetail() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Rename note dialog */}
+      <Dialog open={!!renameNoteId} onOpenChange={(open) => !open && setRenameNoteId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Renomear nota</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div>
+              <Label>Novo nome</Label>
+              <Input
+                value={renameNoteTitle}
+                onChange={(e) => setRenameNoteTitle(e.target.value)}
+                placeholder="Nome da nota"
+                onKeyDown={(e) => e.key === 'Enter' && confirmRenameNote()}
+                autoFocus
+              />
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="ghost" onClick={() => setRenameNoteId(null)}>Cancelar</Button>
+              <Button onClick={confirmRenameNote}>Guardar</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Rename folder dialog */}
+      <Dialog open={!!renameFolderId} onOpenChange={(open) => !open && setRenameFolderId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Renomear pasta</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div>
+              <Label>Novo nome</Label>
+              <Input
+                value={renameFolderName}
+                onChange={(e) => setRenameFolderName(e.target.value)}
+                placeholder="Nome da pasta"
+                onKeyDown={(e) => e.key === 'Enter' && confirmRenameFolder()}
+                autoFocus
+              />
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="ghost" onClick={() => setRenameFolderId(null)}>Cancelar</Button>
+              <Button onClick={confirmRenameFolder}>Guardar</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-function NoteItem({ 
-  note, 
-  isSelected, 
-  onSelect, 
-  onTogglePin, 
+function NoteItem({
+  note,
+  isSelected,
+  onSelect,
+  onTogglePin,
   onDelete,
+  onRename,
   isReadMode = false,
-}: { 
+}: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  note: any; 
-  isSelected: boolean; 
-  onSelect: () => void; 
-  onTogglePin: (e: React.MouseEvent) => void; 
-  onDelete: (e: React.MouseEvent) => void; 
+  note: any;
+  isSelected: boolean;
+  onSelect: () => void;
+  onTogglePin: (e: React.MouseEvent) => void;
+  onDelete: (e: React.MouseEvent) => void;
+  onRename: () => void;
   isReadMode?: boolean;
 }) {
   return (
@@ -562,37 +676,56 @@ function NoteItem({
       <FileText className="h-4 w-4 shrink-0" />
       <span className="flex-1 truncate text-left">{note.title}</span>
       {!isReadMode && (
-        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100">
-          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onTogglePin}>
-            {note.isPinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
-          </Button>
-          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onDelete}>
-            <Trash2 className="h-3 w-3" />
-          </Button>
+        <div className="opacity-0 group-hover:opacity-100">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+              <Button variant="ghost" size="icon" className="h-6 w-6">
+                <MoreHorizontal className="h-3.5 w-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onRename(); }}>
+                <Edit className="mr-2 h-3.5 w-3.5" />
+                Renomear
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onTogglePin}>
+                {note.isPinned ? <PinOff className="mr-2 h-3.5 w-3.5" /> : <Pin className="mr-2 h-3.5 w-3.5" />}
+                {note.isPinned ? 'Desafixar' : 'Fixar'}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onDelete} className="text-destructive">
+                <Trash2 className="mr-2 h-3.5 w-3.5" />
+                Eliminar
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )}
     </button>
   );
 }
 
-function FolderItem({ 
-  folder, 
-  expanded, 
-  onToggle, 
-  selectedNoteId, 
-  onNoteSelect, 
-  onTogglePin, 
+function FolderItem({
+  folder,
+  expanded,
+  onToggle,
+  selectedNoteId,
+  onNoteSelect,
+  onTogglePin,
   onDeleteNote,
+  onRenameNote,
   onCreateNote,
+  onRenameFolder,
+  onDeleteFolder,
   isReadMode = false,
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 }: any) {
   const notes = folder.notes || [];
-  
+
   return (
     <div className="mb-1">
-      <button
-        className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded text-sm hover:bg-secondary/50 transition-colors group"
+      <div
+        className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded text-sm hover:bg-secondary/50 transition-colors group cursor-pointer"
         onClick={onToggle}
       >
         <div className="h-4 w-4 flex items-center justify-center shrink-0">
@@ -600,16 +733,36 @@ function FolderItem({
         </div>
         <span className="flex-1 truncate text-left text-muted-foreground">{folder.name}</span>
         {!isReadMode && (
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-6 w-6 opacity-0 group-hover:opacity-100" 
-            onClick={(e) => { e.stopPropagation(); onCreateNote(); }}
-          >
-            <Plus className="h-3 w-3" />
-          </Button>
+          <div className="opacity-0 group-hover:opacity-100 flex items-center">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              onClick={(e) => { e.stopPropagation(); onCreateNote(); }}
+            >
+              <Plus className="h-3 w-3" />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                <Button variant="ghost" size="icon" className="h-6 w-6">
+                  <MoreHorizontal className="h-3.5 w-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onRenameFolder(); }}>
+                  <Edit className="mr-2 h-3.5 w-3.5" />
+                  Renomear
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDeleteFolder(); }} className="text-destructive">
+                  <Trash2 className="mr-2 h-3.5 w-3.5" />
+                  Eliminar
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         )}
-      </button>
+      </div>
       {expanded && notes.length > 0 && (
         <div className="ml-4 mt-0.5">
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
@@ -621,6 +774,7 @@ function FolderItem({
               onSelect={() => onNoteSelect(n.id)}
               onTogglePin={(e) => onTogglePin(n.id, e)}
               onDelete={(e) => onDeleteNote(n.id, e)}
+              onRename={() => onRenameNote(n.id, n.title)}
               isReadMode={isReadMode}
             />
           ))}

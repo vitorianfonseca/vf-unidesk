@@ -3,6 +3,7 @@ import { BlockNoteView } from '@blocknote/mantine';
 import { useCreateBlockNote } from '@blocknote/react';
 import '@blocknote/mantine/style.css';
 import '@blocknote/core/fonts/inter.css';
+import './blocknote-custom.css';
 import type { Json } from '@/integrations/supabase/types';
 
 interface BlockNoteEditorProps {
@@ -61,7 +62,7 @@ export function BlockNoteEditor({
     }
   }, [initialContent]);
 
-  // Create the editor instance
+  // Create the editor instance with enhanced paste handling
   const editor = useCreateBlockNote({
     // Always pass normalized initial content to avoid runtime errors
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -70,6 +71,13 @@ export function BlockNoteEditor({
       // TODO: Implement file upload to Supabase storage
       // For now, return a placeholder URL
       return URL.createObjectURL(file);
+    },
+    // Enable rich paste handling for better formatting
+    domAttributes: {
+      editor: {
+        class: 'bn-editor-custom',
+        style: 'font-family: inherit; line-height: 1.75;',
+      },
     },
   });
 

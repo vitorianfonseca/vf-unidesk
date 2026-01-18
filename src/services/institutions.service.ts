@@ -1,249 +1,241 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { Instituicao, Curso, Cadeira, CadeirasPorSemestre } from '@/types/institutions';
 
-// ==========================================
-// INSTITUIÇÕES
-// ==========================================
-
-export async function getInstituicoes(): Promise<Instituicao[]> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
-    .from('instituicoes')
-    .select('*')
-    .eq('ativo', true)
-    .order('nome');
-  
-  if (error) throw error;
-  return (data || []) as Instituicao[];
+// Types based on English column names
+export interface Institution {
+  id: string;
+  name: string;
+  abbreviation?: string | null;
+  type?: string | null;
+  city?: string | null;
+  district?: string | null;
+  website?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  codigo_dges?: string | null;
+  logo_url?: string | null;
+  slug?: string | null;
+  country?: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
-export async function getInstituicoesPorTipo(tipo: Instituicao['tipo']): Promise<Instituicao[]> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
-    .from('instituicoes')
-    .select('*')
-    .eq('tipo', tipo)
-    .eq('ativo', true)
-    .order('nome');
-  
-  if (error) throw error;
-  return (data || []) as Instituicao[];
+export interface Course {
+  id: string;
+  institution_id: string | null;
+  name: string;
+  slug?: string | null;
+  degree_level?: string | null;
+  duration_semesters?: number | null;
+  total_credits?: number | null;
+  code?: string | null;
+  scientific_area?: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  // Joined data
+  institution?: Institution;
 }
 
-export async function getInstituicaoPorId(id: string): Promise<Instituicao | null> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
-    .from('instituicoes')
+export interface CoursePlan {
+  id: string;
+  course_id: string | null;
+  subject_code: string;
+  subject_name: string;
+  credits: number | null;
+  semester: number | null;
+  year: number | null;
+  is_mandatory: boolean | null;
+  prerequisites: string[] | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// ==========================================
+// INSTITUTIONS
+// ==========================================
+
+export async function getInstitutions(): Promise<Institution[]> {
+  const { data, error } = await supabase
+    .from('institutions')
+    .select('*')
+    .eq('is_active', true)
+    .order('name');
+
+  if (error) throw error;
+  return (data || []) as Institution[];
+}
+
+export async function getInstitutionById(id: string): Promise<Institution | null> {
+  const { data, error } = await supabase
+    .from('institutions')
     .select('*')
     .eq('id', id)
     .single();
-  
-  if (error) throw error;
-  return data as Instituicao | null;
+
+  if (error && error.code !== 'PGRST116') throw error;
+  return data as Institution | null;
 }
 
-// ==========================================
-// CURSOS
-// ==========================================
-
-export async function getCursosPorInstituicao(instituicaoId: string): Promise<Curso[]> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
-    .from('cursos')
+export async function getInstitutionBySlug(slug: string): Promise<Institution | null> {
+  const { data, error } = await supabase
+    .from('institutions')
     .select('*')
-    .eq('instituicao_id', instituicaoId)
-    .eq('ativo', true)
-    .order('nome');
-  
-  if (error) throw error;
-  return (data || []) as Curso[];
+    .eq('slug', slug)
+    .single();
+
+  if (error && error.code !== 'PGRST116') throw error;
+  return data as Institution | null;
 }
 
-export async function getCursoPorId(id: string): Promise<Curso | null> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
-    .from('cursos')
+// ==========================================
+// COURSES
+// ==========================================
+
+export async function getCoursesByInstitution(institutionId: string): Promise<Course[]> {
+  const { data, error } = await supabase
+    .from('courses')
+    .select('*')
+    .eq('institution_id', institutionId)
+    .eq('is_active', true)
+    .order('name');
+
+  if (error) throw error;
+  return (data || []) as Course[];
+}
+
+export async function getCourseById(id: string): Promise<Course | null> {
+  const { data, error } = await supabase
+    .from('courses')
     .select(`
       *,
-      instituicao:instituicoes(*)
+      institution:institutions(*)
     `)
     .eq('id', id)
     .single();
-  
-  if (error) throw error;
-  return data as Curso | null;
+
+  if (error && error.code !== 'PGRST116') throw error;
+  return data as Course | null;
 }
 
-export async function pesquisarCursos(query: string): Promise<Curso[]> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
-    .from('cursos')
+export async function searchCourses(query: string): Promise<Course[]> {
+  const { data, error } = await supabase
+    .from('courses')
     .select(`
       *,
-      instituicao:instituicoes(nome, sigla)
+      institution:institutions(name, abbreviation)
     `)
-    .or(`nome.ilike.%${query}%,codigo_curso.ilike.%${query}%`)
-    .eq('ativo', true)
+    .ilike('name', `%${query}%`)
+    .eq('is_active', true)
     .limit(20);
-  
+
   if (error) throw error;
-  return (data || []) as Curso[];
+  return (data || []) as Course[];
 }
 
 // ==========================================
-// CADEIRAS
+// COURSE PLANS (curriculum)
 // ==========================================
 
-export async function getCadeirasPorCurso(cursoId: string): Promise<Cadeira[]> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
-    .from('cadeiras')
+export async function getCoursePlanByCourse(courseId: string): Promise<CoursePlan[]> {
+  const { data, error } = await supabase
+    .from('course_plans')
     .select('*')
-    .eq('curso_id', cursoId)
-    .eq('ativa', true)
-    .order('ano_curricular')
-    .order('semestre')
-    .order('nome');
-  
+    .eq('course_id', courseId)
+    .order('year')
+    .order('semester')
+    .order('subject_name');
+
   if (error) throw error;
-  return (data || []) as Cadeira[];
+  return (data || []) as CoursePlan[];
 }
 
-export async function getCadeirasPorAnoSemestre(
-  cursoId: string, 
-  ano: number, 
-  semestre: 1 | 2
-): Promise<Cadeira[]> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
-    .from('cadeiras')
+export async function getCoursePlanUpTo(
+  courseId: string,
+  year: number,
+  semester: number
+): Promise<CoursePlan[]> {
+  const { data, error } = await supabase
+    .from('course_plans')
     .select('*')
-    .eq('curso_id', cursoId)
-    .eq('ano_curricular', ano)
-    .eq('semestre', semestre)
-    .eq('ativa', true)
-    .order('nome');
-  
-  if (error) throw error;
-  return (data || []) as Cadeira[];
-}
+    .eq('course_id', courseId)
+    .order('year')
+    .order('semester')
+    .order('subject_name');
 
-export async function getCadeirasAteAnoSemestre(
-  cursoId: string, 
-  ano: number, 
-  semestre: 1 | 2
-): Promise<Cadeira[]> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
-    .from('cadeiras')
-    .select('*')
-    .eq('curso_id', cursoId)
-    .eq('ativa', true)
-    .order('ano_curricular')
-    .order('semestre')
-    .order('nome');
-  
   if (error) throw error;
-  
-  const todasCadeiras = (data || []) as Cadeira[];
-  
-  // Filtrar: ano < ano OU (ano = ano E semestre <= semestre)
-  return todasCadeiras.filter(cadeira => {
-    if (cadeira.ano_curricular < ano) return true;
-    if (cadeira.ano_curricular === ano && cadeira.semestre <= semestre) return true;
+
+  const allPlans = (data || []) as CoursePlan[];
+
+  return allPlans.filter(plan => {
+    if ((plan.year || 0) < year) return true;
+    if ((plan.year || 0) === year && (plan.semester || 0) <= semester) return true;
     return false;
   });
 }
 
-// Organiza cadeiras por semestre
-export function organizarCadeirasPorSemestre(cadeiras: Cadeira[]): CadeirasPorSemestre[] {
-  const agrupadas = new Map<string, Cadeira[]>();
-  
-  for (const cadeira of cadeiras) {
-    const key = `${cadeira.ano_curricular}-${cadeira.semestre}`;
-    if (!agrupadas.has(key)) {
-      agrupadas.set(key, []);
-    }
-    agrupadas.get(key)!.push(cadeira);
-  }
-  
-  const resultado: CadeirasPorSemestre[] = [];
-  for (const [key, lista] of agrupadas) {
-    const [ano, semestre] = key.split('-').map(Number);
-    resultado.push({
-      ano,
-      semestre: semestre as 1 | 2,
-      cadeiras: lista
-    });
-  }
-  
-  return resultado.sort((a, b) => {
-    if (a.ano !== b.ano) return a.ano - b.ano;
-    return a.semestre - b.semestre;
-  });
-}
-
 // ==========================================
-// ONBOARDING - Criar cadeiras para utilizador
+// ONBOARDING - Create subjects for user
 // ==========================================
 
-export async function criarCadeirasParaUtilizador(
+export async function createSubjectsForUser(
   userId: string,
-  cursoId: string,
-  anoCurricular: number,
-  semestreAtual: 1 | 2
+  courseId: string,
+  currentYear: number,
+  currentSemester: number
 ): Promise<void> {
-  // 1. Obter cadeiras do plano até ao semestre atual
-  const cadeiras = await getCadeirasAteAnoSemestre(cursoId, anoCurricular, semestreAtual);
-  
-  if (cadeiras.length === 0) {
-    console.log('Nenhuma cadeira encontrada no plano curricular');
+  const coursePlans = await getCoursePlanUpTo(courseId, currentYear, currentSemester);
+
+  if (coursePlans.length === 0) {
+    console.log('No subjects found in course plan');
     return;
   }
-  
-  // 2. Criar subjects na tabela do utilizador
-  const subjectsToCreate = cadeiras.map(c => ({
+
+  const subjectsToCreate = coursePlans.map(plan => ({
     user_id: userId,
-    name: c.nome,
-    abbreviation: c.codigo || c.nome.substring(0, 4).toUpperCase(),
-    code: c.codigo,
-    professor: null,
-    color: getCorPorArea(c.area_cientifica),
-    year: c.ano_curricular,
-    semester: c.semestre,
-    ects: c.ects,
+    name: plan.subject_name,
+    abbreviation: plan.subject_code || plan.subject_name.substring(0, 4).toUpperCase(),
+    code: plan.subject_code,
+    credits: plan.credits,
+    semester: plan.semester,
+    academic_year: `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`,
+    color: getColorForSubject(plan.subject_name),
   }));
-  
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any)
+
+  const { error } = await supabase
     .from('subjects')
     .insert(subjectsToCreate);
-  
+
   if (error) {
-    console.error('Erro ao criar cadeiras:', error);
+    console.error('Error creating subjects:', error);
     throw error;
   }
-  
-  console.log(`${subjectsToCreate.length} cadeiras criadas para o utilizador`);
+
+  console.log(`${subjectsToCreate.length} subjects created for user`);
 }
 
-// Cores default por área
-function getCorPorArea(area?: string): string {
-  const cores: Record<string, string> = {
-    'Programação': '#3B82F6',
-    'Matemática': '#8B5CF6',
-    'Física': '#F59E0B',
-    'Sistemas': '#10B981',
-    'Redes': '#06B6D4',
-    'IA': '#EC4899',
-    'Dados': '#6366F1',
-    'Web': '#F97316',
-    'Segurança': '#EF4444',
-    'Fundamentos': '#6B7280',
-    'Gestão': '#84CC16',
-    'Economia': '#22C55E',
-    'Engenharia': '#14B8A6',
-  };
-  
-  return cores[area || ''] || '#6366F1';
+function getColorForSubject(name: string): string {
+  const colors = [
+    '#3B82F6', '#8B5CF6', '#F59E0B', '#10B981', '#06B6D4',
+    '#EC4899', '#6366F1', '#F97316', '#EF4444', '#14B8A6',
+  ];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return colors[Math.abs(hash) % colors.length];
 }
+
+// ==========================================
+// Legacy exports (Portuguese names for backwards compatibility)
+// ==========================================
+export type Instituicao = Institution;
+export type Curso = Course;
+
+export const getInstituicoes = getInstitutions;
+export const getInstituicaoPorId = getInstitutionById;
+export const getCursosPorInstituicao = getCoursesByInstitution;
+export const getCursoPorId = getCourseById;
+export const pesquisarCursos = searchCourses;
+export const criarCadeirasParaUtilizador = createSubjectsForUser;

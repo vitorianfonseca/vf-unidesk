@@ -1,102 +1,80 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as service from '@/services/institutions.service';
-import type { Instituicao, Curso, Cadeira } from '@/types/institutions';
 
 // ==========================================
-// HOOKS INSTITUIÇÕES
+// HOOKS INSTITUTIONS
 // ==========================================
 
-export function useInstituicoes() {
+export function useInstitutions() {
   return useQuery({
-    queryKey: ['instituicoes'],
-    queryFn: service.getInstituicoes,
-    staleTime: 1000 * 60 * 60, // 1 hora
+    queryKey: ['institutions'],
+    queryFn: service.getInstitutions,
+    staleTime: 1000 * 60 * 60, // 1 hour
   });
 }
 
-export function useInstituicoesPorTipo(tipo: Instituicao['tipo']) {
+export function useInstitution(id: string | undefined) {
   return useQuery({
-    queryKey: ['instituicoes', 'tipo', tipo],
-    queryFn: () => service.getInstituicoesPorTipo(tipo),
-    staleTime: 1000 * 60 * 60,
-  });
-}
-
-export function useInstituicao(id: string | undefined) {
-  return useQuery({
-    queryKey: ['instituicoes', id],
-    queryFn: () => service.getInstituicaoPorId(id!),
+    queryKey: ['institutions', id],
+    queryFn: () => service.getInstitutionById(id!),
     enabled: !!id,
     staleTime: 1000 * 60 * 60,
   });
 }
 
 // ==========================================
-// HOOKS CURSOS
+// HOOKS COURSES
 // ==========================================
 
-export function useCursosPorInstituicao(instituicaoId: string | undefined) {
+export function useCoursesByInstitution(institutionId: string | undefined) {
   return useQuery({
-    queryKey: ['cursos', 'instituicao', instituicaoId],
-    queryFn: () => service.getCursosPorInstituicao(instituicaoId!),
-    enabled: !!instituicaoId,
+    queryKey: ['courses', 'institution', institutionId],
+    queryFn: () => service.getCoursesByInstitution(institutionId!),
+    enabled: !!institutionId,
     staleTime: 1000 * 60 * 60,
   });
 }
 
-export function useCurso(id: string | undefined) {
+export function useCourse(id: string | undefined) {
   return useQuery({
-    queryKey: ['cursos', id],
-    queryFn: () => service.getCursoPorId(id!),
+    queryKey: ['courses', id],
+    queryFn: () => service.getCourseById(id!),
     enabled: !!id,
     staleTime: 1000 * 60 * 60,
   });
 }
 
-export function usePesquisarCursos(query: string) {
+export function useSearchCourses(query: string) {
   return useQuery({
-    queryKey: ['cursos', 'pesquisa', query],
-    queryFn: () => service.pesquisarCursos(query),
+    queryKey: ['courses', 'search', query],
+    queryFn: () => service.searchCourses(query),
     enabled: query.length >= 2,
     staleTime: 1000 * 60 * 5,
   });
 }
 
 // ==========================================
-// HOOKS CADEIRAS
+// HOOKS COURSE PLANS (curriculum)
 // ==========================================
 
-export function useCadeiras(cursoId: string | undefined) {
+export function useCoursePlan(courseId: string | undefined) {
   return useQuery({
-    queryKey: ['cadeiras', cursoId],
-    queryFn: () => service.getCadeirasPorCurso(cursoId!),
-    enabled: !!cursoId,
+    queryKey: ['course_plans', courseId],
+    queryFn: () => service.getCoursePlanByCourse(courseId!),
+    enabled: !!courseId,
     staleTime: 1000 * 60 * 60,
   });
 }
 
-export function useCadeirasPorSemestre(cursoId: string | undefined) {
-  const { data: cadeiras, ...rest } = useCadeiras(cursoId);
-  
-  const organizadas = cadeiras 
-    ? service.organizarCadeirasPorSemestre(cadeiras)
-    : undefined;
-  
-  return {
-    data: organizadas,
-    ...rest,
-  };
-}
-
-export function useCadeirasAteAnoSemestre(
-  cursoId: string | undefined,
-  ano: number | undefined,
-  semestre: 1 | 2 | undefined
+export function useCoursePlanUpTo(
+  courseId: string | undefined,
+  year: number | undefined,
+  semester: number | undefined
 ) {
   return useQuery({
-    queryKey: ['cadeiras', 'ate', cursoId, ano, semestre],
-    queryFn: () => service.getCadeirasAteAnoSemestre(cursoId!, ano!, semestre!),
-    enabled: !!cursoId && !!ano && !!semestre,
+    queryKey: ['course_plans', 'up_to', courseId, year, semester],
+    queryFn: () => service.getCoursePlanUpTo(courseId!, year!, semester!),
+    enabled: !!courseId && !!year && !!semester,
     staleTime: 1000 * 60 * 60,
   });
 }
@@ -105,26 +83,26 @@ export function useCadeirasAteAnoSemestre(
 // ONBOARDING MUTATION
 // ==========================================
 
-export function useCriarCadeirasUtilizador() {
+export function useCreateSubjectsForUser() {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: async ({
       userId,
-      cursoId,
-      anoCurricular,
-      semestreAtual,
+      courseId,
+      currentYear,
+      currentSemester,
     }: {
       userId: string;
-      cursoId: string;
-      anoCurricular: number;
-      semestreAtual: 1 | 2;
+      courseId: string;
+      currentYear: number;
+      currentSemester: number;
     }) => {
-      return service.criarCadeirasParaUtilizador(
+      return service.createSubjectsForUser(
         userId,
-        cursoId,
-        anoCurricular,
-        semestreAtual
+        courseId,
+        currentYear,
+        currentSemester
       );
     },
     onSuccess: () => {
@@ -134,9 +112,13 @@ export function useCriarCadeirasUtilizador() {
 }
 
 // ==========================================
-// ALIAS EM INGLÊS (compatibilidade)
+// Legacy aliases (Portuguese names for backwards compatibility)
 // ==========================================
-export const useInstitutions = useInstituicoes;
-export const useCoursesByInstitution = useCursosPorInstituicao;
-export const useCurriculumUpToYearSemester = useCadeirasAteAnoSemestre;
-export const useCreateSubjectsFromCurriculum = useCriarCadeirasUtilizador;
+export const useInstituicoes = useInstitutions;
+export const useInstituicao = useInstitution;
+export const useCursosPorInstituicao = useCoursesByInstitution;
+export const useCurso = useCourse;
+export const usePesquisarCursos = useSearchCourses;
+export const useCadeiras = useCoursePlan;
+export const useCadeirasAteAnoSemestre = useCoursePlanUpTo;
+export const useCriarCadeirasUtilizador = useCreateSubjectsForUser;

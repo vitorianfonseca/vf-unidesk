@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { SubjectsHero } from '@/components/subjects/SubjectsHero';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -152,31 +153,22 @@ export default function Subjects() {
 
   return (
     <DashboardLayout>
+      <SubjectsHero subjectsCount={subjects?.length || 0} />
       <div className="space-y-6 animate-fade-in">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-foreground">
-              {language === 'pt' ? 'Cadeiras' : 'Subjects'}
-            </h1>
-            <p className="text-muted-foreground">
-              {language === 'pt' ? 'Organiza notas, ficheiros e apontamentos' : 'Organize notes, files and materials'}
-            </p>
+        <div className="flex items-center justify-end gap-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder={language === 'pt' ? 'Pesquisar...' : 'Search...'}
+              className="pl-9 w-64"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
-          <div className="flex gap-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder={language === 'pt' ? 'Pesquisar...' : 'Search...'}
-                className="pl-9 w-64"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-            <Button onClick={() => setIsCreatingSubject(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              {language === 'pt' ? 'Nova Cadeira' : 'New Subject'}
-            </Button>
-          </div>
+          <Button onClick={() => setIsCreatingSubject(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            {language === 'pt' ? 'Nova Cadeira' : 'New Subject'}
+          </Button>
         </div>
 
         {filteredSubjects.length > 0 ? (
@@ -190,7 +182,7 @@ export default function Subjects() {
               >
                 <div className="flex items-start gap-3">
                   <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm bg-secondary text-muted-foreground transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/10 group-hover:text-primary"
+                    className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm bg-secondary text-muted-foreground transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/20 group-hover:text-foreground"
                   >
                     {subject.abbreviation.substring(0, 3).toUpperCase()}
                   </div>

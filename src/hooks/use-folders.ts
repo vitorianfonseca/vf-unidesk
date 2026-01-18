@@ -30,13 +30,11 @@ export const useCreateFolder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (folder: Omit<Folder, 'id' | 'created_at' | 'updated_at'>) =>
+    mutationFn: (folder: Omit<Folder, 'id' | 'created_at' | 'updated_at' | 'user_id'>) =>
       foldersService.create(folder),
     onSuccess: async (data) => {
-      // Invalidate and refetch to ensure UI updates
       await queryClient.invalidateQueries({ queryKey: ['folders', data.subject_id] });
       await queryClient.invalidateQueries({ queryKey: ['folders', 'tree', data.subject_id] });
-      await queryClient.refetchQueries({ queryKey: ['folders', 'tree', data.subject_id] });
     },
   });
 };
@@ -58,9 +56,11 @@ export const useDeleteFolder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => foldersService.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['folders'] });
+    mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) =>
+      foldersService.delete(id),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['folders', variables.subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['folders', 'tree', variables.subjectId] });
     },
   });
 };
@@ -69,8 +69,8 @@ export const useMoveFolder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, parentFolderId, position }: { id: string; parentFolderId: string | null; position?: number }) =>
-      foldersService.move(id, parentFolderId, position),
+    mutationFn: ({ id, parentId }: { id: string; parentId: string | null }) =>
+      foldersService.move(id, parentId),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['folders', data.subject_id] });
       queryClient.invalidateQueries({ queryKey: ['folders', 'tree', data.subject_id] });
