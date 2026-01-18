@@ -45,8 +45,18 @@ export function AppHeader() {
           
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="ml-2 p-1.5 rounded-full bg-secondary hover:bg-secondary/80 transition-colors">
-                <User className="h-6 w-6 text-muted-foreground" strokeWidth={1.5} />
+              <button className="ml-2 rounded-full overflow-hidden hover:ring-2 hover:ring-primary/20 transition-all">
+                {profile?.avatar_url ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt={displayName}
+                    className="h-9 w-9 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="h-9 w-9 rounded-full bg-secondary flex items-center justify-center">
+                    <User className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
+                  </div>
+                )}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">

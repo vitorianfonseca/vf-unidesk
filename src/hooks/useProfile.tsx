@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
+const PROFILE_CACHE_KEY = 'unidesk_profile_cache';
+
 export interface Profile {
   id: string;
   user_id: string;
@@ -23,24 +25,83 @@ export interface Profile {
   updated_at: string;
 }
 
+// Helper to get cached profile
+function getCachedProfile(userId: string): Profile | null {
+  try {
+    const cached = localStorage.getItem(PROFILE_CACHE_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      // Only return if it's for the same user
+      if (parsed.user_id === userId) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore cache errors
+  }
+  return null;
+}
+
+// Helper to set cached profile
+function setCachedProfile(profile: Profile): void {
+  try {
+    localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(profile));
+  } catch {
+    // Ignore cache errors
+  }
+}
+
+// Helper to clear cached profile
+function clearCachedProfile(): void {
+  try {
+    localStorage.removeItem(PROFILE_CACHE_KEY);
+  } catch {
+    // Ignore cache errors
+  }
+}
+
 export function useProfile() {
   const { user } = useAuth();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<Profile | null>(() => {
+    // Initialize from cache if available
+    if (user?.id) {
+      return getCachedProfile(user.id);
+    }
+    return null;
+  });
+  const [loading, setLoading] = useState(() => {
+    // If we have cached data, don't show loading
+    if (user?.id && getCachedProfile(user.id)) {
+      return false;
+    }
+    return true;
+  });
 
   useEffect(() => {
     if (user) {
+      // Check cache first
+      const cached = getCachedProfile(user.id);
+      if (cached) {
+        setProfile(cached);
+        setLoading(false);
+      }
+      // Always fetch fresh data
       fetchProfile();
     } else {
       setProfile(null);
       setLoading(false);
+      clearCachedProfile();
     }
   }, [user]);
 
   const fetchProfile = async () => {
     if (!user) return;
-    
-    setLoading(true);
+
+    // Only show loading if we don't have cached data
+    if (!profile) {
+      setLoading(true);
+    }
+
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
@@ -48,7 +109,9 @@ export function useProfile() {
       .single();
 
     if (!error && data) {
-      setProfile(data as Profile);
+      const profileData = data as Profile;
+      setProfile(profileData);
+      setCachedProfile(profileData);
     }
     setLoading(false);
   };

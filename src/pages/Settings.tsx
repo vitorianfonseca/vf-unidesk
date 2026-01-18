@@ -5,6 +5,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useTheme } from '@/hooks/useTheme';
 import { useColorTheme, colorThemeOptions, ColorTheme } from '@/hooks/useColorTheme';
 import { useLanguage } from '@/hooks/useLanguage';
+import { useInstitutions } from '@/hooks/use-institutions';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { AvatarUpload } from '@/components/settings/AvatarUpload';
 import { Button } from '@/components/ui/button';
@@ -15,20 +16,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
-import { User, Bell, Palette, Save, LogOut, Check } from 'lucide-react';
+import { User, Bell, Palette, Save, LogOut, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const universities = [
-  'Universidade de Lisboa',
-  'Universidade do Porto',
-  'Universidade de Coimbra',
-  'Universidade Nova de Lisboa',
-  'Universidade do Minho',
-  'Universidade de Aveiro',
-  'ISCTE - Instituto Universitário de Lisboa',
-  'Universidade Católica Portuguesa',
-  'Outra',
-];
+import type { Institution } from '@/services/institutions.service';
 
 const courses = [
   'Engenharia Informática',
@@ -51,8 +41,17 @@ export default function Settings() {
   const { theme, setTheme } = useTheme();
   const { colorTheme, setColorTheme } = useColorTheme();
   const { language, setLanguage, t } = useLanguage();
+  const { data: institutions, isLoading: loadingInstitutions } = useInstitutions();
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
+
+  // Group institutions by type
+  const institutionsByType = institutions?.reduce((acc, inst) => {
+    const type = inst.type || 'Outras';
+    if (!acc[type]) acc[type] = [];
+    acc[type].push(inst);
+    return acc;
+  }, {} as Record<string, Institution[]>);
   
   const [formData, setFormData] = useState({
     firstName: '',
@@ -185,23 +184,39 @@ export default function Settings() {
 
             <Separator className="my-2" />
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Universidade</Label>
-                <Select
-                  value={formData.university}
-                  onValueChange={(value) => setFormData({ ...formData, university: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Seleciona" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {universities.map((uni) => (
-                      <SelectItem key={uni} value={uni}>{uni}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-2">
+              <Label>Instituição</Label>
+              <Select
+                value={formData.university}
+                onValueChange={(value) => setFormData({ ...formData, university: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={loadingInstitutions ? "A carregar..." : "Seleciona a tua instituição"} />
+                </SelectTrigger>
+                <SelectContent className="max-h-80">
+                  {loadingInstitutions ? (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : (
+                    institutionsByType && Object.entries(institutionsByType).map(([type, list]) => (
+                      <div key={type}>
+                        <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                          {type}
+                        </div>
+                        {list.map((inst) => (
+                          <SelectItem key={inst.id} value={inst.name}>
+                            <div className="flex items-center gap-2">
+                              {inst.abbreviation && <span className="font-medium">{inst.abbreviation}</span>}
+                              <span className={inst.abbreviation ? "text-muted-foreground" : ""}>{inst.abbreviation ? `- ${inst.name}` : inst.name}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </div>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">

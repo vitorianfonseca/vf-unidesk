@@ -1,18 +1,99 @@
+import { useState } from "react";
 import { ArrowRight, BookOpen, Plus } from "lucide-react";
 import { CourseCard } from "./CourseCard";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useSubjects } from "@/hooks/use-subjects";
+import { useSubjects, useUpdateSubject, useDeleteSubject } from "@/hooks/use-subjects";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
+import type { Subject } from "@/types/subjects";
 
 export function CoursesSection() {
   const { t, language } = useLanguage();
   const { subjects, isLoading } = useSubjects();
+  const updateSubject = useUpdateSubject();
+  const deleteSubject = useDeleteSubject();
   const navigate = useNavigate();
-  
+  const { toast } = useToast();
+
+  // Edit subject state
+  const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
+  const [editSubjectData, setEditSubjectData] = useState({
+    name: '',
+    abbreviation: '',
+    professor: '',
+    room: '',
+  });
+
   // Get first 4 subjects to display
   const displaySubjects = subjects?.slice(0, 4) || [];
-  
+
+  const handleEditSubject = (subject: Subject) => {
+    setEditingSubject(subject);
+    setEditSubjectData({
+      name: subject.name,
+      abbreviation: subject.abbreviation || '',
+      professor: subject.professor || '',
+      room: subject.room || '',
+    });
+  };
+
+  const handleSaveSubject = async () => {
+    if (!editingSubject) return;
+
+    try {
+      await updateSubject.mutateAsync({
+        id: editingSubject.id,
+        updates: {
+          name: editSubjectData.name,
+          abbreviation: editSubjectData.abbreviation,
+          professor: editSubjectData.professor || null,
+          room: editSubjectData.room || null,
+        },
+      });
+      toast({
+        title: 'Cadeira atualizada',
+        description: 'As informações foram guardadas com sucesso.',
+      });
+      setEditingSubject(null);
+    } catch {
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível atualizar a cadeira.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleDeleteSubject = async (subject: Subject) => {
+    if (!confirm(`Tens a certeza que queres eliminar a cadeira "${subject.name}"? Esta ação não pode ser revertida.`)) {
+      return;
+    }
+
+    try {
+      await deleteSubject.mutateAsync(subject.id);
+      toast({
+        title: 'Cadeira eliminada',
+        description: `A cadeira "${subject.name}" foi eliminada com sucesso.`,
+      });
+    } catch {
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível eliminar a cadeira.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   return (
     <section className="mb-8 animate-fade-in" style={{ animationDelay: "150ms", animationFillMode: "backwards" }}>
       <div className="flex items-center justify-between mb-5">
@@ -46,20 +127,73 @@ export function CoursesSection() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {displaySubjects.map((subject, index) => (
-            <a key={subject.id} href={`/cadeiras?code=${subject.id}`} style={{ textDecoration: 'none' }}>
-              <CourseCard 
+            <a key={subject.id} href={`/cadeiras/${subject.id}`} style={{ textDecoration: 'none' }}>
+              <CourseCard
                 name={subject.name}
                 code={subject.abbreviation || subject.name.substring(0, 3).toUpperCase()}
-                professor={subject.professor || ''}
-                days=""
-                time=""
-                location=""
-                delay={100 + index * 50} 
+                professor={subject.professor}
+                room={subject.room}
+                delay={100 + index * 50}
+                onEdit={() => handleEditSubject(subject)}
+                onDelete={() => handleDeleteSubject(subject)}
               />
             </a>
           ))}
         </div>
       )}
+
+      {/* Dialog for editing subject */}
+      <Dialog open={!!editingSubject} onOpenChange={(open) => !open && setEditingSubject(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Cadeira</DialogTitle>
+            <DialogDescription>
+              Atualiza as informações da cadeira.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="edit-course-name">Nome da cadeira *</Label>
+              <Input
+                id="edit-course-name"
+                value={editSubjectData.name}
+                onChange={(e) => setEditSubjectData({ ...editSubjectData, name: e.target.value })}
+                placeholder="Ex: Análise Matemática I"
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-course-abbr">Abreviatura *</Label>
+              <Input
+                id="edit-course-abbr"
+                value={editSubjectData.abbreviation}
+                onChange={(e) => setEditSubjectData({ ...editSubjectData, abbreviation: e.target.value })}
+                placeholder="Ex: AM1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-course-professor">Professor</Label>
+              <Input
+                id="edit-course-professor"
+                value={editSubjectData.professor}
+                onChange={(e) => setEditSubjectData({ ...editSubjectData, professor: e.target.value })}
+                placeholder="Ex: Dr. João Silva"
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-course-room">Sala</Label>
+              <Input
+                id="edit-course-room"
+                value={editSubjectData.room}
+                onChange={(e) => setEditSubjectData({ ...editSubjectData, room: e.target.value })}
+                placeholder="Ex: A2.01"
+              />
+            </div>
+            <Button onClick={handleSaveSubject} className="w-full">
+              Guardar Alterações
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

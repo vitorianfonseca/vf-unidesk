@@ -31,11 +31,11 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
   const { isAdmin } = useRole();
 
   const academicItems = [
-    { title: t('nav.schedule'), url: "/horario", icon: Calendar },
-    { title: t('nav.exams'), url: "/exames", icon: FileText },
-    { title: t('nav.assignments'), url: "/trabalhos", icon: ClipboardList },
-    { title: t('nav.grades'), url: "/notas", icon: TrendingUp },
     { title: t('nav.courses'), url: "/cadeiras", icon: BookOpen },
+    { title: t('nav.schedule'), url: "/horario", icon: Calendar },
+    { title: t('nav.assignments'), url: "/trabalhos", icon: ClipboardList },
+    { title: t('nav.exams'), url: "/exames", icon: FileText },
+    { title: t('nav.grades'), url: "/notas", icon: TrendingUp },
     { title: t('nav.studyPlan'), url: "/plano", icon: GraduationCap },
     { title: t('nav.library'), url: "/biblioteca", icon: Library },
   ];

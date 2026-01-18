@@ -1,28 +1,19 @@
 import { ArrowRight } from "lucide-react";
 import { useProfile } from "@/hooks/useProfile";
 import { useLanguage } from "@/hooks/useLanguage";
+import { cn } from "@/lib/utils";
 
 export function WelcomeHero() {
   const { profile, loading } = useProfile();
   const { t } = useLanguage();
-  
-  // Don't show default text while loading
-  if (loading) {
-    return (
-      <section className="relative rounded-2xl overflow-hidden mb-8 h-[200px] bg-card animate-pulse" />
-    );
-  }
-  
+
   const courseName = profile?.course || t('dashboard.yourCourse');
   const yearSemester = profile?.academic_year && profile?.current_semester
     ? `${profile.academic_year}º Ano • ${profile.current_semester}º Semestre`
     : null;
 
   return (
-    <section
-      className="relative rounded-2xl overflow-hidden mb-8 animate-fade-in"
-      style={{ animationDelay: "0ms", animationFillMode: "backwards" }}
-    >
+    <section className="relative rounded-2xl overflow-hidden mb-8">
       {/* CSS Gradient Background - themeable */}
       <div className="absolute inset-0">
         <div
@@ -38,8 +29,11 @@ export function WelcomeHero() {
         <div className="absolute inset-0 bg-gradient-to-r from-card/80 via-card/50 to-transparent" />
       </div>
 
-      {/* Content */}
-      <div className="relative px-8 py-10">
+      {/* Content - all fades in together when loaded */}
+      <div className={cn(
+        "relative px-8 py-10 transition-opacity duration-300",
+        loading ? "opacity-0" : "opacity-100"
+      )}>
         <p className="text-muted-foreground mb-1">
           {t('dashboard.welcome')}
         </p>
@@ -47,7 +41,9 @@ export function WelcomeHero() {
           {courseName}
         </h1>
         {yearSemester && (
-          <p className="text-sm text-muted-foreground mb-4">{yearSemester}</p>
+          <p className="text-sm text-muted-foreground mb-4">
+            {yearSemester}
+          </p>
         )}
         <p className="text-muted-foreground max-w-xl mb-6 leading-relaxed">
           {t('dashboard.progress')}

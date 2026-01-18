@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { BlockNoteEditor } from '@/components/editor/BlockNoteEditor';
@@ -15,9 +15,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { Json } from '@/integrations/supabase/types';
-import { Plus, ArrowLeft, Pin, PinOff, Trash2, Folder, FolderPlus, FileText, Search, FolderOpen, Sparkles, ChevronLeft, ChevronRight, Eye, Pencil, MoreHorizontal, Edit } from 'lucide-react';
+import { Plus, ArrowLeft, Pin, PinOff, Trash2, Folder, FolderPlus, FileText, Search, FolderOpen, Sparkles, ChevronLeft, ChevronRight, Eye, Pencil, MoreHorizontal, Edit, Settings } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { useSubjectByCode } from '@/hooks/use-subjects';
+import { useSubject, useUpdateSubject } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent } from '@/hooks/use-notes';
 import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder } from '@/hooks/use-folders';
 import { cn } from '@/lib/utils';
@@ -26,36 +26,24 @@ import { toast } from 'sonner';
 
 export default function SubjectDetail() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const subjectCode = searchParams.get('code');
-  const { data: subject, isLoading: subjectLoading } = useSubjectByCode(subjectCode || '');
+  const { id: subjectId } = useParams<{ id: string }>();
+  const { data: subject, isLoading: subjectLoading } = useSubject(subjectId || '');
+  const updateSubjectMutation = useUpdateSubject();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     const saved = localStorage.getItem("sidebarCollapsed");
     return saved === "true";
   });
 
-  const subjectId = subject?.id || '';
+  // Edit subject dialog state
+  const [showEditSubject, setShowEditSubject] = useState(false);
+  const [editSubjectData, setEditSubjectData] = useState({
+    professor: '',
+    room: '',
+  });
 
-  // Debug logs
-  useEffect(() => {
-    console.log('====================================');
-    console.log('SubjectDetail Debug:');
-    console.log('  URL code:', subjectCode);
-    console.log('  Subject data:', subject);
-    console.log('  Subject ID:', subjectId);
-    console.log('  Loading:', subjectLoading);
-    console.log('====================================');
-
-    if (!subjectLoading && !subject && subjectCode) {
-      console.error('⚠️ PROBLEMA: Cadeira não encontrada!');
-      console.error('O código no URL não corresponde a nenhuma cadeira na BD');
-      toast.error(`Cadeira "${subjectCode}" não encontrada`);
-    }
-  }, [subjectCode, subject, subjectId, subjectLoading]);
-
-  const { data: remoteNotes = [], isLoading: notesLoading } = useSubjectNotes(subjectId);
-  const { data: folderTree = [], isLoading: foldersLoading } = useFolderTree(subjectId);
+  const { data: remoteNotes = [], isLoading: notesLoading } = useSubjectNotes(subjectId || '');
+  const { data: folderTree = [], isLoading: foldersLoading } = useFolderTree(subjectId || '');
   const createNoteMutation = useCreateNote();
   const updateNoteMutation = useUpdateNote();
   const updateContentMutation = useUpdateNoteContent();
@@ -232,7 +220,7 @@ export default function SubjectDetail() {
   const deleteFolder = async (folderId: string) => {
     if (!confirm('Eliminar esta pasta e todo o seu conteúdo?')) return;
     try {
-      await deleteFolderMutation.mutateAsync({ id: folderId, subjectId });
+      await deleteFolderMutation.mutateAsync({ id: folderId, subjectId: subjectId || '' });
       toast.success('Pasta eliminada');
     } catch {
       toast.error('Erro ao eliminar pasta');
@@ -264,7 +252,7 @@ export default function SubjectDetail() {
   const rootNotes = filteredNotes.filter(n => !n.isPinned && !n.folder_id);
 
   // Error state if subject not found
-  if (!subjectLoading && !subject && subjectCode) {
+  if (!subjectLoading && !subject && subjectId) {
     return (
       <div className="min-h-screen bg-background flex">
         <AppSidebar
@@ -282,16 +270,8 @@ export default function SubjectDetail() {
             <div className="text-6xl mb-4">⚠️</div>
             <h1 className="text-2xl font-bold mb-2">Cadeira não encontrada</h1>
             <p className="text-muted-foreground mb-6">
-              A cadeira com o código "<span className="font-mono font-semibold">{subjectCode}</span>" não foi encontrada na base de dados.
+              A cadeira não foi encontrada na base de dados.
             </p>
-            <div className="space-y-2 text-sm text-muted-foreground text-left bg-secondary/20 p-4 rounded-lg mb-6">
-              <p className="font-semibold">Possíveis causas:</p>
-              <ul className="list-disc pl-5 space-y-1">
-                <li>A cadeira ainda não foi criada</li>
-                <li>O código no URL não corresponde ao código da cadeira</li>
-                <li>Não tens permissão para aceder a esta cadeira</li>
-              </ul>
-            </div>
             <Button onClick={() => navigate('/cadeiras')}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar para Cadeiras
@@ -330,7 +310,7 @@ export default function SubjectDetail() {
               <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
             </Button>
             <h1 className="text-lg font-semibold text-foreground">
-              {subject?.name || subjectCode || 'Cadeira'}
+              {subject?.name || 'Cadeira'}
             </h1>
           </div>
           <div className="flex items-center gap-3">
@@ -348,6 +328,28 @@ export default function SubjectDetail() {
               </Button>
             )}
             
+            {/* Edit Subject Button */}
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setEditSubjectData({
+                        professor: subject?.professor || '',
+                        room: subject?.room || '',
+                      });
+                      setShowEditSubject(true);
+                    }}
+                  >
+                    <Settings className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Editar informações</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+
             {/* Mode Toggle */}
             <TooltipProvider>
               <Tooltip>
@@ -639,6 +641,54 @@ export default function SubjectDetail() {
             <div className="flex gap-2 justify-end">
               <Button variant="ghost" onClick={() => setRenameFolderId(null)}>Cancelar</Button>
               <Button onClick={confirmRenameFolder}>Guardar</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit subject dialog */}
+      <Dialog open={showEditSubject} onOpenChange={setShowEditSubject}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar informações da cadeira</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div>
+              <Label>Professor</Label>
+              <Input
+                value={editSubjectData.professor}
+                onChange={(e) => setEditSubjectData({ ...editSubjectData, professor: e.target.value })}
+                placeholder="Nome do professor"
+              />
+            </div>
+            <div>
+              <Label>Sala</Label>
+              <Input
+                value={editSubjectData.room}
+                onChange={(e) => setEditSubjectData({ ...editSubjectData, room: e.target.value })}
+                placeholder="Ex: B1.01"
+              />
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="ghost" onClick={() => setShowEditSubject(false)}>Cancelar</Button>
+              <Button onClick={async () => {
+                if (!subjectId) return;
+                try {
+                  await updateSubjectMutation.mutateAsync({
+                    id: subjectId,
+                    updates: {
+                      professor: editSubjectData.professor || null,
+                      room: editSubjectData.room || null,
+                    }
+                  });
+                  toast.success('Informações atualizadas');
+                  setShowEditSubject(false);
+                } catch {
+                  toast.error('Erro ao atualizar informações');
+                }
+              }}>
+                Guardar
+              </Button>
             </div>
           </div>
         </DialogContent>

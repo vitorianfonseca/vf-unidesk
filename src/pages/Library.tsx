@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { LibraryHero } from '@/components/library/LibraryHero';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -127,20 +128,24 @@ export default function Library() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-fade-in">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-foreground">
-              {language === 'pt' ? 'Biblioteca' : 'Library'}
-            </h1>
-            <p className="text-muted-foreground">
-              {language === 'pt' ? 'Recursos e materiais de estudo' : 'Study resources and materials'}
-            </p>
+      <LibraryHero />
+      <div className="space-y-4 animate-fade-in">
+        {/* Info bar with count and actions */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{items.length}</span>
+            <span>{language === 'pt' ? (items.length === 1 ? 'recurso' : 'recursos') : (items.length === 1 ? 'resource' : 'resources')}</span>
+            {searchQuery && (
+              <>
+                <span>•</span>
+                <span>{filtered.length} {language === 'pt' ? 'resultados' : 'results'}</span>
+              </>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
+              <Input
                 placeholder={language === 'pt' ? 'Pesquisar...' : 'Search...'}
                 className="pl-9 w-64"
                 value={searchQuery}
