@@ -75,9 +75,20 @@ export const useUpdateNote = () => {
 };
 
 export const useUpdateNoteContent = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ id, content }: { id: string; content: Json }) =>
       notesService.updateContent(id, content),
+    onSuccess: (_data, variables) => {
+      // Update the cache directly instead of refetching
+      queryClient.setQueryData(['notes', 'subject'], (old: Note[] | undefined) => {
+        if (!old) return old;
+        return old.map(note =>
+          note.id === variables.id ? { ...note, content: variables.content } : note
+        );
+      });
+    },
   });
 };
 

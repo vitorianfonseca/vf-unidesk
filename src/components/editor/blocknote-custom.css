@@ -5,9 +5,15 @@
   line-height: 1.6;
 }
 
-/* Main editor container */
+/* Main editor container - add padding for content area */
 .blocknote-editor-wrapper .bn-editor {
-  padding: 0;
+  padding: 24px 48px 24px 64px;
+  min-height: 100%;
+}
+
+/* Block content should have left margin to make space for side menu */
+.blocknote-editor-wrapper .bn-block-content {
+  margin-left: 0;
 }
 
 /* Paragraph styling */
@@ -22,8 +28,9 @@
   font-size: 1.875rem;
   font-weight: 600;
   line-height: 1.3;
-  margin-top: 2rem;
-  margin-bottom: 0.5rem;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0.75rem;
   color: rgb(55, 53, 47);
 }
 
@@ -31,8 +38,9 @@
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.3;
-  margin-top: 1.5rem;
-  margin-bottom: 0.5rem;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0.5rem;
   color: rgb(55, 53, 47);
 }
 
@@ -40,8 +48,9 @@
   font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.3;
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0.25rem;
   color: rgb(55, 53, 47);
 }
 
@@ -202,14 +211,29 @@
   background-color: rgba(55, 53, 47, 0.02);
 }
 
-/* Side menu styling */
-.blocknote-editor-wrapper .bn-side-menu {
+/* ========================================
+   SIDE MENU STYLING
+   Clean, minimal side menu
+   ======================================== */
+
+/* Side menu - subtle styling */
+.bn-side-menu {
   opacity: 0;
   transition: opacity 0.15s ease;
 }
 
-.blocknote-editor-wrapper .bn-block-outer:hover .bn-side-menu {
+.bn-block-outer:hover .bn-side-menu,
+.bn-side-menu:hover {
   opacity: 1;
+}
+
+.bn-side-menu button {
+  color: rgba(55, 53, 47, 0.4);
+  transition: color 0.1s ease;
+}
+
+.bn-side-menu button:hover {
+  color: rgba(55, 53, 47, 0.8);
 }
 
 /* Formatting toolbar */
@@ -227,12 +251,137 @@
   margin: 0.5rem 0;
 }
 
-/* Clean paste - remove excessive spacing */
+/* Block outer - spacing */
 .blocknote-editor-wrapper .bn-block-outer {
   margin: 0;
   padding: 3px 0;
+  position: relative;
+}
+
+/* Block container - flex layout with side menu on left */
+.blocknote-editor-wrapper .bn-block-outer > [data-node-type="blockContainer"],
+.blocknote-editor-wrapper .bn-block {
+  display: flex;
+  align-items: flex-start;
 }
 
 .blocknote-editor-wrapper .bn-block-content {
   padding: 0;
+  flex: 1;
+}
+
+/* Slash menu styling - Notion-like */
+.blocknote-editor-wrapper .bn-slash-menu,
+.bn-slash-menu {
+  background: white;
+  border: 1px solid rgb(233, 233, 231);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.blocknote-editor-wrapper .bn-slash-menu-item,
+.bn-slash-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.blocknote-editor-wrapper .bn-slash-menu-item:hover,
+.blocknote-editor-wrapper .bn-slash-menu-item[data-highlighted],
+.bn-slash-menu-item:hover,
+.bn-slash-menu-item[data-highlighted] {
+  background: rgba(55, 53, 47, 0.04);
+}
+
+.blocknote-editor-wrapper .bn-slash-menu-item-icon,
+.bn-slash-menu-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(55, 53, 47, 0.04);
+  color: rgb(55, 53, 47);
+}
+
+/* Drag preview during drag & drop */
+.blocknote-editor-wrapper .bn-drag-preview,
+.bn-drag-preview {
+  background: white;
+  border: 1px solid hsl(var(--primary) / 0.5);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  opacity: 0.9;
+}
+
+/* Drop indicator line */
+.blocknote-editor-wrapper .bn-drop-indicator,
+.bn-drop-indicator {
+  background: hsl(var(--primary));
+  height: 2px;
+  border-radius: 1px;
+}
+
+/* Dropdown menus */
+.blocknote-editor-wrapper [role="menu"] {
+  background: white;
+  border: 1px solid rgb(233, 233, 231);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  padding: 4px 0;
+}
+
+.blocknote-editor-wrapper [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  color: rgb(55, 53, 47);
+  transition: background 0.1s ease;
+}
+
+.blocknote-editor-wrapper [role="menuitem"]:hover {
+  background: rgba(55, 53, 47, 0.04);
+}
+
+/* Dark mode adjustments */
+.dark .blocknote-editor-wrapper [data-content-type="paragraph"],
+.dark .blocknote-editor-wrapper [data-content-type="heading"],
+.dark .blocknote-editor-wrapper [data-content-type="bulletListItem"],
+.dark .blocknote-editor-wrapper [data-content-type="numberedListItem"] {
+  color: rgb(235, 235, 235);
+}
+
+.dark .blocknote-editor-wrapper .bn-slash-menu,
+.dark .blocknote-editor-wrapper [role="menu"],
+.dark .blocknote-editor-wrapper .bn-formatting-toolbar,
+.dark .bn-slash-menu {
+  background: rgb(37, 37, 37);
+  border-color: rgb(60, 60, 60);
+}
+
+.dark .blocknote-editor-wrapper code {
+  background-color: rgba(135, 131, 120, 0.25);
+}
+
+.dark .blocknote-editor-wrapper [data-content-type="codeBlock"] {
+  background-color: rgb(37, 37, 37);
+}
+
+.dark .blocknote-editor-wrapper table th {
+  background-color: rgb(47, 47, 47);
+}
+
+.dark .blocknote-editor-wrapper table th,
+.dark .blocknote-editor-wrapper table td {
+  border-color: rgb(60, 60, 60);
 }

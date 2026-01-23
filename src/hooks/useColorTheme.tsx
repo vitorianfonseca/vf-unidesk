@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
-export type ColorTheme = 'default' | 'salute' | 'sky' | 'blush';
+export type ColorTheme = 'default' | 'salute' | 'sky' | 'blush' | 'ruby' | 'violet';
 
 interface ColorThemeContextType {
   colorTheme: ColorTheme;
@@ -14,6 +14,8 @@ export const colorThemeOptions: { value: ColorTheme; label: string; color: strin
   { value: 'salute', label: 'Salute', color: 'hsl(220, 18%, 21%)' },
   { value: 'sky', label: 'Sky', color: 'hsl(199, 95%, 78%)' },
   { value: 'blush', label: 'Blush', color: 'hsl(350, 90%, 85%)' },
+  { value: 'ruby', label: 'Ruby', color: 'hsl(0, 72%, 51%)' },
+  { value: 'violet', label: 'Violet', color: 'hsl(270, 70%, 60%)' },
 ];
 
 export function ColorThemeProvider({ children }: { children: ReactNode }) {
@@ -30,7 +32,7 @@ export function ColorThemeProvider({ children }: { children: ReactNode }) {
     const root = window.document.documentElement;
     
     // Remove all theme classes
-    root.classList.remove('theme-default', 'theme-salute', 'theme-sky', 'theme-blush');
+    root.classList.remove('theme-default', 'theme-salute', 'theme-sky', 'theme-blush', 'theme-ruby', 'theme-violet');
     
     // Add current theme class
     root.classList.add(`theme-${colorTheme}`);

@@ -66,7 +66,18 @@ export default function SubjectDetail() {
   const [isReadMode, setIsReadMode] = useState(false);
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
-  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => {
+    // Restore expanded folders from localStorage
+    const saved = localStorage.getItem(`expandedFolders-${subjectId}`);
+    if (saved) {
+      try {
+        return new Set(JSON.parse(saved));
+      } catch {
+        return new Set();
+      }
+    }
+    return new Set();
+  });
   const [renameNoteId, setRenameNoteId] = useState<string | null>(null);
   const [renameNoteTitle, setRenameNoteTitle] = useState('');
   const [renameFolderId, setRenameFolderId] = useState<string | null>(null);
@@ -76,19 +87,32 @@ export default function SubjectDetail() {
   const updateFolderMutation = useUpdateFolder();
 
   useEffect(() => {
+    console.log('[SubjectDetail] remoteNotes changed:', remoteNotes?.length || 0, 'notes');
     if (!remoteNotes || remoteNotes.length === 0) return;
-    const mapped: LocalNote[] = remoteNotes.map(n => ({
-      id: n.id,
-      title: n.title,
-      content: n.content,
-      isPinned: n.is_favorite ?? false,
-      folder_id: n.folder_id || undefined,
-    }));
+    const mapped: LocalNote[] = remoteNotes.map(n => {
+      console.log('[SubjectDetail] Mapping note:', n.id, 'content type:', typeof n.content, 'isArray:', Array.isArray(n.content));
+      if (Array.isArray(n.content) && n.content.length > 0) {
+        console.log('[SubjectDetail] Note content has', n.content.length, 'blocks');
+      }
+      return {
+        id: n.id,
+        title: n.title,
+        content: n.content,
+        isPinned: n.is_favorite ?? false,
+        folder_id: n.folder_id || undefined,
+      };
+    });
     setNotes(mapped);
     if (!selectedId && mapped.length > 0) setSelectedId(mapped[0].id);
   }, [remoteNotes]);
 
-  const selectedNote = useMemo(() => notes.find(n => n.id === selectedId) || null, [notes, selectedId]);
+  const selectedNote = useMemo(() => {
+    const note = notes.find(n => n.id === selectedId) || null;
+    if (note) {
+      console.log('[SubjectDetail] Selected note:', note.id, 'content blocks:', Array.isArray(note.content) ? note.content.length : 'not array');
+    }
+    return note;
+  }, [notes, selectedId]);
 
   const createNote = async (folderId?: string) => {
     console.log('createNote called:', { subjectId, folderId });
@@ -151,8 +175,20 @@ export default function SubjectDetail() {
   };
 
   const updateNoteContent = (id: string, content: Json) => {
+    console.log('[SubjectDetail] updateNoteContent called for note:', id);
     setNotes(prev => prev.map(n => n.id === id ? { ...n, content } : n));
-    updateContentMutation.mutate({ id, content });
+    updateContentMutation.mutate(
+      { id, content },
+      {
+        onSuccess: () => {
+          console.log('[SubjectDetail] Note saved successfully:', id);
+        },
+        onError: (error) => {
+          console.error('Erro ao guardar nota:', error);
+          toast.error('Erro ao guardar nota');
+        },
+      }
+    );
   };
 
   const togglePin = (id: string, e: React.MouseEvent) => {
@@ -178,6 +214,8 @@ export default function SubjectDetail() {
       const next = new Set(prev);
       if (next.has(folderId)) next.delete(folderId);
       else next.add(folderId);
+      // Persist to localStorage
+      localStorage.setItem(`expandedFolders-${subjectId}`, JSON.stringify([...next]));
       return next;
     });
   };
@@ -306,7 +344,7 @@ export default function SubjectDetail() {
           className="h-14 px-6 flex items-center justify-between bg-white shrink-0 border-b border-border"
         >
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/cadeiras')}>
               <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
             </Button>
             <h1 className="text-lg font-semibold text-foreground">
@@ -397,10 +435,10 @@ export default function SubjectDetail() {
           )}
 
           {/* Notes Sidebar */}
-          <div 
+          <div
             className={cn(
               "bg-white flex flex-col shrink-0 border-r border-border transition-all duration-300",
-              notesSidebarCollapsed ? "w-0 overflow-hidden" : "w-72"
+              notesSidebarCollapsed ? "w-0 overflow-hidden" : "w-56"
             )}
           >
             {/* Search - same height as title area */}
@@ -537,21 +575,23 @@ export default function SubjectDetail() {
           </div>
 
           {/* Editor */}
-          <div className="flex-1 flex flex-col min-h-0 bg-[#fafafa]">
+          <div className="flex-1 flex flex-col min-h-0 bg-white">
             {selectedNote ? (
               <>
-                {/* Title - aligned with sidebar search */}
-                <div className="h-[52px] px-8 flex items-center shrink-0 bg-white border-b border-border">
-                  <Input
+                {/* Title - aligned with editor content */}
+                <div className="h-[52px] flex items-center shrink-0 bg-white border-b border-border" style={{ paddingLeft: '64px', paddingRight: '48px' }}>
+                  <input
+                    type="text"
                     value={selectedNote.title}
                     onChange={(e) => !isReadMode && updateNoteTitle(selectedNote.id, e.target.value)}
-                    className="text-2xl font-semibold border-0 px-0 focus-visible:ring-0 shadow-none bg-transparent h-auto"
+                    className="w-full text-2xl font-semibold border-0 outline-none bg-transparent"
+                    style={{ fontSize: '1.75rem', fontWeight: 600 }}
                     placeholder="Título da nota"
                     readOnly={isReadMode}
                   />
                 </div>
-                {/* Editor */}
-                <div className="flex-1 overflow-y-auto px-8 py-6">
+                {/* Editor with full height */}
+                <div className="flex-1 overflow-y-auto min-h-0">
                   <BlockNoteEditor
                     key={selectedNote.id}
                     initialContent={selectedNote.content}

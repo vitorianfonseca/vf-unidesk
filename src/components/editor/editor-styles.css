@@ -48,7 +48,8 @@
 
 /* Editor content area */
 .bn-editor {
-  @apply bg-background px-6 py-4;
+  @apply bg-background;
+  padding: 24px 56px;
   min-height: 500px;
 }
 

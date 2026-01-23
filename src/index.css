@@ -240,6 +240,44 @@
     --accent: 350 70% 60%;
     --sidebar-accent: 350 50% 25%;
   }
+
+  /* Ruby theme - Soft Red/Coral */
+  .theme-ruby:root, .theme-ruby.dark {
+    --primary: 0 85% 75%;
+    --primary-foreground: 0 50% 20%;
+    --accent: 0 80% 82%;
+    --accent-foreground: 0 50% 20%;
+    --sidebar-primary: 0 85% 75%;
+    --sidebar-primary-foreground: 0 50% 20%;
+    --sidebar-accent: 0 85% 96%;
+    --sidebar-ring: 0 85% 75%;
+    --ring: 0 85% 65%;
+  }
+  .theme-ruby.dark {
+    --primary: 0 80% 70%;
+    --primary-foreground: 0 50% 10%;
+    --accent: 0 65% 55%;
+    --sidebar-accent: 0 50% 25%;
+  }
+
+  /* Violet theme - Soft Purple/Lavender */
+  .theme-violet:root, .theme-violet.dark {
+    --primary: 270 85% 80%;
+    --primary-foreground: 270 50% 20%;
+    --accent: 270 80% 86%;
+    --accent-foreground: 270 50% 20%;
+    --sidebar-primary: 270 85% 80%;
+    --sidebar-primary-foreground: 270 50% 20%;
+    --sidebar-accent: 270 85% 96%;
+    --sidebar-ring: 270 85% 80%;
+    --ring: 270 85% 70%;
+  }
+  .theme-violet.dark {
+    --primary: 270 80% 75%;
+    --primary-foreground: 270 50% 10%;
+    --accent: 270 65% 60%;
+    --sidebar-accent: 270 45% 25%;
+  }
 }
 
 @layer base {
