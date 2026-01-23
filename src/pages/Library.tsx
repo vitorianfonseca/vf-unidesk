@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { LibraryHero } from '@/components/library/LibraryHero';
 import { useLanguage } from '@/hooks/useLanguage';
+import { useSubjects } from '@/hooks/use-subjects';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { BookOpen, FileText, Video, Link2, Search, ExternalLink, Star, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, FileText, Video, Link2, Search, ExternalLink, Star, Plus, Trash2, FolderOpen, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Resource {
@@ -36,7 +37,9 @@ const getIcon = (type: string) => {
 
 export default function Library() {
   const { language } = useLanguage();
+  const { data: subjects = [], isLoading: subjectsLoading } = useSubjects();
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [items, setItems] = useState<Resource[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newResource, setNewResource] = useState<Partial<Resource>>({
@@ -47,6 +50,9 @@ export default function Library() {
     description: '',
     favorite: false
   });
+
+  // Get the selected subject name for display
+  const selectedSubject = subjects.find(s => s.id === selectedSubjectId);
 
   const toggleFavorite = (id: string) => {
     setItems(items.map(i => i.id === id ? { ...i, favorite: !i.favorite } : i));
@@ -74,11 +80,16 @@ export default function Library() {
     setIsDialogOpen(false);
   };
 
-  const filtered = items.filter(i => 
-    i.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    i.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    i.description?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filtered = items.filter(i => {
+    const matchesSearch = !searchQuery ||
+      i.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      i.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      i.description?.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesSubject = !selectedSubjectId || i.subject === selectedSubject?.abbreviation;
+
+    return matchesSearch && matchesSubject;
+  });
 
   const ResourceCard = ({ resource }: { resource: Resource }) => {
     const Icon = getIcon(resource.type);
@@ -129,9 +140,59 @@ export default function Library() {
   return (
     <DashboardLayout>
       <LibraryHero />
-      <div className="space-y-4 animate-fade-in">
-        {/* Info bar with count and actions */}
-        <div className="flex items-center justify-between">
+      <div className="flex gap-6 animate-fade-in">
+        {/* Subjects Sidebar */}
+        <div className="w-56 shrink-0">
+          <Card className="p-4 sticky top-4">
+            <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
+              <GraduationCap className="h-4 w-4" />
+              {language === 'pt' ? 'Cadeiras' : 'Subjects'}
+            </h3>
+            {subjectsLoading ? (
+              <p className="text-sm text-muted-foreground">{language === 'pt' ? 'A carregar...' : 'Loading...'}</p>
+            ) : subjects.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {language === 'pt' ? 'Sem cadeiras criadas' : 'No subjects created'}
+              </p>
+            ) : (
+              <div className="space-y-1">
+                <button
+                  onClick={() => setSelectedSubjectId(null)}
+                  className={cn(
+                    "w-full text-left px-3 py-2 rounded-md text-sm transition-colors",
+                    !selectedSubjectId
+                      ? "bg-primary text-primary-foreground"
+                      : "hover:bg-secondary text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <FolderOpen className="h-4 w-4 inline mr-2" />
+                  {language === 'pt' ? 'Todos' : 'All'}
+                </button>
+                {subjects.map((subject) => (
+                  <button
+                    key={subject.id}
+                    onClick={() => setSelectedSubjectId(subject.id)}
+                    className={cn(
+                      "w-full text-left px-3 py-2 rounded-md text-sm transition-colors truncate",
+                      selectedSubjectId === subject.id
+                        ? "bg-primary text-primary-foreground"
+                        : "hover:bg-secondary text-muted-foreground hover:text-foreground"
+                    )}
+                    title={subject.name}
+                  >
+                    <span className="font-medium">{subject.abbreviation}</span>
+                    <span className="ml-1 opacity-70">- {subject.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+
+        {/* Main Content */}
+        <div className="flex-1 space-y-4">
+          {/* Info bar with count and actions */}
+          <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{items.length}</span>
             <span>{language === 'pt' ? (items.length === 1 ? 'recurso' : 'recursos') : (items.length === 1 ? 'resource' : 'resources')}</span>
@@ -189,11 +250,21 @@ export default function Library() {
                     </div>
                     <div className="space-y-2">
                       <Label>{language === 'pt' ? 'Cadeira' : 'Subject'}</Label>
-                      <Input 
+                      <Select
                         value={newResource.subject}
-                        onChange={(e) => setNewResource({ ...newResource, subject: e.target.value.toUpperCase() })}
-                        placeholder="Ex: AM1"
-                      />
+                        onValueChange={(v) => setNewResource({ ...newResource, subject: v })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={language === 'pt' ? 'Selecionar cadeira...' : 'Select subject...'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {subjects.map((subject) => (
+                            <SelectItem key={subject.id} value={subject.abbreviation}>
+                              {subject.abbreviation} - {subject.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -281,6 +352,7 @@ export default function Library() {
             </div>
           </TabsContent>
         </Tabs>
+        </div>
       </div>
     </DashboardLayout>
   );
