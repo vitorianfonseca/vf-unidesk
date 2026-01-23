@@ -1,41 +1,58 @@
 import { useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
-import { useAcademicEvents, Exam } from '@/hooks/useAcademicEvents';
+import { useExams, useCreateExam, useUpdateExam, useDeleteExam, useMarkExamCompleted } from '@/hooks/use-exams';
+import { useSubjects } from '@/hooks/use-subjects';
+import type { Exam } from '@/types/subjects';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
-import { Calendar, Clock, Plus, AlertTriangle, CheckCircle2, BookOpen, Trash2, Pencil } from 'lucide-react';
-import { format, differenceInDays, isPast, isToday, addDays } from 'date-fns';
+import { Calendar, Clock, Plus, AlertTriangle, CheckCircle2, BookOpen, Trash2, Pencil, Loader2 } from 'lucide-react';
+import { format, differenceInDays, parseISO } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
 export default function Exams() {
   const { language } = useLanguage();
-  const { exams, addExam, updateExam, deleteExam: removeExam, markExamCompleted } = useAcademicEvents();
+  const { exams, isLoading } = useExams();
+  const { subjects = [] } = useSubjects();
+  const createExamMutation = useCreateExam();
+  const updateExamMutation = useUpdateExam();
+  const deleteExamMutation = useDeleteExam();
+  const markCompletedMutation = useMarkExamCompleted();
+
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingExam, setEditingExam] = useState<Exam | null>(null);
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'completed'>('all');
 
   const [form, setForm] = useState({
-    subject: '',
-    abbreviation: '',
+    title: '',
+    subject_id: '',
     date: '',
     time: '09:00',
-    location: '',
-    type: 'normal' as 'normal' | 'recurso' | 'especial',
+    room: '',
+    type: 'normal' as 'normal' | 'resit' | 'special',
+    notes: '',
+    duration: 120,
   });
 
-  const getStatusBadge = (exam: Exam) => {
-    const daysUntil = differenceInDays(exam.date, new Date());
+  // Helper to get subject info
+  const getSubject = (subjectId: string | null) => {
+    return subjects.find(s => s.id === subjectId);
+  };
 
-    if (exam.status === 'completed') {
+  const getStatusBadge = (exam: Exam) => {
+    const examDate = parseISO(exam.date);
+    const daysUntil = differenceInDays(examDate, new Date());
+
+    if (exam.is_completed) {
       return (
         <Badge className="bg-success/20 text-green-700">
           {language === 'pt' ? 'Concluído' : 'Completed'}
@@ -47,81 +64,108 @@ export default function Exams() {
       return <span className="text-sm text-muted-foreground">—</span>;
     }
 
-    return null; // No badge for upcoming exams
-  };
-
-  const getCountdown = (date: Date) => {
-    const days = differenceInDays(date, new Date());
-    if (days < 0) return null;
-    if (days === 0) return language === 'pt' ? 'Hoje' : 'Today';
-    if (days === 1) return language === 'pt' ? 'Amanhã' : 'Tomorrow';
-    return `${days} ${language === 'pt' ? 'dias' : 'days'}`;
+    return null;
   };
 
   const filteredExams = exams.filter(e => {
-    if (filter === 'upcoming') return e.status === 'upcoming';
-    if (filter === 'completed') return e.status === 'completed';
-    return true;
-  }).sort((a, b) => a.date.getTime() - b.date.getTime());
+    const examDate = parseISO(e.date);
+    const daysUntil = differenceInDays(examDate, new Date());
 
-  const upcomingExams = exams.filter(e => e.status === 'upcoming');
-  const nextExam = upcomingExams.length > 0 ? upcomingExams.sort((a, b) => a.date.getTime() - b.date.getTime())[0] : null;
+    if (filter === 'upcoming') return !e.is_completed && daysUntil >= 0;
+    if (filter === 'completed') return e.is_completed;
+    return true;
+  }).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+  const upcomingExams = exams.filter(e => !e.is_completed && differenceInDays(parseISO(e.date), new Date()) >= 0);
+  const nextExam = upcomingExams.length > 0
+    ? upcomingExams.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0]
+    : null;
 
   const openNewExam = () => {
     setEditingExam(null);
-    setForm({ subject: '', abbreviation: '', date: '', time: '09:00', location: '', type: 'normal' });
+    setForm({ title: '', subject_id: '', date: '', time: '09:00', room: '', type: 'normal', notes: '', duration: 120 });
     setIsDialogOpen(true);
   };
 
   const openEditExam = (exam: Exam) => {
     setEditingExam(exam);
+    const examDate = parseISO(exam.date);
     setForm({
-      subject: exam.subject,
-      abbreviation: exam.abbreviation,
-      date: format(exam.date, 'yyyy-MM-dd'),
-      time: exam.time,
-      location: exam.location,
-      type: exam.type,
+      title: exam.title,
+      subject_id: exam.subject_id || '',
+      date: format(examDate, 'yyyy-MM-dd'),
+      time: format(examDate, 'HH:mm'),
+      room: exam.room || '',
+      type: (exam.type || 'normal') as 'normal' | 'resit' | 'special',
+      notes: exam.notes || '',
+      duration: exam.duration || 120,
     });
     setIsDialogOpen(true);
   };
 
-  const saveExam = () => {
-    if (!form.subject || !form.date) return;
-
-    if (editingExam) {
-      updateExam(editingExam.id, {
-        subject: form.subject,
-        abbreviation: form.abbreviation,
-        date: new Date(form.date),
-        time: form.time,
-        location: form.location,
-        type: form.type,
-      });
-      toast.success(language === 'pt' ? 'Exame atualizado' : 'Exam updated');
-    } else {
-      addExam({
-        subject: form.subject,
-        abbreviation: form.abbreviation,
-        date: new Date(form.date),
-        time: form.time,
-        location: form.location,
-        type: form.type,
-        status: 'upcoming',
-      });
-      toast.success(language === 'pt' ? 'Exame adicionado' : 'Exam added');
+  const saveExam = async () => {
+    if (!form.title || !form.date) {
+      toast.error(language === 'pt' ? 'Preenche o título e a data' : 'Fill in title and date');
+      return;
     }
-    setIsDialogOpen(false);
+
+    const examDateTime = new Date(`${form.date}T${form.time}`);
+
+    const examData = {
+      title: form.title,
+      subject_id: form.subject_id || null,
+      date: examDateTime.toISOString(),
+      room: form.room || null,
+      type: form.type,
+      notes: form.notes || null,
+      duration: form.duration || null,
+      is_completed: false,
+    };
+
+    try {
+      if (editingExam) {
+        await updateExamMutation.mutateAsync({ id: editingExam.id, updates: examData });
+        toast.success(language === 'pt' ? 'Exame atualizado' : 'Exam updated');
+      } else {
+        await createExamMutation.mutateAsync(examData);
+        toast.success(language === 'pt' ? 'Exame adicionado' : 'Exam added');
+      }
+      setIsDialogOpen(false);
+    } catch (error) {
+      console.error('Error saving exam:', error);
+      toast.error(language === 'pt' ? 'Erro ao guardar exame' : 'Error saving exam');
+    }
   };
 
-  const deleteExam = (id: string) => {
-    removeExam(id);
-    toast.success(language === 'pt' ? 'Exame removido' : 'Exam removed');
+  const deleteExam = async (id: string) => {
+    try {
+      await deleteExamMutation.mutateAsync(id);
+      toast.success(language === 'pt' ? 'Exame removido' : 'Exam removed');
+    } catch (error) {
+      console.error('Error deleting exam:', error);
+      toast.error(language === 'pt' ? 'Erro ao remover exame' : 'Error removing exam');
+    }
   };
 
-  const markAsCompleted = (id: string, grade?: number) => {
-    markExamCompleted(id, grade);
+  const markAsCompleted = async (id: string) => {
+    try {
+      await markCompletedMutation.mutateAsync({ id });
+      toast.success(language === 'pt' ? 'Exame marcado como concluído' : 'Exam marked as completed');
+    } catch (error) {
+      console.error('Error marking exam completed:', error);
+      toast.error(language === 'pt' ? 'Erro ao marcar exame' : 'Error marking exam');
+    }
   };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -155,8 +199,12 @@ export default function Exams() {
                   <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Próximo Exame' : 'Next Exam'}</p>
                   {nextExam ? (
                     <>
-                      <p className="text-lg font-semibold mt-1">{nextExam.abbreviation}</p>
-                      <p className="text-sm text-muted-foreground">{format(nextExam.date, 'PPP', { locale: language === 'pt' ? pt : enUS })}</p>
+                      <p className="text-lg font-semibold mt-1">
+                        {getSubject(nextExam.subject_id)?.abbreviation || nextExam.title}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {format(parseISO(nextExam.date), 'PPP', { locale: language === 'pt' ? pt : enUS })}
+                      </p>
                     </>
                   ) : (
                     <p className="text-lg font-semibold mt-1">{language === 'pt' ? 'Nenhum' : 'None'}</p>
@@ -164,7 +212,7 @@ export default function Exams() {
                 </div>
               </div>
               {nextExam && (() => {
-                const daysUntil = differenceInDays(nextExam.date, new Date());
+                const daysUntil = differenceInDays(parseISO(nextExam.date), new Date());
                 const textColor = daysUntil <= 5
                   ? 'text-destructive'
                   : daysUntil <= 14
@@ -210,7 +258,7 @@ export default function Exams() {
                 </div>
               </div>
               <div className="text-2xl font-bold flex items-center">
-                {exams.filter(e => e.status === 'completed').length}
+                {exams.filter(e => e.is_completed).length}
               </div>
             </div>
           </Card>
@@ -239,9 +287,10 @@ export default function Exams() {
         {/* Exams List */}
         <div className="space-y-3">
           {filteredExams.map((exam) => {
-            const daysUntil = differenceInDays(exam.date, new Date());
-            const isUrgent = daysUntil >= 0 && daysUntil <= 3;
-            
+            const examDate = parseISO(exam.date);
+            const daysUntil = differenceInDays(examDate, new Date());
+            const subject = getSubject(exam.subject_id);
+
             return (
               <Card
                 key={exam.id}
@@ -253,30 +302,33 @@ export default function Exams() {
                     "w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg",
                     "bg-secondary text-muted-foreground"
                   )}>
-                    {exam.abbreviation.slice(0, 2)}
+                    {subject?.abbreviation?.slice(0, 2) || exam.title.slice(0, 2).toUpperCase()}
                   </div>
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold truncate">{exam.subject}</h3>
+                      <h3 className="font-semibold truncate">{exam.title}</h3>
                       <Badge variant="outline" className="text-xs">
                         {exam.type === 'normal' && (language === 'pt' ? 'Normal' : 'Normal')}
-                        {exam.type === 'recurso' && (language === 'pt' ? 'Recurso' : 'Resit')}
-                        {exam.type === 'especial' && (language === 'pt' ? 'Especial' : 'Special')}
+                        {exam.type === 'resit' && (language === 'pt' ? 'Recurso' : 'Resit')}
+                        {exam.type === 'special' && (language === 'pt' ? 'Especial' : 'Special')}
                       </Badge>
                     </div>
+                    {subject && (
+                      <p className="text-sm text-muted-foreground">{subject.name}</p>
+                    )}
                     <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3.5 w-3.5" />
-                        {format(exam.date, 'PPP', { locale: language === 'pt' ? pt : enUS })}
+                        {format(examDate, 'PPP', { locale: language === 'pt' ? pt : enUS })}
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
-                        {exam.time}
+                        {format(examDate, 'HH:mm')}
                       </span>
-                      {exam.location && (
-                        <span className="hidden sm:inline">{exam.location}</span>
+                      {exam.room && (
+                        <span className="hidden sm:inline">{exam.room}</span>
                       )}
                     </div>
                   </div>
@@ -284,6 +336,12 @@ export default function Exams() {
                   {/* Status & Actions */}
                   <div className="flex items-center gap-2">
                     {getStatusBadge(exam)}
+                    {!exam.is_completed && daysUntil >= 0 && (
+                      <Button variant="outline" size="sm" onClick={() => markAsCompleted(exam.id)}>
+                        <CheckCircle2 className="h-4 w-4 mr-1" />
+                        {language === 'pt' ? 'Concluir' : 'Complete'}
+                      </Button>
+                    )}
                     <Button variant="ghost" size="icon" onClick={() => openEditExam(exam)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -294,7 +352,7 @@ export default function Exams() {
                 </div>
 
                 {/* Progress Bar for upcoming exams */}
-                {exam.status === 'upcoming' && daysUntil >= 0 && daysUntil <= 30 && (
+                {!exam.is_completed && daysUntil >= 0 && daysUntil <= 30 && (
                   <div className="mt-3 pt-3 border-t border-border/50">
                     <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
                       <span>{language === 'pt' ? 'Tempo restante' : 'Time remaining'}</span>
@@ -323,29 +381,53 @@ export default function Exams() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editingExam 
+              {editingExam
                 ? (language === 'pt' ? 'Editar Exame' : 'Edit Exam')
                 : (language === 'pt' ? 'Adicionar Exame' : 'Add Exam')
               }
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label>{language === 'pt' ? 'Título' : 'Title'}</Label>
+              <Input
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder={language === 'pt' ? 'Exame de Análise Matemática I' : 'Math Analysis I Exam'}
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Cadeira' : 'Subject'}</Label>
-                <Input
-                  value={form.subject}
-                  onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                  placeholder="Análise Matemática I"
-                />
+                <Select
+                  value={form.subject_id}
+                  onValueChange={(v) => setForm({ ...form, subject_id: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={language === 'pt' ? 'Selecionar...' : 'Select...'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subjects.map((subject) => (
+                      <SelectItem key={subject.id} value={subject.id}>
+                        {subject.abbreviation} - {subject.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
-                <Label>{language === 'pt' ? 'Abreviatura' : 'Abbreviation'}</Label>
-                <Input
-                  value={form.abbreviation}
-                  onChange={(e) => setForm({ ...form, abbreviation: e.target.value })}
-                  placeholder="AM1"
-                />
+                <Label>{language === 'pt' ? 'Época' : 'Type'}</Label>
+                <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as 'normal' | 'resit' | 'special' })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="normal">{language === 'pt' ? 'Normal' : 'Normal'}</SelectItem>
+                    <SelectItem value="resit">{language === 'pt' ? 'Recurso' : 'Resit'}</SelectItem>
+                    <SelectItem value="special">{language === 'pt' ? 'Especial' : 'Special'}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -372,32 +454,40 @@ export default function Exams() {
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Local' : 'Location'}</Label>
                 <Input
-                  value={form.location}
-                  onChange={(e) => setForm({ ...form, location: e.target.value })}
+                  value={form.room}
+                  onChange={(e) => setForm({ ...form, room: e.target.value })}
                   placeholder="Pavilhão 1"
                 />
               </div>
               <div className="space-y-2">
-                <Label>{language === 'pt' ? 'Época' : 'Type'}</Label>
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as any })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="normal">{language === 'pt' ? 'Normal' : 'Normal'}</SelectItem>
-                    <SelectItem value="recurso">{language === 'pt' ? 'Recurso' : 'Resit'}</SelectItem>
-                    <SelectItem value="especial">{language === 'pt' ? 'Especial' : 'Special'}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label>{language === 'pt' ? 'Duração (min)' : 'Duration (min)'}</Label>
+                <Input
+                  type="number"
+                  value={form.duration}
+                  onChange={(e) => setForm({ ...form, duration: parseInt(e.target.value) || 120 })}
+                  placeholder="120"
+                />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>{language === 'pt' ? 'Notas' : 'Notes'}</Label>
+              <Textarea
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                placeholder={language === 'pt' ? 'Notas adicionais...' : 'Additional notes...'}
+                rows={2}
+              />
             </div>
 
             <div className="flex gap-2 justify-end pt-4">
               <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>
                 {language === 'pt' ? 'Cancelar' : 'Cancel'}
               </Button>
-              <Button onClick={saveExam}>
+              <Button onClick={saveExam} disabled={createExamMutation.isPending || updateExamMutation.isPending}>
+                {(createExamMutation.isPending || updateExamMutation.isPending) && (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                )}
                 {language === 'pt' ? 'Guardar' : 'Save'}
               </Button>
             </div>

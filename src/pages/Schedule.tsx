@@ -1,13 +1,15 @@
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useAcademicEvents } from "@/hooks/useAcademicEvents";
+import { useExams } from "@/hooks/use-exams";
+import { useAssignments } from "@/hooks/use-assignments";
+import { useSubjects } from "@/hooks/use-subjects";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Calendar, ChevronLeft, ChevronRight, Plus, CalendarDays, LayoutGrid } from "lucide-react";
 import { useState, useCallback, DragEvent, useMemo } from "react";
-import { format, startOfWeek, addDays, addWeeks, subWeeks, addMonths, subMonths } from "date-fns";
+import { format, startOfWeek, addDays, addWeeks, subWeeks, addMonths, subMonths, parseISO, differenceInDays } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -27,7 +29,14 @@ import {
 
 const Schedule = () => {
   const { t, language } = useLanguage();
-  const { exams, assignments } = useAcademicEvents();
+  const { exams } = useExams();
+  const { assignments } = useAssignments();
+  const { subjects = [] } = useSubjects();
+
+  // Helper to get subject info
+  const getSubject = (subjectId: string | null) => {
+    return subjects.find(s => s.id === subjectId);
+  };
 
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -37,41 +46,51 @@ const Schedule = () => {
   // Convert exams and assignments to schedule events
   const syncedEvents = useMemo(() => {
     const examEvents: ScheduleEvent[] = exams
-      .filter(exam => exam.status === 'upcoming')
-      .map(exam => ({
-        id: `synced-exam-${exam.id}`,
-        title: `${exam.abbreviation} - ${language === 'pt' ? 'Exame' : 'Exam'}`,
-        abbreviation: exam.abbreviation,
-        description: exam.subject,
-        location: exam.location,
-        category: 'exam' as EventCategory,
-        date: new Date(exam.date),
-        startTime: exam.time,
-        endTime: (() => {
-          const [hours, minutes] = exam.time.split(':').map(Number);
-          return `${String(hours + 2).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-        })(),
-        recurring: false,
-        isSynced: true,
-      }));
+      .filter(exam => !exam.is_completed && differenceInDays(parseISO(exam.date), new Date()) >= 0)
+      .map(exam => {
+        const examDate = parseISO(exam.date);
+        const subject = getSubject(exam.subject_id);
+        const time = format(examDate, 'HH:mm');
+        const [hours, minutes] = time.split(':').map(Number);
+        const duration = exam.duration || 120; // Default 2 hours
+        const endHours = hours + Math.floor(duration / 60);
+        const endMinutes = minutes + (duration % 60);
+
+        return {
+          id: `synced-exam-${exam.id}`,
+          title: `${subject?.abbreviation || exam.title.slice(0, 3).toUpperCase()} - ${language === 'pt' ? 'Exame' : 'Exam'}`,
+          abbreviation: subject?.abbreviation || exam.title.slice(0, 3).toUpperCase(),
+          description: exam.title,
+          location: exam.room || undefined,
+          category: 'exam' as EventCategory,
+          date: examDate,
+          startTime: time,
+          endTime: `${String(endHours).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`,
+          recurring: false,
+          isSynced: true,
+        };
+      });
 
     const assignmentEvents: ScheduleEvent[] = assignments
-      .filter(a => a.status !== 'submitted' && a.status !== 'completed')
-      .map(assignment => ({
-        id: `synced-assign-${assignment.id}`,
-        title: assignment.title,
-        abbreviation: assignment.subject.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 3),
-        description: `${assignment.subject}: ${assignment.description}`,
-        category: 'delivery' as EventCategory,
-        date: new Date(assignment.dueDate),
-        startTime: '23:59',
-        endTime: '23:59',
-        recurring: false,
-        isSynced: true,
-      }));
+      .filter(a => a.status !== 'completed' && a.due_date)
+      .map(assignment => {
+        const subject = getSubject(assignment.subject_id);
+        return {
+          id: `synced-assign-${assignment.id}`,
+          title: assignment.title,
+          abbreviation: subject?.abbreviation || assignment.title.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 3),
+          description: assignment.description || undefined,
+          category: 'delivery' as EventCategory,
+          date: parseISO(assignment.due_date!),
+          startTime: '23:59',
+          endTime: '23:59',
+          recurring: false,
+          isSynced: true,
+        };
+      });
 
     return [...events, ...examEvents, ...assignmentEvents];
-  }, [events, exams, assignments, language]);
+  }, [events, exams, assignments, language, subjects]);
 
   // View state
   const [viewMode, setViewMode] = useState<'week' | 'month'>('week');

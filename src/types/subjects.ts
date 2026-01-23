@@ -64,3 +64,38 @@ export interface FolderTree extends Folder {
   files: File[];
   notes: Note[];
 }
+
+// Exam types
+export interface Exam {
+  id: string;
+  user_id: string;
+  subject_id: string | null;
+  title: string;
+  date: string; // ISO timestamp
+  duration: number | null;
+  room: string | null;
+  type: 'normal' | 'resit' | 'special' | null;
+  notes: string | null;
+  is_completed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+// Assignment types
+export type Priority = 'low' | 'medium' | 'high';
+export type AssignmentStatus = 'pending' | 'in_progress' | 'completed';
+
+export interface Assignment {
+  id: string;
+  user_id: string;
+  subject_id: string | null;
+  title: string;
+  description: string | null;
+  due_date: string | null; // ISO timestamp
+  priority: Priority;
+  status: AssignmentStatus;
+  grade: number | null;
+  max_grade: number | null;
+  created_at: string;
+  updated_at: string;
+}

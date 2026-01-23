@@ -8,7 +8,6 @@ import { useProfile } from "@/hooks/useProfile";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { ColorThemeProvider } from "@/hooks/useColorTheme";
 import { LanguageProvider, useLanguage } from "@/hooks/useLanguage";
-import { AcademicEventsProvider } from "@/hooks/useAcademicEvents";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
@@ -87,9 +86,7 @@ const App = () => (
             <BrowserRouter>
               <AuthProvider>
                 <LanguageProvider>
-                  <AcademicEventsProvider>
-                    <AppRoutes />
-                  </AcademicEventsProvider>
+                  <AppRoutes />
                 </LanguageProvider>
               </AuthProvider>
             </BrowserRouter>

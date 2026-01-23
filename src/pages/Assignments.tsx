@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
-import { useAcademicEvents, Assignment, Priority, AssignmentStatus } from '@/hooks/useAcademicEvents';
+import { useAssignments, useCreateAssignment, useUpdateAssignment, useDeleteAssignment, useUpdateAssignmentStatus } from '@/hooks/use-assignments';
+import { useSubjects } from '@/hooks/use-subjects';
+import type { Assignment, AssignmentStatus, Priority } from '@/types/subjects';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -10,35 +12,37 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
-import { Checkbox } from '@/components/ui/checkbox';
-import { FileText, Plus, Clock, CheckCircle2, AlertTriangle, Upload, Trash2, Pencil, Calendar } from 'lucide-react';
-import { format, differenceInDays, differenceInHours, addDays } from 'date-fns';
+import { FileText, Plus, Clock, CheckCircle2, AlertTriangle, Upload, Trash2, Pencil, Calendar, Loader2 } from 'lucide-react';
+import { format, differenceInDays, parseISO } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
 export default function Assignments() {
   const { language } = useLanguage();
-  const { 
-    assignments, 
-    addAssignment, 
-    updateAssignment, 
-    deleteAssignment: removeAssignment, 
-    updateAssignmentProgress, 
-    markAssignmentSubmitted 
-  } = useAcademicEvents();
+  const { assignments, isLoading } = useAssignments();
+  const { subjects = [] } = useSubjects();
+  const createAssignmentMutation = useCreateAssignment();
+  const updateAssignmentMutation = useUpdateAssignment();
+  const deleteAssignmentMutation = useDeleteAssignment();
+  const updateStatusMutation = useUpdateAssignmentStatus();
+
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const [filter, setFilter] = useState<'all' | AssignmentStatus>('all');
 
   const [form, setForm] = useState({
     title: '',
-    subject: '',
+    subject_id: '',
     description: '',
-    dueDate: '',
+    due_date: '',
     priority: 'medium' as Priority,
   });
+
+  // Helper to get subject info
+  const getSubject = (subjectId: string | null) => {
+    return subjects.find(s => s.id === subjectId);
+  };
 
   const getPriorityColor = (priority: Priority) => {
     switch (priority) {
@@ -49,25 +53,24 @@ export default function Assignments() {
   };
 
   const getStatusBadge = (assignment: Assignment) => {
-    const daysUntil = differenceInDays(assignment.dueDate, new Date());
+    const dueDate = assignment.due_date ? parseISO(assignment.due_date) : null;
+    const daysUntil = dueDate ? differenceInDays(dueDate, new Date()) : null;
 
     switch (assignment.status) {
-      case 'submitted':
+      case 'completed':
         return (
           <Badge className="bg-success/20 text-green-700">
             <CheckCircle2 className="h-3 w-3 mr-1" />
-            {assignment.grade ? `${assignment.grade}/20` : (language === 'pt' ? 'Entregue' : 'Submitted')}
+            {assignment.grade ? `${assignment.grade}/${assignment.max_grade || 20}` : (language === 'pt' ? 'Concluído' : 'Completed')}
           </Badge>
         );
-      case 'completed':
-        return <Badge className="bg-success/20 text-green-700">{language === 'pt' ? 'Concluído' : 'Completed'}</Badge>;
       case 'in_progress':
         return <Badge className="bg-secondary text-foreground">{language === 'pt' ? 'Em Progresso' : 'In Progress'}</Badge>;
       default:
-        if (daysUntil < 0) {
+        if (daysUntil !== null && daysUntil < 0) {
           return <Badge className="bg-destructive/20 text-red-700">{language === 'pt' ? 'Atrasado' : 'Overdue'}</Badge>;
         }
-        if (daysUntil <= 2) {
+        if (daysUntil !== null && daysUntil <= 2) {
           return (
             <Badge className="bg-destructive/20 text-red-700 animate-pulse">
               <AlertTriangle className="h-3 w-3 mr-1" />
@@ -83,20 +86,25 @@ export default function Assignments() {
     if (filter === 'all') return true;
     return a.status === filter;
   }).sort((a, b) => {
-    // Sort by status first (todo/in_progress before submitted/completed), then by date
-    const statusOrder = { todo: 0, in_progress: 1, completed: 2, submitted: 3 };
+    // Sort by status first (pending/in_progress before completed), then by date
+    const statusOrder = { pending: 0, in_progress: 1, completed: 2 };
     if (statusOrder[a.status] !== statusOrder[b.status]) {
       return statusOrder[a.status] - statusOrder[b.status];
     }
-    return a.dueDate.getTime() - b.dueDate.getTime();
+    const dateA = a.due_date ? new Date(a.due_date).getTime() : Infinity;
+    const dateB = b.due_date ? new Date(b.due_date).getTime() : Infinity;
+    return dateA - dateB;
   });
 
-  const pendingAssignments = assignments.filter(a => a.status === 'todo' || a.status === 'in_progress');
-  const urgentAssignments = pendingAssignments.filter(a => differenceInDays(a.dueDate, new Date()) <= 3);
+  const pendingAssignments = assignments.filter(a => a.status === 'pending' || a.status === 'in_progress');
+  const urgentAssignments = pendingAssignments.filter(a => {
+    if (!a.due_date) return false;
+    return differenceInDays(parseISO(a.due_date), new Date()) <= 3;
+  });
 
   const openNewAssignment = () => {
     setEditingAssignment(null);
-    setForm({ title: '', subject: '', description: '', dueDate: '', priority: 'medium' });
+    setForm({ title: '', subject_id: '', description: '', due_date: '', priority: 'medium' });
     setIsDialogOpen(true);
   };
 
@@ -104,55 +112,79 @@ export default function Assignments() {
     setEditingAssignment(assignment);
     setForm({
       title: assignment.title,
-      subject: assignment.subject,
-      description: assignment.description,
-      dueDate: format(assignment.dueDate, 'yyyy-MM-dd'),
+      subject_id: assignment.subject_id || '',
+      description: assignment.description || '',
+      due_date: assignment.due_date ? format(parseISO(assignment.due_date), 'yyyy-MM-dd') : '',
       priority: assignment.priority,
     });
     setIsDialogOpen(true);
   };
 
-  const saveAssignment = () => {
-    if (!form.title || !form.subject || !form.dueDate) return;
-
-    if (editingAssignment) {
-      updateAssignment(editingAssignment.id, {
-        title: form.title,
-        subject: form.subject,
-        description: form.description,
-        dueDate: new Date(form.dueDate),
-        priority: form.priority,
-      });
-      toast.success(language === 'pt' ? 'Trabalho atualizado' : 'Assignment updated');
-    } else {
-      addAssignment({
-        title: form.title,
-        subject: form.subject,
-        description: form.description,
-        dueDate: new Date(form.dueDate),
-        priority: form.priority,
-        status: 'todo',
-        progress: 0,
-        files: [],
-      });
-      toast.success(language === 'pt' ? 'Trabalho adicionado' : 'Assignment added');
+  const saveAssignment = async () => {
+    if (!form.title) {
+      toast.error(language === 'pt' ? 'Preenche o título' : 'Fill in the title');
+      return;
     }
-    setIsDialogOpen(false);
+
+    const assignmentData = {
+      title: form.title,
+      subject_id: form.subject_id || null,
+      description: form.description || null,
+      due_date: form.due_date ? new Date(form.due_date).toISOString() : null,
+      priority: form.priority,
+      status: 'pending' as AssignmentStatus,
+      grade: null,
+      max_grade: null,
+    };
+
+    try {
+      if (editingAssignment) {
+        await updateAssignmentMutation.mutateAsync({ id: editingAssignment.id, updates: assignmentData });
+        toast.success(language === 'pt' ? 'Trabalho atualizado' : 'Assignment updated');
+      } else {
+        await createAssignmentMutation.mutateAsync(assignmentData);
+        toast.success(language === 'pt' ? 'Trabalho adicionado' : 'Assignment added');
+      }
+      setIsDialogOpen(false);
+    } catch (error) {
+      console.error('Error saving assignment:', error);
+      toast.error(language === 'pt' ? 'Erro ao guardar trabalho' : 'Error saving assignment');
+    }
   };
 
-  const deleteAssignment = (id: string) => {
-    removeAssignment(id);
-    toast.success(language === 'pt' ? 'Trabalho removido' : 'Assignment removed');
+  const deleteAssignment = async (id: string) => {
+    try {
+      await deleteAssignmentMutation.mutateAsync(id);
+      toast.success(language === 'pt' ? 'Trabalho removido' : 'Assignment removed');
+    } catch (error) {
+      console.error('Error deleting assignment:', error);
+      toast.error(language === 'pt' ? 'Erro ao remover trabalho' : 'Error removing assignment');
+    }
   };
 
-  const updateProgress = (id: string, progress: number) => {
-    updateAssignmentProgress(id, progress);
+  const updateStatus = async (id: string, status: AssignmentStatus) => {
+    try {
+      await updateStatusMutation.mutateAsync({ id, status });
+      toast.success(language === 'pt' ? 'Estado atualizado' : 'Status updated');
+    } catch (error) {
+      console.error('Error updating status:', error);
+      toast.error(language === 'pt' ? 'Erro ao atualizar estado' : 'Error updating status');
+    }
   };
 
-  const markAsSubmitted = (id: string) => {
-    markAssignmentSubmitted(id);
-    toast.success(language === 'pt' ? 'Marcado como entregue' : 'Marked as submitted');
+  const markAsCompleted = async (id: string) => {
+    await updateStatus(id, 'completed');
   };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -205,8 +237,8 @@ export default function Assignments() {
                 <CheckCircle2 className="h-5 w-5 text-green-700" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Entregues' : 'Submitted'}</p>
-                <p className="text-2xl font-bold">{assignments.filter(a => a.status === 'submitted').length}</p>
+                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Concluídos' : 'Completed'}</p>
+                <p className="text-2xl font-bold">{assignments.filter(a => a.status === 'completed').length}</p>
               </div>
             </div>
           </Card>
@@ -214,7 +246,7 @@ export default function Assignments() {
 
         {/* Filter Tabs */}
         <div className="flex gap-2 flex-wrap border-b border-border">
-          {(['all', 'todo', 'in_progress', 'completed', 'submitted'] as const).map((f) => (
+          {(['all', 'pending', 'in_progress', 'completed'] as const).map((f) => (
             <button
               key={f}
               className={cn(
@@ -226,10 +258,9 @@ export default function Assignments() {
               onClick={() => setFilter(f)}
             >
               {f === 'all' && (language === 'pt' ? 'Todos' : 'All')}
-              {f === 'todo' && (language === 'pt' ? 'Por Fazer' : 'To Do')}
+              {f === 'pending' && (language === 'pt' ? 'Por Fazer' : 'To Do')}
               {f === 'in_progress' && (language === 'pt' ? 'Em Progresso' : 'In Progress')}
               {f === 'completed' && (language === 'pt' ? 'Concluídos' : 'Completed')}
-              {f === 'submitted' && (language === 'pt' ? 'Entregues' : 'Submitted')}
             </button>
           ))}
         </div>
@@ -237,9 +268,9 @@ export default function Assignments() {
         {/* Assignments List */}
         <div className="space-y-3">
           {filteredAssignments.map((assignment) => {
-            const daysUntil = differenceInDays(assignment.dueDate, new Date());
-            const isOverdue = daysUntil < 0 && assignment.status !== 'submitted';
-            const isUrgent = daysUntil >= 0 && daysUntil <= 2 && assignment.status !== 'submitted';
+            const dueDate = assignment.due_date ? parseISO(assignment.due_date) : null;
+            const daysUntil = dueDate ? differenceInDays(dueDate, new Date()) : null;
+            const subject = getSubject(assignment.subject_id);
 
             return (
               <Card
@@ -264,37 +295,48 @@ export default function Assignments() {
                             {assignment.priority === 'low' && (language === 'pt' ? 'Baixa' : 'Low')}
                           </Badge>
                         </div>
-                        <p className="text-sm text-muted-foreground">{assignment.subject}</p>
+                        {subject && (
+                          <p className="text-sm text-muted-foreground">{subject.name}</p>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         {getStatusBadge(assignment)}
                       </div>
                     </div>
 
-                    <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{assignment.description}</p>
+                    {assignment.description && (
+                      <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{assignment.description}</p>
+                    )}
 
-                    {/* Due Date & Progress */}
+                    {/* Due Date & Actions */}
                     <div className="mt-3 flex items-center justify-between">
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-3.5 w-3.5" />
-                          {format(assignment.dueDate, 'PPP', { locale: language === 'pt' ? pt : enUS })}
-                        </span>
-                        {assignment.files.length > 0 && (
+                        {dueDate && (
                           <span className="flex items-center gap-1">
-                            <Upload className="h-3.5 w-3.5" />
-                            {assignment.files.length} {language === 'pt' ? 'ficheiro(s)' : 'file(s)'}
+                            <Calendar className="h-3.5 w-3.5" />
+                            {format(dueDate, 'PPP', { locale: language === 'pt' ? pt : enUS })}
                           </span>
                         )}
                       </div>
 
                       {/* Actions */}
                       <div className="flex items-center gap-2">
-                        {assignment.status !== 'submitted' && (
-                          <Button size="sm" variant="outline" onClick={() => markAsSubmitted(assignment.id)}>
-                            <Upload className="h-3.5 w-3.5 mr-1" />
-                            {language === 'pt' ? 'Entregar' : 'Submit'}
-                          </Button>
+                        {assignment.status !== 'completed' && (
+                          <>
+                            {assignment.status === 'pending' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateStatus(assignment.id, 'in_progress')}
+                              >
+                                {language === 'pt' ? 'Iniciar' : 'Start'}
+                              </Button>
+                            )}
+                            <Button size="sm" variant="outline" onClick={() => markAsCompleted(assignment.id)}>
+                              <Upload className="h-3.5 w-3.5 mr-1" />
+                              {language === 'pt' ? 'Concluir' : 'Complete'}
+                            </Button>
+                          </>
                         )}
                         <Button variant="ghost" size="icon" onClick={() => openEditAssignment(assignment)}>
                           <Pencil className="h-4 w-4" />
@@ -304,30 +346,6 @@ export default function Assignments() {
                         </Button>
                       </div>
                     </div>
-
-                    {/* Progress Bar */}
-                    {assignment.status !== 'submitted' && (
-                      <div className="mt-3 pt-3 border-t border-border/50">
-                        <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                          <span>{language === 'pt' ? 'Progresso' : 'Progress'}</span>
-                          <span>{assignment.progress}%</span>
-                        </div>
-                        <Progress value={assignment.progress} variant="neutral" className="h-2" />
-                        <div className="flex gap-1 mt-2">
-                          {[0, 25, 50, 75, 100].map((p) => (
-                            <Button
-                              key={p}
-                              variant={assignment.progress >= p ? 'default' : 'outline'}
-                              size="sm"
-                              className="h-6 px-2 text-xs"
-                              onClick={() => updateProgress(assignment.id, p)}
-                            >
-                              {p}%
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
               </Card>
@@ -369,11 +387,21 @@ export default function Assignments() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Cadeira' : 'Subject'}</Label>
-                <Input
-                  value={form.subject}
-                  onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                  placeholder="Programação I"
-                />
+                <Select
+                  value={form.subject_id}
+                  onValueChange={(v) => setForm({ ...form, subject_id: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={language === 'pt' ? 'Selecionar...' : 'Select...'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subjects.map((subject) => (
+                      <SelectItem key={subject.id} value={subject.id}>
+                        {subject.abbreviation} - {subject.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Prioridade' : 'Priority'}</Label>
@@ -394,8 +422,8 @@ export default function Assignments() {
               <Label>{language === 'pt' ? 'Data de Entrega' : 'Due Date'}</Label>
               <Input
                 type="date"
-                value={form.dueDate}
-                onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+                value={form.due_date}
+                onChange={(e) => setForm({ ...form, due_date: e.target.value })}
               />
             </div>
 
@@ -413,7 +441,10 @@ export default function Assignments() {
               <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
                 {language === 'pt' ? 'Cancelar' : 'Cancel'}
               </Button>
-              <Button onClick={saveAssignment}>
+              <Button onClick={saveAssignment} disabled={createAssignmentMutation.isPending || updateAssignmentMutation.isPending}>
+                {(createAssignmentMutation.isPending || updateAssignmentMutation.isPending) && (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                )}
                 {language === 'pt' ? 'Guardar' : 'Save'}
               </Button>
             </div>

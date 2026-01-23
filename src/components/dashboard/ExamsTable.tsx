@@ -1,4 +1,4 @@
-import { ArrowRight, GraduationCap, MoreHorizontal, Plus } from "lucide-react";
+import { ArrowRight, GraduationCap, MoreHorizontal, Plus, Loader2 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -11,30 +11,53 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useAcademicEvents } from "@/hooks/useAcademicEvents";
-import { format } from "date-fns";
+import { useExams } from "@/hooks/use-exams";
+import { useSubjects } from "@/hooks/use-subjects";
+import { format, differenceInDays, parseISO } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { useNavigate } from "react-router-dom";
 
 export function ExamsTable() {
   const { t, language } = useLanguage();
-  const { exams } = useAcademicEvents();
+  const { exams, isLoading } = useExams();
+  const { subjects = [] } = useSubjects();
   const navigate = useNavigate();
-  
+
+  // Helper to get subject info
+  const getSubject = (subjectId: string | null) => {
+    return subjects.find(s => s.id === subjectId);
+  };
+
   // Get upcoming exams sorted by date
   const upcomingExams = exams
-    .filter(e => e.status === 'upcoming')
+    .filter(e => !e.is_completed && differenceInDays(parseISO(e.date), new Date()) >= 0)
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     .slice(0, 4);
-  
+
   // Get completed exams
   const completedExams = exams
-    .filter(e => e.status === 'completed')
+    .filter(e => e.is_completed)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 2);
-  
+
   const displayExams = [...upcomingExams, ...completedExams];
-  
+
+  if (isLoading) {
+    return (
+      <section className="animate-fade-in" style={{ animationDelay: "300ms", animationFillMode: "backwards" }}>
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center gap-2.5">
+            <GraduationCap className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
+            <h2 className="text-lg font-semibold text-foreground">{t('dashboard.examCalendar')}</h2>
+          </div>
+        </div>
+        <div className="rounded-xl border border-border/50 bg-card shadow-sm flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="animate-fade-in" style={{ animationDelay: "300ms", animationFillMode: "backwards" }}>
       <div className="flex items-center justify-between mb-5">
@@ -74,39 +97,44 @@ export function ExamsTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {displayExams.map((exam, index) => (
-                <TableRow 
-                  key={exam.id} 
-                  className="border-border/50 hover:bg-primary/[0.03] transition-colors duration-200 cursor-pointer"
-                  style={{ animationDelay: `${400 + index * 50}ms` }}
-                >
-                  <TableCell className="font-medium text-foreground">{exam.subject}</TableCell>
-                  <TableCell className="text-muted-foreground">{exam.abbreviation}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {format(new Date(exam.date), 'dd MMM, yyyy', { locale: language === 'pt' ? pt : enUS })}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{exam.time}</TableCell>
-                  <TableCell className="text-muted-foreground">{exam.location}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="secondary"
-                      className={cn(
-                        "font-medium text-xs",
-                        exam.status === "completed"
-                          ? "bg-success/20 text-success-foreground hover:bg-success/30"
-                          : "bg-secondary text-foreground hover:bg-secondary/80"
-                      )}
-                    >
-                      {exam.status === "completed" ? t('exams.completed') : t('exams.scheduled')}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <button className="p-1 rounded hover:bg-secondary transition-colors">
-                      <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
-                    </button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {displayExams.map((exam, index) => {
+                const subject = getSubject(exam.subject_id);
+                const examDate = parseISO(exam.date);
+
+                return (
+                  <TableRow
+                    key={exam.id}
+                    className="border-border/50 hover:bg-primary/[0.03] transition-colors duration-200 cursor-pointer"
+                    style={{ animationDelay: `${400 + index * 50}ms` }}
+                  >
+                    <TableCell className="font-medium text-foreground">{exam.title}</TableCell>
+                    <TableCell className="text-muted-foreground">{subject?.abbreviation || '—'}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {format(examDate, 'dd MMM, yyyy', { locale: language === 'pt' ? pt : enUS })}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{format(examDate, 'HH:mm')}</TableCell>
+                    <TableCell className="text-muted-foreground">{exam.room || '—'}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "font-medium text-xs",
+                          exam.is_completed
+                            ? "bg-success/20 text-success-foreground hover:bg-success/30"
+                            : "bg-secondary text-foreground hover:bg-secondary/80"
+                        )}
+                      >
+                        {exam.is_completed ? t('exams.completed') : t('exams.scheduled')}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <button className="p-1 rounded hover:bg-secondary transition-colors">
+                        <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
+                      </button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}
