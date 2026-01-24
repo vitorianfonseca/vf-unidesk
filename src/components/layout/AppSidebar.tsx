@@ -8,7 +8,6 @@ import {
   BookOpen,
   GraduationCap,
   Users,
-  Library,
   Settings,
   LogOut,
   ChevronLeft,
@@ -37,7 +36,6 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
     { title: t('nav.exams'), url: "/exames", icon: FileText },
     { title: t('nav.grades'), url: "/notas", icon: TrendingUp },
     { title: t('nav.studyPlan'), url: "/plano", icon: GraduationCap },
-    { title: t('nav.library'), url: "/biblioteca", icon: Library },
   ];
 
   const settingsItems = [
@@ -51,58 +49,59 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
     <NavLink
       to={item.url}
       className={cn(
-        "group relative flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl transition-all duration-300 ease-out",
-        collapsed && "justify-center px-2",
+        "group relative flex items-center py-3 text-sm font-medium rounded-xl transition-colors duration-150",
+        collapsed ? "justify-center px-0" : "gap-3 px-3",
         isActive(item.url)
           ? "text-foreground bg-card shadow-sm border-l-[3px] border-primary"
-          : "text-muted-foreground hover:text-foreground hover:bg-secondary/80 hover:translate-x-1"
+          : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
       )}
       style={{ animationDelay: `${index * 30}ms` }}
       title={collapsed ? item.title : undefined}
     >
       <item.icon
         className={cn(
-          "h-[18px] w-[18px] flex-shrink-0 transition-all duration-300",
-          isActive(item.url) ? "text-foreground scale-110" : "text-muted-foreground group-hover:scale-110 group-hover:text-foreground"
+          "h-[18px] w-[18px] flex-shrink-0 transition-colors duration-150",
+          collapsed && "mx-auto",
+          isActive(item.url) ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
         )}
         strokeWidth={1.5}
       />
-      <span className={cn(
-        "whitespace-nowrap overflow-hidden transition-all duration-300 ease-out",
-        collapsed ? "w-0 opacity-0" : "w-auto opacity-100"
-      )}>{item.title}</span>
-      
+      {!collapsed && (
+        <span className="whitespace-nowrap">{item.title}</span>
+      )}
+
       {/* Active indicator dot */}
       {isActive(item.url) && !collapsed && (
-        <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary animate-pulse-soft" />
+        <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary" />
       )}
     </NavLink>
   );
 
   return (
-    <aside 
+    <aside
       className={cn(
-        "h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed left-0 top-0 transition-all duration-500 ease-out",
+        "h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed left-0 top-0 transition-[width] duration-200 ease-out",
         collapsed ? "w-16" : "w-60"
       )}
     >
       {/* Logo and Toggle */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-sidebar-border">
-        <span className={cn(
-          "text-xl font-bold tracking-tight text-foreground whitespace-nowrap overflow-hidden transition-all duration-500 ease-out",
-          collapsed ? "w-0 opacity-0 scale-90" : "w-auto opacity-100 scale-100"
-        )}>Unidesk</span>
+        {!collapsed && (
+          <span className="text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
+            Unidesk
+          </span>
+        )}
         <button
           onClick={onToggle}
           className={cn(
-            "p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 hover:scale-105 active:scale-95 transition-all duration-200",
+            "p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-colors duration-150",
             collapsed && "mx-auto"
           )}
         >
           {collapsed ? (
-            <ChevronRight className="h-4 w-4 transition-transform duration-300" strokeWidth={1.5} />
+            <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
           ) : (
-            <ChevronLeft className="h-4 w-4 transition-transform duration-300" strokeWidth={1.5} />
+            <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
           )}
         </button>
       </div>
@@ -113,29 +112,29 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
         <NavLink
           to="/"
           className={cn(
-            "group relative flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl transition-all duration-300 ease-out mb-6",
-            collapsed && "justify-center px-2",
+            "group relative flex items-center py-3 text-sm font-medium rounded-xl transition-colors duration-150 mb-6",
+            collapsed ? "justify-center px-0" : "gap-3 px-3",
             isActive("/")
               ? "text-foreground bg-card shadow-sm border-l-[3px] border-primary"
-              : "text-muted-foreground hover:text-foreground hover:bg-secondary/80 hover:translate-x-1"
+              : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
           )}
           title={collapsed ? t('nav.dashboard') : undefined}
         >
           <LayoutDashboard
             className={cn(
-              "h-[18px] w-[18px] flex-shrink-0 transition-all duration-300",
-              isActive("/") ? "text-foreground scale-110" : "text-muted-foreground group-hover:scale-110 group-hover:text-foreground"
+              "h-[18px] w-[18px] flex-shrink-0 transition-colors duration-150",
+              collapsed && "mx-auto",
+              isActive("/") ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
             )}
             strokeWidth={1.5}
           />
-          <span className={cn(
-            "whitespace-nowrap overflow-hidden transition-all duration-300 ease-out",
-            collapsed ? "w-0 opacity-0" : "w-auto opacity-100"
-          )}>{t('nav.dashboard')}</span>
-          
+          {!collapsed && (
+            <span className="whitespace-nowrap">{t('nav.dashboard')}</span>
+          )}
+
           {/* Active indicator dot */}
           {isActive("/") && !collapsed && (
-            <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary animate-pulse-soft" />
+            <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary" />
           )}
         </NavLink>
 
@@ -170,16 +169,15 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
 
       {/* Logout */}
       <div className="p-3 border-t border-sidebar-border">
-        <button 
+        <button
           className={cn(
-            "group relative flex items-center gap-3 px-3 py-3 text-sm font-medium text-muted-foreground hover:text-destructive transition-colors duration-200 w-full",
-            collapsed && "justify-center px-2"
+            "group relative flex items-center py-3 text-sm font-medium text-muted-foreground hover:text-destructive transition-colors duration-150 w-full",
+            collapsed ? "justify-center px-0" : "gap-3 px-3"
           )}
           title={collapsed ? "Sair" : undefined}
         >
-          <LogOut className="h-[18px] w-[18px] flex-shrink-0" strokeWidth={1.5} />
+          <LogOut className={cn("h-[18px] w-[18px] flex-shrink-0", collapsed && "mx-auto")} strokeWidth={1.5} />
           {!collapsed && <span>Sair</span>}
-          <span className="absolute bottom-1.5 left-3 right-3 h-[2px] bg-destructive rounded-full transition-all duration-300 ease-out origin-left scale-x-0 group-hover:scale-x-100" />
         </button>
       </div>
     </aside>

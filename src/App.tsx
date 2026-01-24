@@ -20,8 +20,6 @@ import Subjects from "./pages/Subjects";
 import SubjectDetail from "./pages/SubjectDetail";
 import StudyPlan from "./pages/StudyPlan";
 import Attendance from "./pages/Attendance";
-import Library from "./pages/Library";
-import LibrarySubject from "./pages/LibrarySubject";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 import Diagnostic from "./pages/Diagnostic";
@@ -68,8 +66,6 @@ const AppRoutes = () => (
     <Route path="/cadeiras/:id" element={<ProtectedRoute><PageErrorBoundary pageName="Detalhe da Cadeira"><SubjectDetail /></PageErrorBoundary></ProtectedRoute>} />
     <Route path="/plano" element={<ProtectedRoute><PageErrorBoundary pageName="Plano de Estudos"><StudyPlan /></PageErrorBoundary></ProtectedRoute>} />
     <Route path="/presencas" element={<ProtectedRoute><PageErrorBoundary pageName="Presenças"><Attendance /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/biblioteca" element={<ProtectedRoute><PageErrorBoundary pageName="Biblioteca"><Library /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/biblioteca/:id" element={<ProtectedRoute><PageErrorBoundary pageName="Biblioteca - Cadeira"><LibrarySubject /></PageErrorBoundary></ProtectedRoute>} />
     <Route path="/definicoes" element={<ProtectedRoute><PageErrorBoundary pageName="Definições"><Settings /></PageErrorBoundary></ProtectedRoute>} />
     <Route path="/admin" element={<ProtectedRoute><PageErrorBoundary pageName="Admin"><Admin /></PageErrorBoundary></ProtectedRoute>} />
     <Route path="/diagnostic" element={<PageErrorBoundary pageName="Diagnóstico"><Diagnostic /></PageErrorBoundary>} />
