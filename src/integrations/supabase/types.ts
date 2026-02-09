@@ -655,6 +655,104 @@ export type Database = {
           }
         ]
       }
+      resource_folders: {
+        Row: {
+          id: string
+          user_id: string
+          subject_id: string
+          parent_id: string | null
+          name: string
+          icon: string
+          color: string
+          position: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          subject_id: string
+          parent_id?: string | null
+          name: string
+          icon?: string
+          color?: string
+          position?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          subject_id?: string
+          parent_id?: string | null
+          name?: string
+          icon?: string
+          color?: string
+          position?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resource_folders_subject_id_fkey"
+            columns: ["subject_id"]
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resource_folders_parent_id_fkey"
+            columns: ["parent_id"]
+            referencedRelation: "resource_folders"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      resource_files: {
+        Row: {
+          id: string
+          user_id: string
+          subject_id: string
+          folder_id: string | null
+          name: string
+          url: string
+          file_type: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          subject_id: string
+          folder_id?: string | null
+          name: string
+          url: string
+          file_type?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          subject_id?: string
+          folder_id?: string | null
+          name?: string
+          url?: string
+          file_type?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resource_files_subject_id_fkey"
+            columns: ["subject_id"]
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resource_files_folder_id_fkey"
+            columns: ["folder_id"]
+            referencedRelation: "resource_folders"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {
       [_ in never]: never

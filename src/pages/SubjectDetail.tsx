@@ -14,6 +14,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { useSubject } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent } from '@/hooks/use-notes';
 import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder } from '@/hooks/use-folders';
+import { useResourceFolders, useCreateResourceFolder, useDeleteResourceFolder, useCreateResourceFiles, useDeleteResourceFile, useMigrateResources } from '@/hooks/use-resource-folders';
 import { cn, getCssColorAsHex } from '@/lib/utils';
 import { seedDemoDataForSubject } from '@/utils/seed-demo-data';
 import { toast } from 'sonner';
@@ -130,28 +131,17 @@ export default function SubjectDetail() {
     localStorage.setItem("sidebarWidth", String(w));
   }, []);
 
-  // Resources state
-  const [resourceFolders, setResourceFolders] = useState<ResourceFolder[]>(() => {
-    const saved = localStorage.getItem(`resources-${subjectId}`);
-    if (saved) {
-      try { return JSON.parse(saved); } catch { return []; }
-    }
-    return [];
-  });
-  const [rootResources, setRootResources] = useState<ResourceFile[]>(() => {
-    const saved = localStorage.getItem(`resources-root-${subjectId}`);
-    if (saved) {
-      try { return JSON.parse(saved); } catch { return []; }
-    }
-    return [];
-  });
-  const [selectedResource, setSelectedResource] = useState<ResourceFile | null>(() => {
-    const saved = localStorage.getItem(`selectedResource-${subjectId}`);
-    if (saved) {
-      try { return JSON.parse(saved); } catch { return null; }
-    }
-    return null;
-  });
+  // Resources state (from Supabase)
+  const { data: resourceData, isLoading: resourcesLoading } = useResourceFolders(subjectId || '');
+  const createResourceFolderMutation = useCreateResourceFolder();
+  const deleteResourceFolderMutation = useDeleteResourceFolder();
+  const createResourceFilesMutation = useCreateResourceFiles();
+  const deleteResourceFileMutation = useDeleteResourceFile();
+  const migrateResourcesMutation = useMigrateResources();
+
+  const resourceFolders = resourceData?.folders ?? [];
+  const rootResources = resourceData?.rootFiles ?? [];
+  const [selectedResource, setSelectedResource] = useState<ResourceFile | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadTargetFolder, setUploadTargetFolder] = useState<string | null>(null);
   const [showMultiUpload, setShowMultiUpload] = useState(false);
@@ -166,21 +156,37 @@ export default function SubjectDetail() {
     localStorage.setItem(`subject-tab-${subjectId}`, activeTab);
   }, [activeTab, subjectId]);
 
+  // One-time migration: localStorage → Supabase
   useEffect(() => {
-    localStorage.setItem(`resources-${subjectId}`, JSON.stringify(resourceFolders));
-  }, [resourceFolders, subjectId]);
+    if (!subjectId || resourcesLoading || migrateResourcesMutation.isPending) return;
+    // Only migrate if Supabase is empty and localStorage has data
+    if (resourceFolders.length > 0 || rootResources.length > 0) return;
 
-  useEffect(() => {
-    if (selectedResource) {
-      localStorage.setItem(`selectedResource-${subjectId}`, JSON.stringify(selectedResource));
-    } else {
-      localStorage.removeItem(`selectedResource-${subjectId}`);
-    }
-  }, [selectedResource, subjectId]);
+    const savedFolders = localStorage.getItem(`resources-${subjectId}`);
+    const savedRootFiles = localStorage.getItem(`resources-root-${subjectId}`);
+    let localFolders: ResourceFolder[] = [];
+    let localRootFiles: ResourceFile[] = [];
 
-  useEffect(() => {
-    localStorage.setItem(`resources-root-${subjectId}`, JSON.stringify(rootResources));
-  }, [rootResources, subjectId]);
+    try { if (savedFolders) localFolders = JSON.parse(savedFolders); } catch { /* ignore */ }
+    try { if (savedRootFiles) localRootFiles = JSON.parse(savedRootFiles); } catch { /* ignore */ }
+
+    if (localFolders.length === 0 && localRootFiles.length === 0) return;
+
+    migrateResourcesMutation.mutate(
+      { subjectId, folders: localFolders, rootFiles: localRootFiles },
+      {
+        onSuccess: () => {
+          localStorage.removeItem(`resources-${subjectId}`);
+          localStorage.removeItem(`resources-root-${subjectId}`);
+          localStorage.removeItem(`selectedResource-${subjectId}`);
+          toast.success('Recursos migrados para a cloud!');
+        },
+        onError: (error) => {
+          console.error('Migration error:', error);
+        },
+      },
+    );
+  }, [subjectId, resourcesLoading, resourceFolders.length, rootResources.length]);
 
   useEffect(() => {
     if (!remoteNotes || remoteNotes.length === 0) return;
@@ -366,75 +372,58 @@ export default function SubjectDetail() {
   };
 
   // Resource handlers
-  const deleteResourceFolder = (folderId: string) => {
-    const removeFolder = (folders: ResourceFolder[]): ResourceFolder[] => {
-      return folders
-        .filter(f => f.id !== folderId)
-        .map(f => ({ ...f, subfolders: removeFolder(f.subfolders) }));
-    };
-    setResourceFolders(removeFolder(resourceFolders));
-    if (selectedResource) {
-      const isInFolder = (folders: ResourceFolder[]): boolean => {
-        return folders.some(f =>
-          f.id === folderId && f.files.some(file => file.url === selectedResource?.url) ||
-          isInFolder(f.subfolders)
-        );
-      };
-      if (isInFolder(resourceFolders)) setSelectedResource(null);
+  const deleteResourceFolder = async (folderId: string) => {
+    if (!subjectId) return;
+    try {
+      await deleteResourceFolderMutation.mutateAsync({ id: folderId, subjectId });
+      if (selectedResource) {
+        const isInFolder = (folders: ResourceFolder[]): boolean => {
+          return folders.some(f =>
+            (f.id === folderId && f.files.some(file => file.url === selectedResource?.url)) ||
+            isInFolder(f.subfolders)
+          );
+        };
+        if (isInFolder(resourceFolders)) setSelectedResource(null);
+      }
+      toast.success('Pasta eliminada');
+    } catch {
+      toast.error('Erro ao eliminar pasta');
     }
-    toast.success('Pasta eliminada');
   };
 
-  const deleteResourceFile = (fileId: string, parentFolderId: string | null) => {
-    if (parentFolderId) {
-      const removeFile = (folders: ResourceFolder[]): ResourceFolder[] => {
-        return folders.map(f => {
-          if (f.id === parentFolderId) {
-            return { ...f, files: f.files.filter(file => file.id !== fileId) };
-          }
-          return { ...f, subfolders: removeFile(f.subfolders) };
-        });
-      };
-      setResourceFolders(removeFile(resourceFolders));
-    } else {
-      setRootResources(rootResources.filter(f => f.id !== fileId));
+  const deleteResourceFile = async (fileId: string, _parentFolderId: string | null) => {
+    if (!subjectId) return;
+    try {
+      await deleteResourceFileMutation.mutateAsync({ id: fileId, subjectId });
+      if (selectedResource && selectedResource.id === fileId) setSelectedResource(null);
+      toast.success('Ficheiro eliminado');
+    } catch {
+      toast.error('Erro ao eliminar ficheiro');
     }
-    toast.success('Ficheiro eliminado');
   };
 
-  const createResourceFolder = () => {
-    if (!newResourceFolderName.trim()) {
-      toast.error('Por favor, insere um nome para a pasta.');
+  const createResourceFolder = async () => {
+    if (!subjectId || !newResourceFolderName.trim()) {
+      toast.error(!subjectId ? 'A cadeira ainda não foi carregada.' : 'Por favor, insere um nome para a pasta.');
       return;
     }
-    const newFolder: ResourceFolder = {
-      id: Date.now().toString(),
-      name: newResourceFolderName,
-      icon: newResourceFolderIcon,
-      color: newResourceFolderColor,
-      parentId: newResourceFolderParentId,
-      files: [],
-      subfolders: [],
-    };
-    if (newResourceFolderParentId) {
-      const addToParent = (folders: ResourceFolder[]): ResourceFolder[] => {
-        return folders.map(f => {
-          if (f.id === newResourceFolderParentId) {
-            return { ...f, subfolders: [...f.subfolders, newFolder] };
-          }
-          return { ...f, subfolders: addToParent(f.subfolders) };
-        });
-      };
-      setResourceFolders(addToParent(resourceFolders));
-    } else {
-      setResourceFolders([...resourceFolders, newFolder]);
+    try {
+      await createResourceFolderMutation.mutateAsync({
+        subject_id: subjectId,
+        parent_id: newResourceFolderParentId,
+        name: newResourceFolderName,
+        icon: newResourceFolderIcon,
+        color: newResourceFolderColor,
+      });
+      setNewResourceFolderName('');
+      setNewResourceFolderParentId(null);
+      setNewResourceFolderIcon('folder');
+      setNewResourceFolderColor(defaultFolderColor);
+      setShowNewResourceFolder(false);
+      toast.success('Pasta criada!');
+    } catch {
+      toast.error('Erro ao criar pasta');
     }
-    setNewResourceFolderName('');
-    setNewResourceFolderParentId(null);
-    setNewResourceFolderIcon('folder');
-    setNewResourceFolderColor(defaultFolderColor);
-    setShowNewResourceFolder(false);
-    toast.success('Pasta criada!');
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -446,25 +435,16 @@ export default function SubjectDetail() {
       const { error: uploadError } = await supabase.storage.from('resources').upload(fileName, file);
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = supabase.storage.from('resources').getPublicUrl(fileName);
-      const newFile: ResourceFile = {
-        id: Date.now().toString(),
-        name: file.name,
-        url: publicUrl,
-        type: fileExt || 'file',
-      };
-      if (uploadTargetFolder) {
-        const addToFolder = (folders: ResourceFolder[]): ResourceFolder[] => {
-          return folders.map(f => {
-            if (f.id === uploadTargetFolder) {
-              return { ...f, files: [...f.files, newFile] };
-            }
-            return { ...f, subfolders: addToFolder(f.subfolders) };
-          });
-        };
-        setResourceFolders(addToFolder(resourceFolders));
-      } else {
-        setRootResources([...rootResources, newFile]);
-      }
+      await createResourceFilesMutation.mutateAsync({
+        subjectId,
+        files: [{
+          subject_id: subjectId,
+          folder_id: uploadTargetFolder,
+          name: file.name,
+          url: publicUrl,
+          file_type: fileExt || 'file',
+        }],
+      });
       toast.success('Ficheiro carregado!');
     } catch (error) {
       console.error('Upload error:', error);
@@ -839,29 +819,27 @@ export default function SubjectDetail() {
               setUploadTargetFolder(null);
             }}
             onUploadComplete={(uploadedFiles) => {
-              const newFiles: ResourceFile[] = uploadedFiles.map((f, i) => ({
-                id: `${Date.now()}-${i}`,
+              if (!subjectId) return;
+              const fileRecords = uploadedFiles.map(f => ({
+                subject_id: subjectId,
+                folder_id: uploadTargetFolder,
                 name: f.name,
                 url: f.url,
-                type: f.type,
+                file_type: f.type || 'file',
               }));
 
-              if (uploadTargetFolder) {
-                const addToFolder = (folders: ResourceFolder[]): ResourceFolder[] => {
-                  return folders.map(folder => {
-                    if (folder.id === uploadTargetFolder) {
-                      return { ...folder, files: [...folder.files, ...newFiles] };
-                    }
-                    return { ...folder, subfolders: addToFolder(folder.subfolders) };
-                  });
-                };
-                setResourceFolders(addToFolder(resourceFolders));
-              } else {
-                setRootResources([...rootResources, ...newFiles]);
-              }
-
-              setShowMultiUpload(false);
-              setUploadTargetFolder(null);
+              createResourceFilesMutation.mutate(
+                { subjectId, files: fileRecords },
+                {
+                  onSuccess: () => {
+                    setShowMultiUpload(false);
+                    setUploadTargetFolder(null);
+                  },
+                  onError: () => {
+                    toast.error('Erro ao guardar ficheiros');
+                  },
+                },
+              );
             }}
           />
         </DialogContent>
