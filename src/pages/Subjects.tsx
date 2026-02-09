@@ -21,24 +21,60 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Folder, Plus, Search, ChevronRight, MoreVertical, Trash2, Edit } from 'lucide-react';
+import { Folder, Plus, Search, ChevronRight, MoreVertical, Trash2, Edit, FileText, GraduationCap } from 'lucide-react';
 import { useSubjects, useCreateSubject, useDeleteSubject, useUpdateSubject } from '@/hooks/use-subjects';
+import { useSubjectNotes } from '@/hooks/use-notes';
+import { useSubjectGrades } from '@/hooks/use-grades';
 import { useToast } from '@/hooks/use-toast';
+import { cn, getCssColorAsHex } from '@/lib/utils';
 import type { Subject } from '@/types/subjects';
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
+import { ColorPicker } from '@/components/ui/color-picker';
+
+
+function SubjectCardStats({ subjectId }: { subjectId: string }) {
+  const { data: notes = [] } = useSubjectNotes(subjectId);
+  const { subjectAverage } = useSubjectGrades(subjectId);
+
+  if (notes.length === 0 && subjectAverage === null) return null;
+
+  return (
+    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+      {notes.length > 0 && (
+        <span className="flex items-center gap-1">
+          <FileText className="h-3 w-3" />
+          {notes.length} {notes.length === 1 ? 'nota' : 'notas'}
+        </span>
+      )}
+      {subjectAverage !== null && (
+        <span className={cn(
+          "flex items-center gap-1 font-medium",
+          subjectAverage >= 10 ? "text-green-600" : "text-red-500"
+        )}>
+          <GraduationCap className="h-3 w-3" />
+          {subjectAverage.toFixed(1)} val
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function Subjects() {
   const { language } = useLanguage();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { confirm, ConfirmDialog } = useConfirmDialog();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreatingSubject, setIsCreatingSubject] = useState(false);
+  const defaultColor = getCssColorAsHex('--primary');
+
   const [newSubjectData, setNewSubjectData] = useState({
     name: '',
     abbreviation: '',
     code: '',
     professor: '',
-    color: '#6366f1',
+    color: defaultColor,
   });
 
   // Edit subject state
@@ -48,6 +84,7 @@ export default function Subjects() {
     abbreviation: '',
     professor: '',
     room: '',
+    color: defaultColor,
   });
 
   // Use real data from Supabase
@@ -55,15 +92,6 @@ export default function Subjects() {
   const createSubject = useCreateSubject();
   const deleteSubject = useDeleteSubject();
   const updateSubject = useUpdateSubject();
-
-  // Debug logs
-  console.log('Subjects Debug:', {
-    isLoading,
-    hasError: !!error,
-    error: error,
-    subjectsCount: subjects?.length || 0,
-    subjects
-  });
 
   const filteredSubjects = (subjects || []).filter(s =>
     s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -116,7 +144,7 @@ export default function Subjects() {
         abbreviation: '',
         code: '',
         professor: '',
-        color: '#6366f1',
+        color: defaultColor,
       });
       setIsCreatingSubject(false);
     } catch (error) {
@@ -131,9 +159,13 @@ export default function Subjects() {
   const handleDeleteSubject = async (subjectId: string, subjectName: string, e: React.MouseEvent) => {
     e.stopPropagation();
 
-    if (!confirm(`Tens a certeza que queres eliminar a cadeira "${subjectName}"? Esta ação não pode ser revertida.`)) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: 'Eliminar cadeira',
+      description: `Tens a certeza que queres eliminar a cadeira "${subjectName}"? Esta ação não pode ser revertida.`,
+      confirmLabel: 'Eliminar',
+      destructive: true,
+    });
+    if (!confirmed) return;
 
     try {
       await deleteSubject.mutateAsync(subjectId);
@@ -158,6 +190,7 @@ export default function Subjects() {
       abbreviation: subject.abbreviation || '',
       professor: subject.professor || '',
       room: subject.room || '',
+      color: subject.color || defaultColor,
     });
   };
 
@@ -172,6 +205,7 @@ export default function Subjects() {
           abbreviation: editSubjectData.abbreviation,
           professor: editSubjectData.professor || null,
           room: editSubjectData.room || null,
+          color: editSubjectData.color || null,
         },
       });
       toast({
@@ -236,21 +270,26 @@ export default function Subjects() {
             {filteredSubjects.map((subject, index) => (
               <Card
                 key={subject.id}
-                className="p-4 cursor-pointer hover:shadow-xl hover:border-l-[3px] hover:border-l-primary transition-all duration-300 ease-out hover:-translate-y-1.5 hover:bg-gradient-to-br hover:from-card hover:to-primary/[0.02] group animate-fade-in"
-                style={{ animationDelay: `${index * 50}ms`, animationFillMode: 'backwards' }}
+                className="p-4 cursor-pointer hover:shadow-xl transition-all duration-300 ease-out hover:-translate-y-1 hover:bg-gradient-to-br hover:from-card hover:to-primary/[0.02] group animate-fade-in"
+                style={{
+                  animationDelay: `${index * 50}ms`,
+                  animationFillMode: 'backwards',
+                  borderLeft: subject.color ? `3px solid ${subject.color}` : undefined,
+                }}
                 onClick={() => navigate(`/cadeiras/${subject.id}`)}
               >
                 <div className="flex items-start gap-3">
                   <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm bg-secondary text-muted-foreground transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/20 group-hover:text-foreground"
+                    className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 group-hover:scale-110 bg-secondary text-muted-foreground"
                   >
                     {(subject.abbreviation || subject.name).substring(0, 3).toUpperCase()}
                   </div>
-                  <div className="flex-1">
-                    <h3 className="font-semibold">{subject.name}</h3>
-                    <p className="text-xs text-muted-foreground mt-1">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold truncate">{subject.name}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {subject.professor || <span className="italic opacity-60">Por preencher</span>}
                     </p>
+                    <SubjectCardStats subjectId={subject.id} />
                   </div>
                   <div className="flex items-center gap-1">
                     <DropdownMenu>
@@ -278,15 +317,15 @@ export default function Subjects() {
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                    <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                    <ChevronRight className="h-5 w-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
                   </div>
                 </div>
               </Card>
             ))}
           </div>
         ) : (
-          <Card className="p-12 text-center">
-            <Folder className="h-16 w-16 mx-auto text-muted-foreground/30 mb-4" />
+          <Card className="p-12 text-center animate-fade-in">
+            <Folder className="h-16 w-16 mx-auto text-muted-foreground/30 mb-4 animate-bounce-in" />
             <p className="text-muted-foreground mb-2">
               {searchQuery
                 ? 'Nenhuma cadeira encontrada'
@@ -352,6 +391,16 @@ export default function Subjects() {
                   placeholder="Ex: Dr. João Silva"
                 />
               </div>
+              <div>
+                <Label>Cor</Label>
+                <div className="mt-2">
+                  <ColorPicker
+                    value={newSubjectData.color}
+                    onChange={(color) => setNewSubjectData({ ...newSubjectData, color })}
+
+                  />
+                </div>
+              </div>
               <Button onClick={handleCreateSubject} className="w-full">
                 Criar Cadeira
               </Button>
@@ -405,6 +454,16 @@ export default function Subjects() {
                   placeholder="Ex: A2.01"
                 />
               </div>
+              <div>
+                <Label>Cor</Label>
+                <div className="mt-2">
+                  <ColorPicker
+                    value={editSubjectData.color}
+                    onChange={(color) => setEditSubjectData({ ...editSubjectData, color })}
+
+                  />
+                </div>
+              </div>
               <Button onClick={handleSaveSubject} className="w-full">
                 Guardar Alterações
               </Button>
@@ -412,6 +471,7 @@ export default function Subjects() {
           </DialogContent>
         </Dialog>
       </div>
+      <ConfirmDialog />
     </DashboardLayout>
   );
 }

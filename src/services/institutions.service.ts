@@ -188,7 +188,6 @@ export async function createSubjectsForUser(
   const coursePlans = await getCoursePlanUpTo(courseId, currentYear, currentSemester);
 
   if (coursePlans.length === 0) {
-    console.log('No subjects found in course plan');
     return;
   }
 
@@ -211,8 +210,6 @@ export async function createSubjectsForUser(
     console.error('Error creating subjects:', error);
     throw error;
   }
-
-  console.log(`${subjectsToCreate.length} subjects created for user`);
 }
 
 function getColorForSubject(name: string): string {

@@ -5,7 +5,6 @@ import type { Json } from '@/integrations/supabase/types';
 export const notesService = {
   // Get all notes for a subject
   async getBySubject(subjectId: string): Promise<Note[]> {
-    console.log('[notesService] getBySubject called:', subjectId);
     const { data, error } = await supabase
       .from('notes')
       .select('*')
@@ -15,14 +14,6 @@ export const notesService = {
     if (error) {
       console.error('[notesService] getBySubject error:', error);
       throw error;
-    }
-    console.log('[notesService] getBySubject returned', data?.length || 0, 'notes');
-    if (data && data.length > 0) {
-      const firstNote = data[0];
-      console.log('[notesService] First note id:', firstNote.id, 'content type:', typeof firstNote.content, 'isArray:', Array.isArray(firstNote.content));
-      if (Array.isArray(firstNote.content)) {
-        console.log('[notesService] First note has', firstNote.content.length, 'blocks');
-      }
     }
     return data as Note[];
   },
@@ -84,15 +75,12 @@ export const notesService = {
 
   // Update note content (optimized for frequent updates)
   async updateContent(id: string, content: Json): Promise<void> {
-    console.log('[notesService] updateContent called for note:', id);
-
     // First verify user is authenticated
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       console.error('[notesService] User not authenticated');
       throw new Error('User not authenticated');
     }
-    console.log('[notesService] Authenticated as:', user.id);
 
     const { data, error, count } = await supabase
       .from('notes')
@@ -111,8 +99,6 @@ export const notesService = {
       console.error('[notesService] No data returned - note may not exist or RLS blocked');
       throw new Error('Failed to update note - no data returned');
     }
-
-    console.log('[notesService] Content updated successfully, saved:', data.id);
   },
 
   // Delete note

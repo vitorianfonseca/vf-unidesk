@@ -1,4 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
+import { useRef, useCallback } from "react";
 import {
   LayoutDashboard,
   Calendar,
@@ -7,7 +8,6 @@ import {
   TrendingUp,
   BookOpen,
   GraduationCap,
-  Users,
   Settings,
   LogOut,
   ChevronLeft,
@@ -18,16 +18,25 @@ import {
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useRole } from "@/hooks/useRole";
+import { useAuth } from "@/hooks/useAuth";
 
 interface AppSidebarProps {
   collapsed: boolean;
   onToggle: () => void;
+  width?: number;
+  onWidthChange?: (width: number) => void;
 }
 
-export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
+const MIN_WIDTH = 180;
+const MAX_WIDTH = 280;
+const DEFAULT_WIDTH = 200;
+
+export function AppSidebar({ collapsed, onToggle, width = DEFAULT_WIDTH, onWidthChange }: AppSidebarProps) {
   const location = useLocation();
   const { t } = useLanguage();
   const { isAdmin } = useRole();
+  const { signOut } = useAuth();
+  const isResizing = useRef(false);
 
   const academicItems = [
     { title: t('nav.courses'), url: "/cadeiras", icon: BookOpen },
@@ -44,6 +53,31 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
   ];
 
   const isActive = (path: string) => location.pathname === path;
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (collapsed) return;
+    e.preventDefault();
+    isResizing.current = true;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isResizing.current) return;
+      const newWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, e.clientX));
+      onWidthChange?.(newWidth);
+    };
+
+    const handleMouseUp = () => {
+      isResizing.current = false;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+  }, [collapsed, onWidthChange]);
 
   const NavItem = ({ item, index = 0 }: { item: typeof academicItems[0]; index?: number }) => (
     <NavLink
@@ -77,12 +111,12 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
     </NavLink>
   );
 
+  const sidebarWidth = collapsed ? 64 : width;
+
   return (
     <aside
-      className={cn(
-        "h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed left-0 top-0 transition-[width] duration-200 ease-out",
-        collapsed ? "w-16" : "w-60"
-      )}
+      className="h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed left-0 top-0 transition-[width] duration-200 ease-out"
+      style={{ width: sidebarWidth }}
     >
       {/* Logo and Toggle */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-sidebar-border">
@@ -170,6 +204,7 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
       {/* Logout */}
       <div className="p-3 border-t border-sidebar-border">
         <button
+          onClick={signOut}
           className={cn(
             "group relative flex items-center py-3 text-sm font-medium text-muted-foreground hover:text-destructive transition-colors duration-150 w-full",
             collapsed ? "justify-center px-0" : "gap-3 px-3"
@@ -180,6 +215,16 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
           {!collapsed && <span>Sair</span>}
         </button>
       </div>
+
+      {/* Resize Handle */}
+      {!collapsed && (
+        <div
+          className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-primary/40 transition-colors"
+          onMouseDown={handleMouseDown}
+        />
+      )}
     </aside>
   );
 }
+
+export { DEFAULT_WIDTH as SIDEBAR_DEFAULT_WIDTH, MIN_WIDTH as SIDEBAR_MIN_WIDTH, MAX_WIDTH as SIDEBAR_MAX_WIDTH };

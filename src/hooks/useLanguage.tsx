@@ -45,6 +45,17 @@ const translations: Translations = {
   'exams.scheduled': { pt: 'Agendado', en: 'Scheduled' },
   'exams.completed': { pt: 'Concluído', en: 'Completed' },
 
+  // Assignments
+  'dashboard.assignments': { pt: 'Trabalhos Pendentes', en: 'Pending Assignments' },
+  'assignments.name': { pt: 'Nome do Trabalho', en: 'Assignment Name' },
+  'assignments.course': { pt: 'Cadeira', en: 'Course' },
+  'assignments.dueDate': { pt: 'Data de Entrega', en: 'Due Date' },
+  'assignments.type': { pt: 'Tipo', en: 'Type' },
+  'assignments.status': { pt: 'Estado', en: 'Status' },
+  'assignments.completed': { pt: 'Entregue', en: 'Submitted' },
+  'assignments.pending': { pt: 'Pendente', en: 'Pending' },
+  'assignments.urgent': { pt: 'Urgente', en: 'Urgent' },
+
   // Settings
   'settings.title': { pt: 'Definições', en: 'Settings' },
   'settings.subtitle': { pt: 'Gere o teu perfil e preferências', en: 'Manage your profile and preferences' },
