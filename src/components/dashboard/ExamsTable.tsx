@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { ArrowRight, GraduationCap, MoreHorizontal, Plus, Loader2 } from "lucide-react";
 import {
   Table,
@@ -23,28 +24,34 @@ export function ExamsTable() {
   const { subjects = [] } = useSubjects();
   const navigate = useNavigate();
 
-  // Helper to get subject info
+  // Optimized subject lookup with Map for O(1) instead of O(n)
+  const subjectsMap = useMemo(() =>
+    new Map(subjects.map(s => [s.id, s])),
+    [subjects]
+  );
+
   const getSubject = (subjectId: string | null) => {
-    return subjects.find(s => s.id === subjectId);
+    return subjectId ? subjectsMap.get(subjectId) : undefined;
   };
 
-  // Get upcoming exams sorted by date
-  const upcomingExams = exams
-    .filter(e => !e.is_completed && differenceInDays(parseISO(e.date), new Date()) >= 0)
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    .slice(0, 4);
+  // Memoize filtered/sorted exam lists to avoid recomputing on every render
+  const displayExams = useMemo(() => {
+    const upcoming = exams
+      .filter(e => !e.is_completed && differenceInDays(parseISO(e.date), new Date()) >= 0)
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      .slice(0, 4);
 
-  // Get completed exams
-  const completedExams = exams
-    .filter(e => e.is_completed)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 2);
+    const completed = exams
+      .filter(e => e.is_completed)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 2);
 
-  const displayExams = [...upcomingExams, ...completedExams];
+    return [...upcoming, ...completed];
+  }, [exams]);
 
   if (isLoading) {
     return (
-      <section className="animate-fade-in" style={{ animationDelay: "300ms", animationFillMode: "backwards" }}>
+      <section className="animate-fade-in mt-8" style={{ animationDelay: "300ms", animationFillMode: "backwards" }}>
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2.5">
             <GraduationCap className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
@@ -59,7 +66,7 @@ export function ExamsTable() {
   }
 
   return (
-    <section className="animate-fade-in" style={{ animationDelay: "300ms", animationFillMode: "backwards" }}>
+    <section className="animate-fade-in mt-8" style={{ animationDelay: "300ms", animationFillMode: "backwards" }}>
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
           <GraduationCap className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
