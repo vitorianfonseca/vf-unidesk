@@ -5,8 +5,10 @@ import '@blocknote/mantine/style.css';
 import '@blocknote/core/fonts/inter.css';
 import './blocknote-custom.css';
 import type { Json } from '@/integrations/supabase/types';
+import { supabase } from '@/integrations/supabase/client';
 import { List } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 interface BlockNoteEditorProps {
   initialContent?: Json;
@@ -28,15 +30,11 @@ function normalizeContent(initialContent: Json | undefined): any[] {
   try {
     // If it's already an array of blocks, accept it
     if (Array.isArray(initialContent) && initialContent.length > 0 && typeof (initialContent as any)[0]?.type === 'string') {
-      console.log('[BlockNoteEditor] normalizeContent: Using array content, blocks:', initialContent.length);
-      // Log first block to verify content
-      console.log('[BlockNoteEditor] First block:', JSON.stringify(initialContent[0]).substring(0, 200));
       return initialContent as any;
     }
 
     // If it's a plain string, wrap in a paragraph
     if (typeof initialContent === 'string' && initialContent.trim().length > 0) {
-      console.log('[BlockNoteEditor] normalizeContent: Converting string to paragraph');
       return [{ type: 'paragraph', content: [{ type: 'text', text: initialContent }] }];
     }
 
@@ -45,16 +43,13 @@ function normalizeContent(initialContent: Json | undefined): any[] {
       const obj = initialContent as any;
       const maybe = obj.blocks || obj.content || obj.doc;
       if (Array.isArray(maybe) && maybe.length > 0 && typeof maybe[0]?.type === 'string') {
-        console.log('[BlockNoteEditor] normalizeContent: Extracted from wrapper, blocks:', maybe.length);
         return maybe;
       }
     }
 
     // Fallback to empty paragraph
-    console.log('[BlockNoteEditor] normalizeContent: Using empty paragraph fallback. Input was:', typeof initialContent, initialContent ? JSON.stringify(initialContent).substring(0, 100) : 'undefined');
     return [{ type: 'paragraph', content: [] }];
   } catch {
-    console.log('[BlockNoteEditor] normalizeContent: Error normalizing, using fallback');
     return [{ type: 'paragraph', content: [] }];
   }
 }
@@ -73,7 +68,6 @@ export function BlockNoteEditor({
 
   // Normalize content synchronously using useMemo to ensure it's ready before editor creation
   const safeInitial = useMemo(() => {
-    console.log('[BlockNoteEditor] useMemo running for noteId:', noteId, 'initialContent type:', typeof initialContent);
     return normalizeContent(initialContent);
   }, [initialContent, noteId]);
 
@@ -81,8 +75,72 @@ export function BlockNoteEditor({
   const editor = useCreateBlockNote({
     initialContent: safeInitial,
     uploadFile: async (file: File) => {
-      // TODO: Implement file upload to Supabase storage
-      return URL.createObjectURL(file);
+      try {
+        // Get current user
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          toast.error('Precisas de estar autenticado para fazer upload');
+          throw new Error('User not authenticated');
+        }
+
+        // Validate file size (max 10MB)
+        const maxSize = 10 * 1024 * 1024;
+        if (file.size > maxSize) {
+          toast.error('O ficheiro deve ter menos de 10MB');
+          throw new Error('File too large');
+        }
+
+        // Generate unique filename
+        const fileExt = file.name.split('.').pop();
+        const timestamp = Date.now();
+        const randomId = Math.random().toString(36).substring(2, 8);
+        const fileName = `${user.id}/${noteId || 'general'}/${timestamp}-${randomId}.${fileExt}`;
+
+        // Upload to Supabase storage
+        const { error: uploadError } = await supabase.storage
+          .from('note-files')
+          .upload(fileName, file, {
+            cacheControl: '3600',
+            upsert: false,
+          });
+
+        if (uploadError) {
+          // If bucket doesn't exist, try 'resources' bucket as fallback
+          if (uploadError.message.includes('Bucket not found')) {
+            const { error: fallbackError } = await supabase.storage
+              .from('resources')
+              .upload(fileName, file, {
+                cacheControl: '3600',
+                upsert: false,
+              });
+
+            if (fallbackError) {
+              throw fallbackError;
+            }
+
+            const { data: { publicUrl } } = supabase.storage
+              .from('resources')
+              .getPublicUrl(fileName);
+
+            return publicUrl;
+          }
+          throw uploadError;
+        }
+
+        // Get public URL
+        const { data: { publicUrl } } = supabase.storage
+          .from('note-files')
+          .getPublicUrl(fileName);
+
+        return publicUrl;
+      } catch (error) {
+        if (import.meta.env.DEV) {
+          console.error('File upload error:', error);
+        }
+        toast.error('Erro ao fazer upload do ficheiro');
+        // Fallback to local blob URL (won't persist but allows preview)
+        return URL.createObjectURL(file);
+      }
     },
     // Enable animations for smooth drag & drop
     animations: true,
@@ -126,7 +184,6 @@ export function BlockNoteEditor({
     const handleChange = () => {
       if (!onChangeRef.current) return;
       const content = editor.document;
-      console.log('[BlockNoteEditor] Calling onChange with content');
       onChangeRef.current(content as Json);
       hasPendingChanges.current = false;
     };
@@ -139,7 +196,6 @@ export function BlockNoteEditor({
     // Debounce updates to avoid too many saves (300ms for faster feel)
     let timeoutId: NodeJS.Timeout;
     const debouncedChange = () => {
-      console.log('[BlockNoteEditor] Content changed, scheduling save...');
       hasPendingChanges.current = true;
       clearTimeout(timeoutId);
       timeoutId = setTimeout(() => {
@@ -158,7 +214,6 @@ export function BlockNoteEditor({
       clearTimeout(timeoutId);
       // Only flush if there are actual pending changes
       if (hasPendingChanges.current && onChangeRef.current) {
-        console.log('[BlockNoteEditor] Flushing pending changes on unmount');
         const content = editor.document;
         onChangeRef.current(content as Json);
       }
@@ -190,12 +245,9 @@ export function BlockNoteEditor({
 
   // Navigate to heading block
   const scrollToHeading = (blockId: string) => {
-    console.log('[BlockNoteEditor] scrollToHeading called with id:', blockId);
-
     // First try to find the DOM element directly
     const blockElement = document.querySelector(`[data-id="${blockId}"]`);
     if (blockElement) {
-      console.log('[BlockNoteEditor] Found block element, scrolling...');
       blockElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
       // Also set cursor position if possible
@@ -211,7 +263,6 @@ export function BlockNoteEditor({
 
     // Fallback: try using editor API
     const block = editor.getBlock(blockId);
-    console.log('[BlockNoteEditor] Block from editor:', block);
     if (block) {
       editor.focus();
       editor.setTextCursorPosition(block, 'start');

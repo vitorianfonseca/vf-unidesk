@@ -96,6 +96,46 @@ export interface Assignment {
   status: AssignmentStatus;
   grade: number | null;
   max_grade: number | null;
+  type?: string | null;
+  is_completed?: boolean;
   created_at: string;
   updated_at: string;
+}
+
+// Grade types
+export interface Grade {
+  id: string;
+  user_id: string;
+  subject_id: string | null;
+  name: string;
+  grade: number;
+  max_grade: number | null;
+  weight: number | null;
+  date: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// Attendance types
+export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused';
+
+export interface Attendance {
+  id: string;
+  user_id: string;
+  subject_id: string | null;
+  date: string;
+  status: AttendanceStatus;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AttendanceStats {
+  total: number;
+  present: number;
+  absent: number;
+  late: number;
+  excused: number;
+  attendanceRate: number;
 }

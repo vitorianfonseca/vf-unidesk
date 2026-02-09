@@ -11,6 +11,10 @@ interface AvatarUploadProps {
 
 export function AvatarUpload({ currentAvatarUrl, onUploadComplete }: AvatarUploadProps) {
   const { user } = useAuth();
+
+  // Use Google avatar as fallback if no custom avatar is set
+  const googleAvatarUrl = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
+  const displayAvatarUrl = currentAvatarUrl || googleAvatarUrl;
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -76,11 +80,12 @@ export function AvatarUpload({ currentAvatarUrl, onUploadComplete }: AvatarUploa
         className="relative group"
       >
         <div className="w-20 h-20 rounded-full overflow-hidden bg-secondary flex items-center justify-center">
-          {currentAvatarUrl ? (
-            <img 
-              src={currentAvatarUrl} 
-              alt="Avatar" 
+          {displayAvatarUrl ? (
+            <img
+              src={displayAvatarUrl}
+              alt="Avatar"
               className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
             />
           ) : (
             <span className="text-2xl font-semibold text-muted-foreground">

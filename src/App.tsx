@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -8,23 +9,37 @@ import { useProfile } from "@/hooks/useProfile";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { ColorThemeProvider } from "@/hooks/useColorTheme";
 import { LanguageProvider, useLanguage } from "@/hooks/useLanguage";
-import Index from "./pages/Index";
-import Auth from "./pages/Auth";
-import Onboarding from "./pages/Onboarding";
-import Settings from "./pages/Settings";
-import Schedule from "./pages/Schedule";
-import Exams from "./pages/Exams";
-import Assignments from "./pages/Assignments";
-import Grades from "./pages/Grades";
-import Subjects from "./pages/Subjects";
-import SubjectDetail from "./pages/SubjectDetail";
-import StudyPlan from "./pages/StudyPlan";
-import Attendance from "./pages/Attendance";
-import Admin from "./pages/Admin";
-import NotFound from "./pages/NotFound";
-import Diagnostic from "./pages/Diagnostic";
 import { ErrorBoundary } from "./pages/ErrorBoundary";
 import { PageErrorBoundary } from "@/components/error";
+import { Loader2 } from "lucide-react";
+
+// Critical pages - loaded immediately
+import Auth from "./pages/Auth";
+import NotFound from "./pages/NotFound";
+
+// Lazy loaded pages - loaded on demand
+const Index = lazy(() => import("./pages/Index"));
+const Onboarding = lazy(() => import("./pages/Onboarding"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Schedule = lazy(() => import("./pages/Schedule"));
+const Exams = lazy(() => import("./pages/Exams"));
+const Assignments = lazy(() => import("./pages/Assignments"));
+const Grades = lazy(() => import("./pages/Grades"));
+const Subjects = lazy(() => import("./pages/Subjects"));
+const SubjectDetail = lazy(() => import("./pages/SubjectDetail"));
+const StudyPlan = lazy(() => import("./pages/StudyPlan"));
+const Attendance = lazy(() => import("./pages/Attendance"));
+const Admin = lazy(() => import("./pages/Admin"));
+const Diagnostic = lazy(() => import("./pages/Diagnostic"));
+
+// Loading fallback component
+function PageLoader() {
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+    </div>
+  );
+}
 
 const queryClient = new QueryClient();
 
@@ -54,23 +69,25 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 const AppRoutes = () => (
-  <Routes>
-    <Route path="/auth" element={<PageErrorBoundary pageName="Autenticação"><Auth /></PageErrorBoundary>} />
-    <Route path="/onboarding" element={<PageErrorBoundary pageName="Onboarding"><Onboarding /></PageErrorBoundary>} />
-    <Route path="/" element={<ProtectedRoute><PageErrorBoundary pageName="Dashboard"><Index /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/horario" element={<ProtectedRoute><PageErrorBoundary pageName="Horário"><Schedule /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/exames" element={<ProtectedRoute><PageErrorBoundary pageName="Exames"><Exams /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/trabalhos" element={<ProtectedRoute><PageErrorBoundary pageName="Trabalhos"><Assignments /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/notas" element={<ProtectedRoute><PageErrorBoundary pageName="Notas"><Grades /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/cadeiras" element={<ProtectedRoute><PageErrorBoundary pageName="Cadeiras"><Subjects /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/cadeiras/:id" element={<ProtectedRoute><PageErrorBoundary pageName="Detalhe da Cadeira"><SubjectDetail /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/plano" element={<ProtectedRoute><PageErrorBoundary pageName="Plano de Estudos"><StudyPlan /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/presencas" element={<ProtectedRoute><PageErrorBoundary pageName="Presenças"><Attendance /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/definicoes" element={<ProtectedRoute><PageErrorBoundary pageName="Definições"><Settings /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/admin" element={<ProtectedRoute><PageErrorBoundary pageName="Admin"><Admin /></PageErrorBoundary></ProtectedRoute>} />
-    <Route path="/diagnostic" element={<PageErrorBoundary pageName="Diagnóstico"><Diagnostic /></PageErrorBoundary>} />
-    <Route path="*" element={<NotFound />} />
-  </Routes>
+  <Suspense fallback={<PageLoader />}>
+    <Routes>
+      <Route path="/auth" element={<PageErrorBoundary pageName="Autenticação"><Auth /></PageErrorBoundary>} />
+      <Route path="/onboarding" element={<PageErrorBoundary pageName="Onboarding"><Onboarding /></PageErrorBoundary>} />
+      <Route path="/" element={<ProtectedRoute><PageErrorBoundary pageName="Dashboard"><Index /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/horario" element={<ProtectedRoute><PageErrorBoundary pageName="Horário"><Schedule /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/exames" element={<ProtectedRoute><PageErrorBoundary pageName="Exames"><Exams /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/trabalhos" element={<ProtectedRoute><PageErrorBoundary pageName="Trabalhos"><Assignments /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/notas" element={<ProtectedRoute><PageErrorBoundary pageName="Notas"><Grades /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/cadeiras" element={<ProtectedRoute><PageErrorBoundary pageName="Cadeiras"><Subjects /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/cadeiras/:id" element={<ProtectedRoute><PageErrorBoundary pageName="Detalhe da Cadeira"><SubjectDetail /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/plano" element={<ProtectedRoute><PageErrorBoundary pageName="Plano de Estudos"><StudyPlan /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/presencas" element={<ProtectedRoute><PageErrorBoundary pageName="Presenças"><Attendance /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/definicoes" element={<ProtectedRoute><PageErrorBoundary pageName="Definições"><Settings /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/admin" element={<ProtectedRoute><PageErrorBoundary pageName="Admin"><Admin /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/diagnostic" element={<PageErrorBoundary pageName="Diagnóstico"><Diagnostic /></PageErrorBoundary>} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  </Suspense>
 );
 
 const App = () => (

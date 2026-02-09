@@ -120,41 +120,48 @@
   }
 
   .dark {
-    --background: 30 10% 8%;
-    --foreground: 48 15% 95%;
+    /* VS Code style: #1e1e1e */
+    --background: 0 0% 12%;
+    --foreground: 0 0% 83%;
 
-    --card: 30 10% 10%;
-    --card-foreground: 48 15% 95%;
+    /* Cards: #252526 */
+    --card: 0 0% 15%;
+    --card-foreground: 0 0% 83%;
 
-    --popover: 30 10% 10%;
-    --popover-foreground: 48 15% 95%;
+    /* Popovers: #252526 */
+    --popover: 0 0% 15%;
+    --popover-foreground: 0 0% 83%;
 
     --primary: 62 91% 50%;
-    --primary-foreground: 30 10% 10%;
+    --primary-foreground: 0 0% 10%;
 
-    --secondary: 30 10% 15%;
-    --secondary-foreground: 48 15% 90%;
+    /* Secondary: #2d2d2d */
+    --secondary: 0 0% 18%;
+    --secondary-foreground: 0 0% 80%;
 
-    --muted: 30 10% 18%;
-    --muted-foreground: 48 10% 60%;
+    /* Muted: #333333 */
+    --muted: 0 0% 20%;
+    --muted-foreground: 0 0% 55%;
 
     --accent: 62 85% 45%;
-    --accent-foreground: 30 10% 10%;
+    --accent-foreground: 0 0% 10%;
 
     --destructive: 0 84% 66%;
     --destructive-foreground: 0 0% 95%;
 
-    --border: 30 10% 18%;
-    --input: 30 10% 18%;
+    /* Borders: #3c3c3c */
+    --border: 0 0% 24%;
+    --input: 0 0% 24%;
     --ring: 62 91% 50%;
 
-    --sidebar-background: 30 10% 10%;
-    --sidebar-foreground: 48 15% 80%;
+    /* Sidebar: #252526 */
+    --sidebar-background: 0 0% 15%;
+    --sidebar-foreground: 0 0% 75%;
     --sidebar-primary: 62 91% 50%;
-    --sidebar-primary-foreground: 30 10% 10%;
-    --sidebar-accent: 30 10% 15%;
-    --sidebar-accent-foreground: 48 15% 95%;
-    --sidebar-border: 30 10% 15%;
+    --sidebar-primary-foreground: 0 0% 10%;
+    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent-foreground: 0 0% 90%;
+    --sidebar-border: 0 0% 20%;
     --sidebar-ring: 62 91% 50%;
 
     --success: 120 40% 75%;
@@ -162,26 +169,26 @@
     --warning: 45 85% 68%;
     --warning-foreground: 0 0% 100%;
 
-    --neutral-accent: 220 13% 60%;
-    --neutral-accent-foreground: 220 9% 98%;
+    --neutral-accent: 0 0% 30%;
+    --neutral-accent-foreground: 0 0% 90%;
 
     /* Schedule colors - dark mode */
     --schedule-class: 220 15% 60%;
-    --schedule-class-bg: 220 15% 20%;
+    --schedule-class-bg: 220 10% 22%;
 
     /* Event category colors - dark mode */
     --event-class: 220 15% 60%;
-    --event-class-bg: 220 15% 20%;
-    --event-exam: 0 65% 50%;
-    --event-exam-bg: 0 50% 20%;
-    --event-delivery: 200 65% 50%;
-    --event-delivery-bg: 200 50% 20%;
-    --event-meeting: 280 55% 55%;
-    --event-meeting-bg: 280 40% 20%;
-    --event-personal: 160 55% 45%;
-    --event-personal-bg: 160 40% 18%;
-    --event-other: 45 65% 50%;
-    --event-other-bg: 45 50% 18%;
+    --event-class-bg: 220 10% 22%;
+    --event-exam: 0 65% 55%;
+    --event-exam-bg: 0 40% 20%;
+    --event-delivery: 200 65% 55%;
+    --event-delivery-bg: 200 40% 20%;
+    --event-meeting: 280 55% 60%;
+    --event-meeting-bg: 280 35% 20%;
+    --event-personal: 160 55% 50%;
+    --event-personal-bg: 160 35% 18%;
+    --event-other: 45 65% 55%;
+    --event-other-bg: 45 40% 18%;
   }
 
   /* Salute theme - Dark Navy */

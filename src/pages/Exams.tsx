@@ -13,11 +13,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
-import { Calendar, Clock, Plus, AlertTriangle, CheckCircle2, BookOpen, Trash2, Pencil, Loader2 } from 'lucide-react';
+import { Calendar, Clock, Plus, AlertTriangle, CheckCircle2, BookOpen, Trash2, Pencil, Loader2, FileText, Folder } from 'lucide-react';
 import { format, differenceInDays, parseISO } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { ExamMaterialSelector, saveExamMaterials, loadExamMaterials, deleteExamMaterials, type ExamMaterial } from '@/components/exams/ExamMaterialSelector';
 
 export default function Exams() {
   const { language } = useLanguage();
@@ -42,6 +43,8 @@ export default function Exams() {
     notes: '',
     duration: 120,
   });
+
+  const [selectedMaterials, setSelectedMaterials] = useState<ExamMaterial[]>([]);
 
   // Helper to get subject info
   const getSubject = (subjectId: string | null) => {
@@ -84,6 +87,7 @@ export default function Exams() {
   const openNewExam = () => {
     setEditingExam(null);
     setForm({ title: '', subject_id: '', date: '', time: '09:00', room: '', type: 'normal', notes: '', duration: 120 });
+    setSelectedMaterials([]);
     setIsDialogOpen(true);
   };
 
@@ -100,6 +104,8 @@ export default function Exams() {
       notes: exam.notes || '',
       duration: exam.duration || 120,
     });
+    // Load associated materials
+    setSelectedMaterials(loadExamMaterials(exam.id));
     setIsDialogOpen(true);
   };
 
@@ -125,9 +131,15 @@ export default function Exams() {
     try {
       if (editingExam) {
         await updateExamMutation.mutateAsync({ id: editingExam.id, updates: examData });
+        // Save associated materials
+        saveExamMaterials(editingExam.id, selectedMaterials);
         toast.success(language === 'pt' ? 'Exame atualizado' : 'Exam updated');
       } else {
-        await createExamMutation.mutateAsync(examData);
+        const newExam = await createExamMutation.mutateAsync(examData);
+        // Save associated materials for new exam
+        if (newExam?.id) {
+          saveExamMaterials(newExam.id, selectedMaterials);
+        }
         toast.success(language === 'pt' ? 'Exame adicionado' : 'Exam added');
       }
       setIsDialogOpen(false);
@@ -140,6 +152,8 @@ export default function Exams() {
   const deleteExam = async (id: string) => {
     try {
       await deleteExamMutation.mutateAsync(id);
+      // Also delete associated materials
+      deleteExamMaterials(id);
       toast.success(language === 'pt' ? 'Exame removido' : 'Exam removed');
     } catch (error) {
       console.error('Error deleting exam:', error);
@@ -331,6 +345,25 @@ export default function Exams() {
                         <span className="hidden sm:inline">{exam.room}</span>
                       )}
                     </div>
+                    {/* Show associated materials count */}
+                    {(() => {
+                      const materials = loadExamMaterials(exam.id);
+                      if (materials.length > 0) {
+                        const files = materials.filter(m => m.type === 'file').length;
+                        const folders = materials.filter(m => m.type === 'folder').length;
+                        return (
+                          <div className="flex items-center gap-2 mt-1.5 text-xs text-muted-foreground">
+                            <BookOpen className="h-3.5 w-3.5" />
+                            <span>
+                              {folders > 0 && `${folders} ${language === 'pt' ? 'pasta' : 'folder'}${folders > 1 ? 's' : ''}`}
+                              {folders > 0 && files > 0 && ', '}
+                              {files > 0 && `${files} ${language === 'pt' ? 'ficheiro' : 'file'}${files > 1 ? 's' : ''}`}
+                            </span>
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
 
                   {/* Status & Actions */}
@@ -479,6 +512,31 @@ export default function Exams() {
                 rows={2}
               />
             </div>
+
+            {/* Material selector - only show when subject is selected */}
+            {form.subject_id && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label>{language === 'pt' ? 'Matéria do Exame' : 'Exam Material'}</Label>
+                  {selectedMaterials.length > 0 && (
+                    <span className="text-xs text-muted-foreground">
+                      {selectedMaterials.length} {language === 'pt' ? 'selecionados' : 'selected'}
+                    </span>
+                  )}
+                </div>
+                <ExamMaterialSelector
+                  subjectId={form.subject_id}
+                  selectedMaterials={selectedMaterials}
+                  onSelectionChange={setSelectedMaterials}
+                  language={language}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {language === 'pt'
+                    ? 'Seleciona os recursos da cadeira que vão sair no exame'
+                    : 'Select the subject resources that will be on the exam'}
+                </p>
+              </div>
+            )}
 
             <div className="flex gap-2 justify-end pt-4">
               <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>

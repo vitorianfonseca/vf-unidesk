@@ -1,3 +1,5 @@
+![CI](https://github.com/vitorianfonseca/vf-unidesk-main/actions/workflows/ci.yml/badge.svg)
+
 # Welcome to your Lovable project
 
 ## Project info
