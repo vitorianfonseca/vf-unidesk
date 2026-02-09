@@ -30,6 +30,155 @@ Adiciona estas labels que faltam (além das existentes):
 
 ## 🔴 CRITICAL PRIORITY
 
+### Issue #0: Fix Critical Performance Issues (UI Lag/Stuttering)
+
+**Title:** Fix Critical Performance Issues Causing UI Lag and Stuttering
+
+**Labels:** `critical`, `performance`, `bug`
+
+**Description:**
+## Problem
+The application has severe performance issues causing lag and stuttering throughout the UI. Analysis identified 8 critical bottlenecks:
+
+1. **Schedule.tsx:** Expensive re-computations on every render (lines 47-93)
+2. **WeekView.tsx:** 110 filter operations per render (lines 92-201)
+3. **MonthView.tsx:** 126 filter operations per render (lines 65-138)
+4. **SubjectDetail.tsx:** 30+ useState calls + zero memoization (lines 85-176, 1230-1502)
+5. **Schedule.tsx:** `weekDays` not memoized, breaking useCallback (line 114)
+6. **ExamsTable.tsx:** O(n) linear searches for every exam (lines 27-29)
+7. **DashboardLayout.tsx:** Inline handlers prevent memoization (lines 26-34)
+8. **BlockNoteEditor.tsx:** Heavy operations on every keystroke (lines 99-169)
+
+## Impact
+- WeekView: 110 filters × N events per render
+- MonthView: 126 filters × N events per render
+- SubjectDetail: Entire component tree re-renders on any state change
+- Typing lag in editor with large documents
+- Overall: 5-10x slower than necessary
+
+## Detailed Analysis
+See `PERFORMANCE_ANALYSIS.md` for complete breakdown with code examples.
+
+## Solution - Sprint 1 (Critical)
+
+### 1. Optimize Schedule.tsx
+```typescript
+// Separate memoizations
+const examEvents = useMemo(() => { /* ... */ }, [exams, subjects, language]);
+const assignmentEvents = useMemo(() => { /* ... */ }, [assignments, subjects]);
+const syncedEvents = useMemo(() =>
+  [...events, ...examEvents, ...assignmentEvents],
+  [events, examEvents, assignmentEvents]
+);
+
+// Memoize weekDays
+const weekDays = useMemo(() =>
+  Array.from({ length: 5 }, (_, i) => addDays(weekStart, i)),
+  [weekStart]
+);
+```
+
+### 2. Optimize WeekView.tsx
+```typescript
+// Pre-compute event positions
+const eventsByPosition = useMemo(() => {
+  const map = new Map<string, AcademicEvent[]>();
+  syncedEvents.forEach(event => {
+    const key = `${dayIndex}-${time}`;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key)!.push(event);
+  });
+  return map;
+}, [syncedEvents]);
+
+// Use Map lookups instead of filters
+const getEventsAt = (dayIndex: number, time: string) =>
+  eventsByPosition.get(`${dayIndex}-${time}`) || [];
+```
+
+### 3. Optimize MonthView.tsx
+```typescript
+// Pre-group events by day
+const eventsByDay = useMemo(() => {
+  const map = new Map<string, AcademicEvent[]>();
+  syncedEvents.forEach(event => {
+    if (event.start) {
+      const dateKey = format(parseISO(event.start), 'yyyy-MM-dd');
+      if (!map.has(dateKey)) map.set(dateKey, []);
+      map.get(dateKey)!.push(event);
+    }
+  });
+  return map;
+}, [syncedEvents]);
+```
+
+### 4. Add React.memo to SubjectDetail.tsx
+```typescript
+const NoteItem = React.memo(({ note, isSelected, onSelect, onDelete }) => {
+  // ...
+});
+
+const FolderItem = React.memo(({ folder, depth, onFileSelect }) => {
+  // ...
+});
+
+const ResourceFolderItem = React.memo(({ folder, depth, onAddFile }) => {
+  // ...
+});
+```
+
+### 5. Optimize ExamsTable.tsx
+```typescript
+// Use Map for O(1) lookups
+const subjectsMap = useMemo(() =>
+  new Map(subjects.map(s => [s.id, s])),
+  [subjects]
+);
+
+const getSubject = (id: string | null) =>
+  id ? subjectsMap.get(id) : undefined;
+```
+
+### 6. Fix DashboardLayout.tsx handlers
+```typescript
+const handleToggle = useCallback(() => {
+  const newValue = !sidebarCollapsed;
+  localStorage.setItem("sidebarCollapsed", String(newValue));
+  setSidebarCollapsed(newValue);
+}, [sidebarCollapsed]);
+
+const handleWidthChange = useCallback((width: number) => {
+  localStorage.setItem("sidebarWidth", String(width));
+  setSidebarWidth(width);
+}, []);
+```
+
+## Files to Modify
+- `src/pages/Schedule.tsx`
+- `src/components/schedule/WeekView.tsx`
+- `src/components/schedule/MonthView.tsx`
+- `src/pages/SubjectDetail.tsx`
+- `src/components/dashboard/ExamsTable.tsx`
+- `src/components/layout/DashboardLayout.tsx`
+
+## Time Estimate
+2-4 hours for all critical optimizations
+
+## Success Criteria
+- WeekView: 0 filters per render (Map lookups only)
+- MonthView: 0 filters per render (Map lookups only)
+- SubjectDetail: Only changed items re-render
+- Schedule: Only changed memos recalculate
+- 5-10x overall performance improvement
+
+## Testing
+Use React DevTools Profiler to verify:
+1. Reduced render times
+2. Fewer re-renders
+3. Stable component identities
+
+---
+
 ### Issue #1: Enable Strict TypeScript Configuration
 
 **Title:** Enable Strict TypeScript Configuration
@@ -384,7 +533,98 @@ rm scripts/assign-admin.js
 
 ## 🟡 MEDIUM PRIORITY
 
-### Issue #10: Supabase Database Fresh Setup
+### Issue #10: Add List Virtualization for Large Datasets
+
+**Title:** Add List Virtualization to Prevent Performance Degradation with Large Datasets
+
+**Labels:** `medium-priority`, `performance`, `enhancement`
+
+**Description:**
+## Problem
+Large lists (notes, files, events) render ALL items at once, causing performance degradation:
+- 100+ notes in SubjectDetail: All render simultaneously
+- Deep folder trees: Entire tree in DOM
+- Calendar month view: All 42 days with events
+
+## Impact
+- Performance degrades linearly with data size
+- Heavy DOM with 1000+ elements
+- Scroll lag with many items
+
+## Solution
+
+### 1. Install virtualization library
+```bash
+npm install @tanstack/react-virtual
+```
+
+### 2. Virtualize notes list in SubjectDetail.tsx
+```typescript
+import { useVirtualizer } from '@tanstack/react-virtual';
+
+const notesVirtualizer = useVirtualizer({
+  count: notes.length,
+  getScrollElement: () => parentRef.current,
+  estimateSize: () => 80,
+  overscan: 5,
+});
+
+return (
+  <div ref={parentRef} style={{ height: '600px', overflow: 'auto' }}>
+    <div style={{ height: `${notesVirtualizer.getTotalSize()}px` }}>
+      {notesVirtualizer.getVirtualItems().map(virtualItem => {
+        const note = notes[virtualItem.index];
+        return (
+          <div
+            key={note.id}
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              transform: `translateY(${virtualItem.start}px)`,
+            }}
+          >
+            <NoteItem note={note} />
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
+```
+
+### 3. Virtualize resource folder tree
+- Use react-virtual for flat list representation
+- Or use react-virtualized-tree for tree structure
+
+### 4. Consider virtualization for calendar views
+- Month view: Virtualize days if showing multiple months
+- Week view: Already efficient with fixed slots
+
+## Files to Modify
+- `src/pages/SubjectDetail.tsx` (notes list, lines 709-772)
+- `src/pages/SubjectDetail.tsx` (resource tree, lines 876-911)
+- Potentially `src/components/schedule/MonthView.tsx`
+
+## Time Estimate
+2-3 hours
+
+## Success Criteria
+- Notes list: Only visible items in DOM
+- Folder tree: Only visible items in DOM
+- Smooth scrolling with 1000+ items
+- 5-10x improvement with large datasets
+
+## Testing
+1. Create 500+ test notes
+2. Verify only ~20 items in DOM (visible + overscan)
+3. Measure scroll performance
+4. Check memory usage
+
+---
+
+### Issue #11: Supabase Database Fresh Setup
 
 **Title:** Supabase Database Fresh Setup
 
@@ -964,7 +1204,436 @@ Sentry.setUser({
 
 ---
 
-## 🎯 Sprint Plan Summary
+### Issue #21: Migrate Resource Folders from localStorage to Supabase
+
+**Title:** Migrate Resource Folders from localStorage to Supabase (Data Loss Risk)
+
+**Labels:** `critical`, `database`, `bug`
+
+**Description:**
+## Problem
+As pastas de recursos no SubjectDetail estão guardadas **apenas em localStorage**. Isto significa:
+- Se o utilizador limpar o browser, perde todas as pastas e ficheiros organizados
+- Se mudar de dispositivo, não tem acesso aos recursos
+- Não há backup nenhum dos dados
+- Inconsistente com o resto da app (notas, grades, etc. estão no Supabase)
+
+## Código afetado
+```typescript
+// src/pages/SubjectDetail.tsx
+const [resourceFolders, setResourceFolders] = useState<ResourceFolder[]>(() => {
+  const saved = localStorage.getItem(`resources-${subjectId}`);
+  return saved ? JSON.parse(saved) : [];
+});
+
+useEffect(() => {
+  localStorage.setItem(`resources-${subjectId}`, JSON.stringify(resourceFolders));
+}, [resourceFolders, subjectId]);
+```
+
+## Solução
+
+### 1. Criar tabela `resource_folders` no Supabase
+```sql
+CREATE TABLE resource_folders (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  subject_id UUID REFERENCES subjects(id) ON DELETE CASCADE NOT NULL,
+  parent_id UUID REFERENCES resource_folders(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  icon TEXT DEFAULT 'folder',
+  color TEXT DEFAULT NULL,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE resource_folders ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can CRUD own resource folders" ON resource_folders
+  FOR ALL USING (auth.uid() = user_id);
+```
+
+### 2. Criar service `resource-folders.service.ts`
+- CRUD operations para resource_folders
+- Migração automática de localStorage para Supabase na primeira vez
+
+### 3. Criar hook `use-resource-folders.ts`
+- React Query hooks para resource_folders
+- Manter a mesma interface que o estado atual
+
+### 4. Atualizar SubjectDetail.tsx
+- Substituir useState/localStorage por hooks do Supabase
+- Manter compatibilidade com ficheiros já em localStorage (migração)
+
+## Impacto
+- **Risco atual:** Perda total de dados de recursos ao limpar browser
+- **Após fix:** Dados persistidos, acessíveis em qualquer dispositivo
+
+## Time Estimate
+3-4 hours
+
+## Success Criteria
+- Resource folders guardadas no Supabase
+- Migração automática de dados existentes em localStorage
+- Funciona em múltiplos dispositivos
+- RLS policies ativas
+
+---
+
+### Issue #22: Mobile Responsiveness
+
+**Title:** Add Mobile Responsive Design
+
+**Labels:** `high-priority`, `enhancement`
+
+**Description:**
+## Problem
+A app não é utilizável em mobile/tablet. Estudantes universitários usam muito o telemóvel para consultar horários, notas e grades.
+
+## Problemas específicos
+1. **SubjectDetail:** PanelGroup com sidebars resizable não funciona em mobile
+2. **Schedule:** Grid semanal demasiado largo para ecrãs pequenos
+3. **AppSidebar:** Sidebar fixa ocupa demasiado espaço em mobile
+4. **Dialogs:** Alguns dialogs (color picker, folder creation) não se adaptam
+5. **Tables:** ExamsTable e grades tables não fazem scroll horizontal
+6. **Dashboard:** Cards não fazem wrap correto
+
+## Solução
+
+### 1. Layout adaptativo no SubjectDetail
+- Mobile: tabs em vez de PanelGroup (sidebar vira full-screen overlay)
+- Tablet: sidebar colapsável com botão toggle
+- Desktop: manter PanelGroup atual
+
+### 2. Schedule mobile
+- Mobile: vista de dia único com swipe
+- Tablet: vista de 3 dias
+- Desktop: vista semanal completa
+
+### 3. Sidebar mobile
+- Drawer/overlay em vez de sidebar fixa
+- Bottom navigation bar com ícones
+
+### 4. Breakpoints Tailwind
+```css
+/* Mobile: < 640px */
+/* Tablet: 640px - 1024px */
+/* Desktop: > 1024px */
+```
+
+## Files to Modify
+- `src/components/layout/DashboardLayout.tsx`
+- `src/components/layout/AppSidebar.tsx`
+- `src/pages/SubjectDetail.tsx`
+- `src/components/subjects/NotesTab.tsx`
+- `src/components/subjects/ResourcesTab.tsx`
+- `src/pages/Schedule.tsx`
+- `src/components/schedule/WeekView.tsx`
+
+## Time Estimate
+8-12 hours
+
+## Success Criteria
+- App utilizável em iPhone/Android (320px-428px)
+- App utilizável em iPad (768px-1024px)
+- Sem horizontal scroll involuntário
+- Touch-friendly (botões min 44px)
+
+---
+
+### Issue #23: Global Search
+
+**Title:** Implement Global Search Across All Content
+
+**Labels:** `medium-priority`, `enhancement`
+
+**Description:**
+## Problem
+Não existe forma de pesquisar conteúdo globalmente. Para encontrar uma nota, o utilizador tem de navegar até à cadeira certa e procurar lá.
+
+## Solução
+
+### 1. Componente SearchDialog (Cmd+K)
+- Modal de pesquisa estilo Spotlight/Notion
+- Atalho `Cmd+K` / `Ctrl+K`
+- Pesquisa em tempo real com debounce
+
+### 2. Fontes de pesquisa
+- **Cadeiras:** nome, abreviatura, professor
+- **Notas:** título, conteúdo (text extraction do BlockNote JSON)
+- **Ficheiros:** nome do ficheiro
+- **Exames:** título, cadeira
+- **Trabalhos:** título, descrição
+
+### 3. UI
+- Resultados agrupados por tipo (Cadeiras, Notas, Ficheiros, etc.)
+- Ícones por tipo
+- Click navega diretamente para o item
+- Histórico de pesquisas recentes
+
+### 4. Implementação
+```typescript
+// src/hooks/use-global-search.ts
+export function useGlobalSearch(query: string) {
+  // Pesquisa paralela em todas as tabelas
+  // Debounce de 300ms
+  // Resultados combinados e ordenados por relevância
+}
+```
+
+## Time Estimate
+4-6 hours
+
+## Success Criteria
+- `Cmd+K` abre modal de pesquisa
+- Resultados aparecem em <300ms
+- Pesquisa funciona em notas, cadeiras, exames, trabalhos
+- Navegação direta para resultados
+
+---
+
+### Issue #24: Notifications & Reminders
+
+**Title:** Add Notification System for Exams and Assignment Deadlines
+
+**Labels:** `medium-priority`, `enhancement`
+
+**Description:**
+## Problem
+Não há lembretes para exames próximos ou entregas de trabalhos. O utilizador tem de verificar manualmente.
+
+## Solução
+
+### 1. In-app notifications
+- Bell icon no header com badge de contagem
+- Dropdown com lista de notificações
+- Tipos: exame amanhã, trabalho a entregar em 3 dias, etc.
+
+### 2. Browser notifications (Push API)
+- Pedir permissão ao utilizador
+- Notificações mesmo com browser em background
+- Configurável nas Settings (on/off, antecedência)
+
+### 3. Lógica de geração
+```typescript
+// Gerar notificações automaticamente baseado em:
+// - Exames nos próximos 7 dias
+// - Trabalhos com due_date nos próximos 3 dias
+// - Aulas do dia (resumo matinal)
+```
+
+### 4. Settings
+- Toggle on/off
+- Antecedência: 1 dia, 3 dias, 1 semana
+- Tipos de notificação a receber
+
+## Files to Create
+- `src/components/notifications/NotificationBell.tsx`
+- `src/components/notifications/NotificationList.tsx`
+- `src/hooks/use-notifications.ts`
+
+## Time Estimate
+4-6 hours
+
+## Success Criteria
+- Ícone de notificações no header
+- Alerta para exames próximos
+- Alerta para entregas de trabalhos
+- Browser notifications funcionais
+- Configurável nas Settings
+
+---
+
+### Issue #25: Data Export (PDF, CSV, Markdown)
+
+**Title:** Add Data Export Functionality
+
+**Labels:** `medium-priority`, `enhancement`
+
+**Description:**
+## Problem
+Não é possível exportar dados da app. Essencial para:
+- Backup pessoal
+- Partilhar notas com colegas
+- Imprimir para estudar
+- Migrar para outra plataforma
+
+## Solução
+
+### 1. Exportar notas
+- **Markdown:** Converter BlockNote JSON para Markdown
+- **PDF:** Usar `@react-pdf/renderer` ou `html2pdf.js`
+- Botão de export no editor de notas
+
+### 2. Exportar grades
+- **CSV:** Tabela com cadeira, nome, nota, peso, data
+- **PDF:** Relatório formatado com médias
+
+### 3. Exportar horário
+- **iCal (.ics):** Importável no Google Calendar, Apple Calendar
+- **PDF:** Vista semanal para imprimir
+
+### 4. Export all (backup)
+- ZIP com todas as notas (MD), grades (CSV), e metadata (JSON)
+- Botão nas Settings
+
+## Files to Create
+- `src/utils/export-markdown.ts`
+- `src/utils/export-csv.ts`
+- `src/utils/export-ical.ts`
+- `src/utils/export-pdf.ts`
+
+## Time Estimate
+4-6 hours
+
+## Success Criteria
+- Notas exportáveis como Markdown e PDF
+- Grades exportáveis como CSV
+- Horário exportável como iCal
+- Backup completo em ZIP
+
+---
+
+### Issue #26: Accessibility (a11y)
+
+**Title:** Improve Accessibility (WCAG 2.1 AA Compliance)
+
+**Labels:** `medium-priority`, `enhancement`
+
+**Description:**
+## Problem
+A app não tem suporte adequado para acessibilidade:
+- Falta navegação por teclado em vários componentes
+- Falta ARIA labels em elementos interativos
+- Focus management inconsistente em modais e sidebars
+- Contraste de cores pode ser insuficiente em alguns elementos
+
+## Solução
+
+### 1. Navegação por teclado
+- Todos os elementos interativos acessíveis com Tab
+- Esc fecha modais e dropdowns
+- Enter/Space ativam botões e links
+- Arrow keys navegam listas (notas, pastas)
+
+### 2. ARIA labels
+- `aria-label` em botões com apenas ícone
+- `aria-expanded` em menus colapsáveis
+- `aria-selected` em tabs e listas
+- `role="navigation"` na sidebar
+- `role="main"` no conteúdo principal
+
+### 3. Focus management
+- Focus trap em modais
+- Restaurar focus ao fechar modais
+- Visible focus indicators (já existe via Tailwind `focus-visible`)
+
+### 4. Contraste
+- Verificar todos os textos `text-muted-foreground` contra backgrounds
+- Mínimo 4.5:1 para texto normal, 3:1 para texto grande
+
+### 5. Screen reader
+- Alt text em imagens
+- Anúncios live para ações (toast notifications já usam aria)
+- Landmarks semânticos (`<nav>`, `<main>`, `<aside>`)
+
+## Tools
+- Lighthouse accessibility audit
+- axe-core browser extension
+- Teclado-only navigation test
+
+## Time Estimate
+4-6 hours
+
+## Success Criteria
+- Lighthouse accessibility score > 90
+- Navegação 100% por teclado
+- Screen reader lê conteúdo corretamente
+- Contraste WCAG AA em todos os elementos
+
+---
+
+### Issue #27: Deploy to Production
+
+**Title:** Deploy Application to Production (Vercel/Netlify)
+
+**Labels:** `high-priority`, `enhancement`
+
+**Description:**
+## Problem
+A app não está deployed. Não é acessível fora do ambiente de desenvolvimento.
+
+## Solução Recomendada: Vercel
+
+### 1. Setup Vercel
+```bash
+npm i -g vercel
+vercel login
+vercel
+```
+
+### 2. Environment Variables
+Configurar no Vercel Dashboard:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+### 3. Domínio custom (opcional)
+- Configurar DNS para domínio personalizado
+- SSL automático via Vercel
+
+### 4. Preview deployments
+- Cada PR cria um preview deployment automático
+- Integração com GitHub Actions existente
+
+### 5. Configuração Vite
+Verificar que `vite.config.js` está correto para produção:
+- Base path
+- Build optimizations
+- Environment variables
+
+## Alternativa: Netlify
+```bash
+npm i -g netlify-cli
+netlify login
+netlify deploy --prod --dir=dist
+```
+
+## Time Estimate
+1-2 hours
+
+## Success Criteria
+- App acessível via URL pública
+- HTTPS configurado
+- Environment variables seguras
+- Deploy automático no push para main
+- Preview deployments por PR
+
+---
+
+## 🎯 Sprint Plan Summary (Atualizado)
+
+### ~~Sprint 1: Critical Fixes (Day 1)~~ ✅ CONCLUÍDO
+**Issues:** ~~#1, #2, #3, #5, #6, #7, #9~~ — Todas resolvidas
+**Resultado:** TypeScript strict, segurança, cleanup feito
+
+### Sprint 2: Data Persistence & Deploy (Próximo)
+**Issues:** #21 (resource folders → Supabase), #27 (deploy)
+**Time:** 4-6 hours
+**Prioridade:** MÁXIMA — dados em risco e app não acessível
+
+### Sprint 3: Performance & Testing
+**Issues:** #0 (performance), #4 (ESLint), #10 (virtualization), #11 (testing)
+**Time:** 6-8 hours
+
+### Sprint 4: UX & Features
+**Issues:** #22 (mobile), #23 (global search), #24 (notifications)
+**Time:** 12-18 hours
+
+### Sprint 5: Polish & Production
+**Issues:** #25 (export), #26 (a11y), #13 (server validation), #20 (monitoring)
+**Time:** 10-14 hours
+
+### Backlog
+**Issues:** #16 (docs), #18 (archive scraper), #19 (editor upload)
 
 ### Sprint 1: Critical Fixes (Day 1)
 **Issues:** #1, #2, #3, #4, #5, #6, #7, #8, #9
