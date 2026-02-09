@@ -20,7 +20,7 @@
 .blocknote-editor-wrapper [data-content-type="paragraph"] {
   font-size: 1rem;
   line-height: 1.75;
-  color: rgb(55, 53, 47);
+  color: hsl(var(--foreground));
 }
 
 /* Headings */
@@ -31,7 +31,7 @@
   margin-top: 0;
   margin-bottom: 0;
   padding-top: 0.75rem;
-  color: rgb(55, 53, 47);
+  color: hsl(var(--foreground));
 }
 
 .blocknote-editor-wrapper [data-content-type="heading"][data-level="2"] {
@@ -41,7 +41,7 @@
   margin-top: 0;
   margin-bottom: 0;
   padding-top: 0.5rem;
-  color: rgb(55, 53, 47);
+  color: hsl(var(--foreground));
 }
 
 .blocknote-editor-wrapper [data-content-type="heading"][data-level="3"] {
@@ -51,7 +51,7 @@
   margin-top: 0;
   margin-bottom: 0;
   padding-top: 0.25rem;
-  color: rgb(55, 53, 47);
+  color: hsl(var(--foreground));
 }
 
 /* Bullet and numbered lists */
@@ -63,7 +63,7 @@
 }
 
 .blocknote-editor-wrapper [data-content-type="bulletListItem"]::before {
-  color: rgb(55, 53, 47);
+  color: hsl(var(--foreground));
 }
 
 /* Checklist items */
@@ -74,28 +74,58 @@
 
 .blocknote-editor-wrapper [data-content-type="checkListItem"][data-checked="true"] {
   text-decoration: line-through;
-  color: rgba(55, 53, 47, 0.5);
+  color: hsl(var(--muted-foreground));
 }
 
 /* Code blocks */
 .blocknote-editor-wrapper [data-content-type="codeBlock"] {
-  background-color: rgb(247, 246, 243);
-  border-radius: 4px;
-  padding: 1rem;
+  background-color: #faf6f1;
+  border: 1px solid #efe8df;
+  border-radius: 12px;
+  padding: 1.25rem;
   font-family: "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace;
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.6;
   overflow-x: auto;
+  color: #4a3f35;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.blocknote-editor-wrapper [data-content-type="codeBlock"]:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  border-color: #e5ddd3;
+}
+
+/* Dark mode code blocks */
+:root.dark .blocknote-editor-wrapper [data-content-type="codeBlock"],
+.dark .blocknote-editor-wrapper [data-content-type="codeBlock"] {
+  background-color: #1e1c1a;
+  border-color: #2a2724;
+  color: #d4cfc8;
+}
+
+:root.dark .blocknote-editor-wrapper [data-content-type="codeBlock"]:hover,
+.dark .blocknote-editor-wrapper [data-content-type="codeBlock"]:hover {
+  border-color: #3a3632;
 }
 
 /* Inline code */
 .blocknote-editor-wrapper code {
-  background-color: rgba(135, 131, 120, 0.15);
-  border-radius: 3px;
-  padding: 0.2em 0.4em;
+  background-color: #faf6f1;
+  border: 1px solid #efe8df;
+  border-radius: 6px;
+  padding: 0.15em 0.45em;
   font-family: "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace;
-  font-size: 0.9em;
-  color: #eb5757;
+  font-size: 0.88em;
+  color: #c45a3c;
+  transition: background-color 0.15s ease;
+}
+
+:root.dark .blocknote-editor-wrapper code,
+.dark .blocknote-editor-wrapper code {
+  background-color: #1e1c1a;
+  border-color: #2a2724;
+  color: #e8845a;
 }
 
 /* Blockquotes */
@@ -104,41 +134,58 @@
   padding-left: 1rem;
   margin-left: 0;
   font-style: italic;
-  color: rgb(120, 119, 116);
+  color: hsl(var(--muted-foreground));
+  border-radius: 0 8px 8px 0;
+  transition: border-color 0.2s ease;
 }
 
 /* Tables */
 .blocknote-editor-wrapper table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   width: 100%;
   margin: 0.5rem 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .blocknote-editor-wrapper table th,
 .blocknote-editor-wrapper table td {
-  border: 1px solid rgb(233, 233, 231);
+  border-bottom: 1px solid hsl(var(--border));
+  border-right: 1px solid hsl(var(--border));
   padding: 0.5rem 0.75rem;
   text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.blocknote-editor-wrapper table th:last-child,
+.blocknote-editor-wrapper table td:last-child {
+  border-right: none;
+}
+
+.blocknote-editor-wrapper table tr:last-child td {
+  border-bottom: none;
 }
 
 .blocknote-editor-wrapper table th {
-  background-color: rgb(247, 246, 243);
+  background-color: hsl(var(--secondary));
   font-weight: 600;
 }
 
-.blocknote-editor-wrapper table tr:hover {
-  background-color: rgba(55, 53, 47, 0.03);
+.blocknote-editor-wrapper table tr:hover td {
+  background-color: hsl(var(--secondary) / 0.4);
 }
 
 /* Links */
 .blocknote-editor-wrapper a {
-  color: rgb(55, 53, 47);
+  color: hsl(var(--foreground));
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .blocknote-editor-wrapper a:hover {
-  color: rgb(55, 53, 47);
+  color: hsl(var(--foreground));
   opacity: 0.7;
 }
 
@@ -169,7 +216,7 @@
 /* Horizontal rule */
 .blocknote-editor-wrapper hr {
   border: none;
-  border-top: 1px solid rgb(233, 233, 231);
+  border-top: 1px solid hsl(var(--border));
   margin: 1.5rem 0;
 }
 
@@ -177,13 +224,19 @@
 .blocknote-editor-wrapper img {
   max-width: 100%;
   height: auto;
-  border-radius: 4px;
+  border-radius: 10px;
   margin: 0.5rem 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.blocknote-editor-wrapper img:hover {
+  transform: scale(1.005);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
 /* Placeholder text */
 .blocknote-editor-wrapper [data-placeholder]::before {
-  color: rgba(55, 53, 47, 0.4);
+  color: hsl(var(--muted-foreground));
 }
 
 /* Read-only mode */
@@ -208,7 +261,9 @@
 
 /* Block hover effects - subtle like Notion */
 .blocknote-editor-wrapper .bn-block-group > .bn-block-outer:hover {
-  background-color: rgba(55, 53, 47, 0.02);
+  background-color: hsl(var(--secondary) / 0.3);
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
 }
 
 /* ========================================
@@ -228,27 +283,34 @@
 }
 
 .bn-side-menu button {
-  color: rgba(55, 53, 47, 0.4);
+  color: hsl(var(--muted-foreground));
   transition: color 0.1s ease;
 }
 
 .bn-side-menu button:hover {
-  color: rgba(55, 53, 47, 0.8);
+  color: hsl(var(--foreground));
 }
 
 /* Formatting toolbar */
 .blocknote-editor-wrapper .bn-formatting-toolbar {
-  background-color: white;
-  border: 1px solid rgb(233, 233, 231);
-  border-radius: 6px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  background-color: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.08), 0 4px 8px -2px rgba(0, 0, 0, 0.04);
+  animation: toolbar-appear 0.15s ease-out;
+}
+
+@keyframes toolbar-appear {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* Callout/alert blocks */
 .blocknote-editor-wrapper [data-content-type="alert"] {
-  border-radius: 4px;
+  border-radius: 12px;
   padding: 1rem;
   margin: 0.5rem 0;
+  transition: box-shadow 0.2s ease;
 }
 
 /* Block outer - spacing */
@@ -273,13 +335,19 @@
 /* Slash menu styling - Notion-like */
 .blocknote-editor-wrapper .bn-slash-menu,
 .bn-slash-menu {
-  background: white;
-  border: 1px solid rgb(233, 233, 231);
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.04);
   max-height: 320px;
   overflow-y: auto;
   padding: 6px 0;
+  animation: menu-appear 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes menu-appear {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .blocknote-editor-wrapper .bn-slash-menu-item,
@@ -289,36 +357,46 @@
   gap: 12px;
   padding: 8px 12px;
   cursor: pointer;
-  transition: background 0.1s ease;
+  border-radius: 8px;
+  margin: 2px 6px;
+  transition: all 0.15s ease;
 }
 
 .blocknote-editor-wrapper .bn-slash-menu-item:hover,
 .blocknote-editor-wrapper .bn-slash-menu-item[data-highlighted],
 .bn-slash-menu-item:hover,
 .bn-slash-menu-item[data-highlighted] {
-  background: rgba(55, 53, 47, 0.04);
+  background: hsl(var(--secondary));
 }
 
 .blocknote-editor-wrapper .bn-slash-menu-item-icon,
 .bn-slash-menu-item-icon {
   width: 32px;
   height: 32px;
-  border-radius: 4px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(55, 53, 47, 0.04);
-  color: rgb(55, 53, 47);
+  background: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+  transition: transform 0.15s ease;
+}
+
+.blocknote-editor-wrapper .bn-slash-menu-item:hover .bn-slash-menu-item-icon,
+.bn-slash-menu-item:hover .bn-slash-menu-item-icon {
+  transform: scale(1.05);
 }
 
 /* Drag preview during drag & drop */
 .blocknote-editor-wrapper .bn-drag-preview,
 .bn-drag-preview {
-  background: white;
+  background: hsl(var(--card));
   border: 1px solid hsl(var(--primary) / 0.5);
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  opacity: 0.9;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  opacity: 0.92;
+  transform: rotate(1deg) scale(1.02);
+  transition: transform 0.2s ease;
 }
 
 /* Drop indicator line */
@@ -331,11 +409,12 @@
 
 /* Dropdown menus */
 .blocknote-editor-wrapper [role="menu"] {
-  background: white;
-  border: 1px solid rgb(233, 233, 231);
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  padding: 4px 0;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.04);
+  padding: 6px;
+  animation: menu-appear 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .blocknote-editor-wrapper [role="menuitem"] {
@@ -345,43 +424,12 @@
   padding: 6px 12px;
   cursor: pointer;
   font-size: 14px;
-  color: rgb(55, 53, 47);
-  transition: background 0.1s ease;
+  color: hsl(var(--foreground));
+  border-radius: 8px;
+  transition: all 0.15s ease;
 }
 
 .blocknote-editor-wrapper [role="menuitem"]:hover {
-  background: rgba(55, 53, 47, 0.04);
-}
-
-/* Dark mode adjustments */
-.dark .blocknote-editor-wrapper [data-content-type="paragraph"],
-.dark .blocknote-editor-wrapper [data-content-type="heading"],
-.dark .blocknote-editor-wrapper [data-content-type="bulletListItem"],
-.dark .blocknote-editor-wrapper [data-content-type="numberedListItem"] {
-  color: rgb(235, 235, 235);
-}
-
-.dark .blocknote-editor-wrapper .bn-slash-menu,
-.dark .blocknote-editor-wrapper [role="menu"],
-.dark .blocknote-editor-wrapper .bn-formatting-toolbar,
-.dark .bn-slash-menu {
-  background: rgb(37, 37, 37);
-  border-color: rgb(60, 60, 60);
-}
-
-.dark .blocknote-editor-wrapper code {
-  background-color: rgba(135, 131, 120, 0.25);
-}
-
-.dark .blocknote-editor-wrapper [data-content-type="codeBlock"] {
-  background-color: rgb(37, 37, 37);
-}
-
-.dark .blocknote-editor-wrapper table th {
-  background-color: rgb(47, 47, 47);
-}
-
-.dark .blocknote-editor-wrapper table th,
-.dark .blocknote-editor-wrapper table td {
-  border-color: rgb(60, 60, 60);
+  background: hsl(var(--secondary));
+  transform: translateX(2px);
 }

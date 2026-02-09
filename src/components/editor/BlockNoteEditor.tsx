@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { List } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { useTheme } from '@/hooks/useTheme';
 
 interface BlockNoteEditorProps {
   initialContent?: Json;
@@ -65,6 +66,7 @@ export function BlockNoteEditor({
   const [isMounted, setIsMounted] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
+  const { resolvedTheme } = useTheme();
 
   // Normalize content synchronously using useMemo to ensure it's ready before editor creation
   const safeInitial = useMemo(() => {
@@ -270,12 +272,12 @@ export function BlockNoteEditor({
   };
 
   return (
-    <div className={`blocknote-editor-wrapper ${className} ${!editable ? 'read-only-mode' : ''} flex h-full`}>
+    <div className={`blocknote-editor-wrapper ${className} ${!editable ? 'read-only-mode' : ''} flex h-full relative`}>
       {/* Main editor */}
       <div className="flex-1 min-w-0 h-full">
         <BlockNoteView
           editor={editor}
-          theme="light"
+          theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
           sideMenu={editable}
           slashMenu={editable}
           formattingToolbar={editable}
@@ -288,7 +290,7 @@ export function BlockNoteEditor({
       {showOutline && headings.length > 0 && (
         <div
           className={cn(
-            "fixed right-0 top-52 z-20 transition-all duration-200",
+            "absolute right-0 top-4 z-10 transition-all duration-200",
             outlineOpen ? "w-56" : "w-10"
           )}
         >
