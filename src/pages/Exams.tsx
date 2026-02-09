@@ -203,77 +203,67 @@ export default function Exams() {
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Next Exam */}
-          <Card className="p-4 bg-card">
+          <Card
+            className="px-4 py-2 overflow-hidden transition-all duration-200 hover:shadow-md"
+            style={{ borderLeft: '3px solid hsl(var(--primary))' }}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-muted">
-                  <Calendar className="h-5 w-5 text-muted-foreground" />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Próximo Exame' : 'Next Exam'}</p>
-                  {nextExam ? (
-                    <>
-                      <p className="text-lg font-semibold mt-1">
-                        {getSubject(nextExam.subject_id)?.abbreviation || nextExam.title}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {format(parseISO(nextExam.date), 'PPP', { locale: language === 'pt' ? pt : enUS })}
-                      </p>
-                    </>
-                  ) : (
-                    <p className="text-lg font-semibold mt-1">{language === 'pt' ? 'Nenhum' : 'None'}</p>
-                  )}
-                </div>
-              </div>
-              {nextExam && (() => {
-                const daysUntil = differenceInDays(parseISO(nextExam.date), new Date());
-                const textColor = daysUntil <= 5
-                  ? 'text-destructive'
-                  : daysUntil <= 14
-                    ? 'text-warning'
-                    : 'text-success';
-                return (
-                  <div className={cn("text-2xl font-bold", textColor)}>
-                    {daysUntil}d
+                {nextExam ? (
+                  <div className="flex items-center gap-2">
+                    <p className="text-base font-semibold">
+                      {getSubject(nextExam.subject_id)?.abbreviation || nextExam.title}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {format(parseISO(nextExam.date), 'PPP', { locale: language === 'pt' ? pt : enUS })}
+                    </p>
                   </div>
+                ) : (
+                  <p className="text-base font-semibold">{language === 'pt' ? 'Nenhum' : 'None'}</p>
+                )}
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{language === 'pt' ? 'Próximo Exame' : 'Next Exam'}</p>
+              </div>
+              {nextExam ? (() => {
+                const daysUntil = differenceInDays(parseISO(nextExam.date), new Date());
+                return (
+                  <span className={cn(
+                    "text-lg font-semibold tabular-nums",
+                    daysUntil <= 5 ? 'text-destructive' : daysUntil <= 14 ? 'text-warning' : 'text-muted-foreground'
+                  )}>
+                    {daysUntil}d
+                  </span>
                 );
-              })()}
+              })() : (
+                <Calendar className="h-4 w-4 text-muted-foreground/40" />
+              )}
             </div>
           </Card>
 
           {/* Upcoming Count */}
-          <Card className="p-4 bg-card">
-            <div className="flex items-center justify-between h-full">
+          <Card
+            className="px-4 py-2 overflow-hidden transition-all duration-200 hover:shadow-md"
+            style={{ borderLeft: '3px solid hsl(var(--warning))' }}
+          >
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-muted flex items-center justify-center">
-                  <Clock className="h-5 w-5 text-muted-foreground" />
-                </div>
-                <div className="flex flex-col justify-center">
-                  <p className="text-sm text-muted-foreground leading-tight">{language === 'pt' ? 'Por Fazer' : 'Upcoming'}</p>
-                  <p className="text-lg font-semibold leading-tight">{language === 'pt' ? 'Exames' : 'Exams'}</p>
-                </div>
+                <p className="text-xl font-semibold tabular-nums">{upcomingExams.length}</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{language === 'pt' ? 'Por Fazer' : 'Upcoming'}</p>
               </div>
-              <div className="text-2xl font-bold flex items-center">
-                {upcomingExams.length}
-              </div>
+              <Clock className="h-4 w-4 text-muted-foreground/40" />
             </div>
           </Card>
 
           {/* Completed Count */}
-          <Card className="p-4 bg-card">
-            <div className="flex items-center justify-between h-full">
+          <Card
+            className="px-4 py-2 overflow-hidden transition-all duration-200 hover:shadow-md"
+            style={{ borderLeft: '3px solid hsl(var(--success))' }}
+          >
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-muted flex items-center justify-center">
-                  <CheckCircle2 className="h-5 w-5 text-muted-foreground" />
-                </div>
-                <div className="flex flex-col justify-center">
-                  <p className="text-sm text-muted-foreground leading-tight">{language === 'pt' ? 'Concluídos' : 'Completed'}</p>
-                  <p className="text-lg font-semibold leading-tight">{language === 'pt' ? 'Exames' : 'Exams'}</p>
-                </div>
+                <p className="text-xl font-semibold tabular-nums">{exams.filter(e => e.is_completed).length}</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{language === 'pt' ? 'Concluídos' : 'Completed'}</p>
               </div>
-              <div className="text-2xl font-bold flex items-center">
-                {exams.filter(e => e.is_completed).length}
-              </div>
+              <CheckCircle2 className="h-4 w-4 text-muted-foreground/40" />
             </div>
           </Card>
         </div>
@@ -299,7 +289,7 @@ export default function Exams() {
         </div>
 
         {/* Exams List */}
-        <div className="space-y-3">
+        <div className="space-y-3 mt-8">
           {filteredExams.map((exam) => {
             const examDate = parseISO(exam.date);
             const daysUntil = differenceInDays(examDate, new Date());

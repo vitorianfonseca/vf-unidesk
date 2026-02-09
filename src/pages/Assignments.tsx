@@ -207,41 +207,43 @@ export default function Assignments() {
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-warning/20">
-                <Clock className="h-5 w-5 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Pendentes' : 'Pending'}</p>
-                <p className="text-2xl font-bold">{pendingAssignments.length}</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-destructive/20">
-                <AlertTriangle className="h-5 w-5 text-red-700" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Urgentes' : 'Urgent'}</p>
-                <p className="text-2xl font-bold">{urgentAssignments.length}</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-success/20">
-                <CheckCircle2 className="h-5 w-5 text-green-700" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Concluídos' : 'Completed'}</p>
-                <p className="text-2xl font-bold">{assignments.filter(a => a.status === 'completed').length}</p>
-              </div>
-            </div>
-          </Card>
+          {[
+            {
+              label: language === 'pt' ? 'Pendentes' : 'Pending',
+              value: pendingAssignments.length,
+              icon: Clock,
+              color: 'hsl(var(--warning))',
+            },
+            {
+              label: language === 'pt' ? 'Urgentes' : 'Urgent',
+              value: urgentAssignments.length,
+              icon: AlertTriangle,
+              color: 'hsl(var(--destructive))',
+            },
+            {
+              label: language === 'pt' ? 'Concluídos' : 'Completed',
+              value: assignments.filter(a => a.status === 'completed').length,
+              icon: CheckCircle2,
+              color: 'hsl(var(--success))',
+            },
+          ].map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <Card
+                key={stat.label}
+                className="px-4 py-2 overflow-hidden transition-all duration-200 hover:shadow-md"
+                style={{ borderLeft: `3px solid ${stat.color}` }}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <p className="text-xl font-semibold tabular-nums">{stat.value}</p>
+                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{stat.label}</p>
+                  </div>
+                  <Icon className="h-4 w-4 text-muted-foreground/40" />
+                </div>
+              </Card>
+            );
+          })}
         </div>
 
         {/* Filter Tabs */}

@@ -141,63 +141,63 @@ export default function Grades() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <Card className="p-6 flex items-center justify-center">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-secondary">
-                <Target className="h-6 w-6 text-muted-foreground" />
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <Card className="px-4 py-2.5 flex items-center">
+            <div className="flex items-center gap-3 w-full">
+              <div className="p-2 rounded-lg bg-secondary shrink-0">
+                <Target className="h-4 w-4 text-muted-foreground" />
               </div>
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Média Ponderada' : 'Weighted Avg'}</p>
-                <p className="text-3xl font-bold text-foreground">{weightedAvg.toFixed(1)}</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6 flex items-center justify-center">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-secondary">
-                <Award className="h-6 w-6 text-muted-foreground" />
-              </div>
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Nota Mais Alta' : 'Highest'}</p>
-                <p className="text-3xl font-bold text-foreground">{highestGrade}</p>
+              <div>
+                <p className="text-xs text-muted-foreground">{language === 'pt' ? 'Média Ponderada' : 'Weighted Avg'}</p>
+                <p className="text-xl font-bold text-foreground">{weightedAvg.toFixed(1)}</p>
               </div>
             </div>
           </Card>
 
-          <Card className="p-6 flex items-center justify-center">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-secondary">
-                <TrendingDown className="h-6 w-6 text-muted-foreground" />
+          <Card className="px-4 py-2.5 flex items-center">
+            <div className="flex items-center gap-3 w-full">
+              <div className="p-2 rounded-lg bg-secondary shrink-0">
+                <Award className="h-4 w-4 text-muted-foreground" />
               </div>
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Nota Mais Baixa' : 'Lowest'}</p>
-                <p className="text-3xl font-bold text-foreground">{lowestGrade}</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6 flex items-center justify-center">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-secondary">
-                <BookOpen className="h-6 w-6 text-muted-foreground" />
-              </div>
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">ECTS</p>
-                <p className="text-3xl font-bold text-foreground">{totalEcts}</p>
+              <div>
+                <p className="text-xs text-muted-foreground">{language === 'pt' ? 'Nota Mais Alta' : 'Highest'}</p>
+                <p className="text-xl font-bold text-foreground">{highestGrade}</p>
               </div>
             </div>
           </Card>
 
-          <Card className="p-6 flex items-center justify-center">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-secondary">
-                <BarChart3 className="h-6 w-6 text-muted-foreground" />
+          <Card className="px-4 py-2.5 flex items-center">
+            <div className="flex items-center gap-3 w-full">
+              <div className="p-2 rounded-lg bg-secondary shrink-0">
+                <TrendingDown className="h-4 w-4 text-muted-foreground" />
               </div>
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">{language === 'pt' ? 'Cadeiras' : 'Subjects'}</p>
-                <p className="text-3xl font-bold text-foreground">{completedSubjects.length}/{subjects.length}</p>
+              <div>
+                <p className="text-xs text-muted-foreground">{language === 'pt' ? 'Nota Mais Baixa' : 'Lowest'}</p>
+                <p className="text-xl font-bold text-foreground">{lowestGrade}</p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="px-4 py-2.5 flex items-center">
+            <div className="flex items-center gap-3 w-full">
+              <div className="p-2 rounded-lg bg-secondary shrink-0">
+                <BookOpen className="h-4 w-4 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">ECTS</p>
+                <p className="text-xl font-bold text-foreground">{totalEcts}</p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="px-4 py-2.5 flex items-center">
+            <div className="flex items-center gap-3 w-full">
+              <div className="p-2 rounded-lg bg-secondary shrink-0">
+                <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">{language === 'pt' ? 'Cadeiras' : 'Subjects'}</p>
+                <p className="text-xl font-bold text-foreground">{completedSubjects.length}/{subjects.length}</p>
               </div>
             </div>
           </Card>
