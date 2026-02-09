@@ -1,4 +1,4 @@
-import { DragEvent } from "react";
+import { DragEvent, useMemo } from "react";
 import { format, isToday, isSameDay } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { GripVertical, BookOpen, FileText } from "lucide-react";
@@ -34,17 +34,38 @@ export function WeekView({
   onDragStart,
   onDrop,
 }: WeekViewProps) {
+  // Pre-compute event positions for O(1) lookup instead of O(n) filtering
+  const eventsByPosition = useMemo(() => {
+    const classMap = new Map<string, ScheduleEvent[]>();
+    const eventMap = new Map<string, ScheduleEvent[]>();
+
+    syncedEvents.forEach(evt => {
+      if (evt.category === 'class' && evt.recurring && evt.day !== undefined) {
+        // Recurring classes indexed by day and time
+        const key = `${evt.day}-${evt.startTime}`;
+        if (!classMap.has(key)) classMap.set(key, []);
+        classMap.get(key)!.push(evt);
+      } else if (evt.date && !evt.recurring) {
+        // Non-recurring events indexed by date and time
+        weekDays.forEach((weekDay, dayIndex) => {
+          if (isSameDay(evt.date!, weekDay)) {
+            const key = `${dayIndex}-${evt.startTime}`;
+            if (!eventMap.has(key)) eventMap.set(key, []);
+            eventMap.get(key)!.push(evt);
+          }
+        });
+      }
+    });
+
+    return { classMap, eventMap };
+  }, [syncedEvents, weekDays]);
+
   const getClassesStartsAt = (dayIndex: number, time: string) => {
-    return syncedEvents.filter(evt =>
-      evt.category === 'class' && evt.recurring && evt.day === dayIndex && evt.startTime === time
-    );
+    return eventsByPosition.classMap.get(`${dayIndex}-${time}`) || [];
   };
 
   const getEventsStartingAt = (dayIndex: number, time: string) => {
-    const targetDate = weekDays[dayIndex];
-    return syncedEvents.filter(evt =>
-      evt.date && !evt.recurring && isSameDay(evt.date, targetDate) && evt.startTime === time
-    );
+    return eventsByPosition.eventMap.get(`${dayIndex}-${time}`) || [];
   };
 
   const getEventDuration = (evt: ScheduleEvent) => {

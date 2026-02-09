@@ -3,6 +3,8 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useExams } from "@/hooks/use-exams";
 import { useAssignments } from "@/hooks/use-assignments";
 import { useSubjects } from "@/hooks/use-subjects";
+import { useAcademicEvents, useCreateAcademicEvent, useUpdateAcademicEvent, useDeleteAcademicEvent } from "@/hooks/use-academic-events";
+import type { EventType } from "@/services/academic-events.service";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -32,20 +34,54 @@ const Schedule = () => {
   const { exams } = useExams();
   const { assignments } = useAssignments();
   const { subjects = [] } = useSubjects();
+  const { events: academicEvents } = useAcademicEvents();
+  const createEventMutation = useCreateAcademicEvent();
+  const updateEventMutation = useUpdateAcademicEvent();
+  const deleteEventMutation = useDeleteAcademicEvent();
 
-  // Helper to get subject info
-  const getSubject = (subjectId: string | null) => {
-    return subjects.find(s => s.id === subjectId);
-  };
+  // Helper to get subject info - optimized with Map for O(1) lookup
+  const subjectsMap = useMemo(() =>
+    new Map(subjects.map(s => [s.id, s])),
+    [subjects]
+  );
+
+  const getSubject = useCallback((subjectId: string | null) => {
+    return subjectId ? subjectsMap.get(subjectId) : undefined;
+  }, [subjectsMap]);
 
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const [events, setEvents] = useState<ScheduleEvent[]>([]);
+  const [localEvents, setLocalEvents] = useState<ScheduleEvent[]>([]); // Only for non-persisted events
   const [tasks, setTasks] = useState<Task[]>([]);
 
-  // Convert exams and assignments to schedule events
-  const syncedEvents = useMemo(() => {
-    const examEvents: ScheduleEvent[] = exams
+  // Convert academic events from database to ScheduleEvent format
+  const persistedEvents = useMemo((): ScheduleEvent[] => {
+    return academicEvents.map(event => {
+      const startDate = parseISO(event.start_time);
+      const endDate = parseISO(event.end_time);
+      return {
+        id: event.id,
+        title: event.title,
+        abbreviation: event.title.slice(0, 3).toUpperCase(),
+        description: event.description || undefined,
+        location: event.location || undefined,
+        category: (event.event_type as EventCategory) || 'other',
+        date: startDate,
+        startTime: format(startDate, 'HH:mm'),
+        endTime: format(endDate, 'HH:mm'),
+        recurring: event.is_recurring || false,
+        day: event.is_recurring ? startDate.getDay() : undefined,
+        isPersisted: true,
+      };
+    });
+  }, [academicEvents]);
+
+  // Combined events: local (non-persisted) + persisted from database
+  const events = useMemo(() => [...localEvents, ...persistedEvents], [localEvents, persistedEvents]);
+
+  // Convert exams and assignments to schedule events - optimized with separate memos
+  const examEvents = useMemo((): ScheduleEvent[] => {
+    return exams
       .filter(exam => !exam.is_completed && differenceInDays(parseISO(exam.date), new Date()) >= 0)
       .map(exam => {
         const examDate = parseISO(exam.date);
@@ -70,8 +106,10 @@ const Schedule = () => {
           isSynced: true,
         };
       });
+  }, [exams, getSubject, language]);
 
-    const assignmentEvents: ScheduleEvent[] = assignments
+  const assignmentEvents = useMemo((): ScheduleEvent[] => {
+    return assignments
       .filter(a => a.status !== 'completed' && a.due_date)
       .map(assignment => {
         const subject = getSubject(assignment.subject_id);
@@ -88,9 +126,12 @@ const Schedule = () => {
           isSynced: true,
         };
       });
+  }, [assignments, getSubject]);
 
-    return [...events, ...examEvents, ...assignmentEvents];
-  }, [events, exams, assignments, language, subjects]);
+  const syncedEvents = useMemo(() =>
+    [...events, ...examEvents, ...assignmentEvents],
+    [events, examEvents, assignmentEvents]
+  );
 
   // View state
   const [viewMode, setViewMode] = useState<'week' | 'month'>('week');
@@ -111,7 +152,10 @@ const Schedule = () => {
   const [draggedEvent, setDraggedEvent] = useState<ScheduleEvent | null>(null);
 
   const weekStart = startOfWeek(currentWeek, { weekStartsOn: 1 });
-  const weekDays = Array.from({ length: 5 }, (_, i) => addDays(weekStart, i));
+  const weekDays = useMemo(() =>
+    Array.from({ length: 5 }, (_, i) => addDays(weekStart, i)),
+    [weekStart]
+  );
 
   // Reset form
   const resetForm = () => {
@@ -160,43 +204,59 @@ const Schedule = () => {
     setIsEventDialogOpen(true);
   };
 
-  // Save event (add or update)
-  const saveEvent = () => {
+  // Save event (add or update) - now persists to database
+  const saveEvent = async () => {
     if (!eventForm.title.trim()) return;
 
-    if (editingEvent) {
-      setEvents(events.map(e => e.id === editingEvent.id ? {
-        ...e,
-        title: eventForm.title,
-        abbreviation: eventForm.abbreviation || undefined,
-        description: eventForm.description || undefined,
-        location: eventForm.location || undefined,
-        category: eventForm.category,
-        classType: eventForm.category === 'class' ? eventForm.classType : undefined,
-        startTime: eventForm.startTime,
-        endTime: eventForm.endTime,
-        day: eventForm.recurring ? eventForm.day : undefined,
-        date: !eventForm.recurring ? selectedDate : undefined,
-        recurring: eventForm.recurring,
-      } : e));
-      toast.success(language === 'pt' ? 'Evento atualizado' : 'Event updated');
-    } else {
-      const newEvent: ScheduleEvent = {
-        id: Date.now().toString(),
-        title: eventForm.title,
-        abbreviation: eventForm.abbreviation || undefined,
-        description: eventForm.description || undefined,
-        location: eventForm.location || undefined,
-        category: eventForm.category,
-        classType: eventForm.category === 'class' ? eventForm.classType : undefined,
-        startTime: eventForm.startTime,
-        endTime: eventForm.endTime,
-        day: eventForm.recurring ? eventForm.day : undefined,
-        date: !eventForm.recurring ? selectedDate : undefined,
-        recurring: eventForm.recurring,
-      };
-      setEvents([...events, newEvent]);
-      toast.success(language === 'pt' ? 'Evento adicionado' : 'Event added');
+    // Calculate start and end times based on form data
+    const eventDate = eventForm.recurring
+      ? (() => {
+          // For recurring, use the next occurrence of the selected day
+          const today = new Date();
+          const daysUntil = (eventForm.day - today.getDay() + 7) % 7;
+          return addDays(today, daysUntil);
+        })()
+      : selectedDate;
+
+    const [startHours, startMinutes] = eventForm.startTime.split(':').map(Number);
+    const [endHours, endMinutes] = eventForm.endTime.split(':').map(Number);
+
+    const startTime = new Date(eventDate);
+    startTime.setHours(startHours, startMinutes, 0, 0);
+
+    const endTime = new Date(eventDate);
+    endTime.setHours(endHours, endMinutes, 0, 0);
+
+    const eventData = {
+      title: eventForm.title,
+      description: eventForm.description || null,
+      location: eventForm.location || null,
+      event_type: eventForm.category as EventType,
+      start_time: startTime.toISOString(),
+      end_time: endTime.toISOString(),
+      is_recurring: eventForm.recurring,
+      recurrence_rule: eventForm.recurring ? `BYDAY=${['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][eventForm.day]}` : null,
+      subject_id: null, // Could be linked to a subject in the future
+    };
+
+    try {
+      if (editingEvent && (editingEvent as any).isPersisted) {
+        // Update existing persisted event
+        await updateEventMutation.mutateAsync({ id: editingEvent.id, updates: eventData });
+        toast.success(language === 'pt' ? 'Evento atualizado' : 'Event updated');
+      } else if (editingEvent) {
+        // Update local event (convert to persisted)
+        setLocalEvents(localEvents.filter(e => e.id !== editingEvent.id));
+        await createEventMutation.mutateAsync(eventData);
+        toast.success(language === 'pt' ? 'Evento guardado' : 'Event saved');
+      } else {
+        // Create new event
+        await createEventMutation.mutateAsync(eventData);
+        toast.success(language === 'pt' ? 'Evento adicionado' : 'Event added');
+      }
+    } catch (error) {
+      console.error('Error saving event:', error);
+      toast.error(language === 'pt' ? 'Erro ao guardar evento' : 'Error saving event');
     }
 
     setIsEventDialogOpen(false);
@@ -204,9 +264,24 @@ const Schedule = () => {
     resetForm();
   };
 
-  const deleteEvent = (id: string) => {
-    setEvents(events.filter(e => e.id !== id));
-    toast.success(language === 'pt' ? 'Evento removido' : 'Event removed');
+  const deleteEvent = async (id: string) => {
+    const event = events.find(e => e.id === id);
+
+    if (event && (event as any).isPersisted) {
+      // Delete from database
+      try {
+        await deleteEventMutation.mutateAsync(id);
+        toast.success(language === 'pt' ? 'Evento removido' : 'Event removed');
+      } catch (error) {
+        console.error('Error deleting event:', error);
+        toast.error(language === 'pt' ? 'Erro ao remover evento' : 'Error removing event');
+      }
+    } else {
+      // Delete from local state
+      setLocalEvents(localEvents.filter(e => e.id !== id));
+      toast.success(language === 'pt' ? 'Evento removido' : 'Event removed');
+    }
+
     setIsEventDialogOpen(false);
   };
 
@@ -246,9 +321,10 @@ const Schedule = () => {
   };
 
   const handleEventDrop = useCallback((dayIndex: number, time: string) => {
-    if (draggedEvent) {
+    if (draggedEvent && !(draggedEvent as any).isPersisted) {
+      // Only allow dragging local (non-persisted) events
       const duration = getEventDuration(draggedEvent);
-      setEvents(prev => prev.map(e =>
+      setLocalEvents(prev => prev.map(e =>
         e.id === draggedEvent.id
           ? {
             ...e,
@@ -264,15 +340,15 @@ const Schedule = () => {
     }
   }, [draggedEvent, weekDays, language]);
 
-  const handleCellClick = (dayIndex: number, time: string) => {
+  const handleCellClick = useCallback((dayIndex: number, time: string) => {
     setSelectedDate(weekDays[dayIndex]);
     openNewEventDialog(dayIndex, time);
-  };
+  }, [weekDays]);
 
-  const handleMonthDayClick = (day: Date) => {
+  const handleMonthDayClick = useCallback((day: Date) => {
     setSelectedDate(day);
     setIsDayDetailOpen(true);
-  };
+  }, []);
 
   return (
     <DashboardLayout>

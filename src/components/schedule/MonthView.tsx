@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isToday, isSameDay } from "date-fns";
 import { CheckSquare } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -27,16 +28,70 @@ export function MonthView({
   const startDayOfWeek = getDay(monthStart);
   const adjustedStartDay = startDayOfWeek === 0 ? 6 : startDayOfWeek - 1;
 
+  // Pre-group events by date for O(1) lookup instead of O(n) filtering
+  const eventsByDay = useMemo(() => {
+    const map = new Map<string, ScheduleEvent[]>();
+
+    // Process recurring events (by day of week)
+    const recurringByDayOfWeek = new Map<number, ScheduleEvent[]>();
+    syncedEvents.forEach(evt => {
+      if (evt.recurring && evt.day !== undefined) {
+        if (!recurringByDayOfWeek.has(evt.day)) {
+          recurringByDayOfWeek.set(evt.day, []);
+        }
+        recurringByDayOfWeek.get(evt.day)!.push(evt);
+      }
+    });
+
+    // Add recurring and non-recurring events for each day in month
+    daysInMonth.forEach(date => {
+      const dateKey = format(date, 'yyyy-MM-dd');
+      const dayOfWeek = getDay(date);
+      const adjustedDayIndex = dayOfWeek === 0 ? 4 : dayOfWeek - 1;
+
+      const events: ScheduleEvent[] = [];
+
+      // Add recurring events for this day of week
+      const recurringEvents = recurringByDayOfWeek.get(adjustedDayIndex) || [];
+      events.push(...recurringEvents);
+
+      // Add non-recurring events for this specific date
+      syncedEvents.forEach(evt => {
+        if (evt.date && !evt.recurring && isSameDay(evt.date, date)) {
+          events.push(evt);
+        }
+      });
+
+      if (events.length > 0) {
+        map.set(dateKey, events);
+      }
+    });
+
+    return map;
+  }, [syncedEvents, daysInMonth]);
+
+  const tasksByDay = useMemo(() => {
+    const map = new Map<string, Task[]>();
+
+    tasks.forEach(task => {
+      if (task.dueDate) {
+        const dateKey = format(task.dueDate, 'yyyy-MM-dd');
+        if (!map.has(dateKey)) {
+          map.set(dateKey, []);
+        }
+        map.get(dateKey)!.push(task);
+      }
+    });
+
+    return map;
+  }, [tasks]);
+
   const getEventsForDay = (date: Date) => {
-    const dayOfWeek = getDay(date);
-    const adjustedDayIndex = dayOfWeek === 0 ? 4 : dayOfWeek - 1;
-    const recurringEvents = syncedEvents.filter(e => e.recurring && e.day === adjustedDayIndex);
-    const nonRecurringEvents = syncedEvents.filter(e => e.date && isSameDay(e.date, date) && !e.recurring);
-    return [...recurringEvents, ...nonRecurringEvents];
+    return eventsByDay.get(format(date, 'yyyy-MM-dd')) || [];
   };
 
   const getTasksForDay = (date: Date) => {
-    return tasks.filter(t => t.dueDate && isSameDay(t.dueDate, date));
+    return tasksByDay.get(format(date, 'yyyy-MM-dd')) || [];
   };
 
   const weekDayLabels = language === 'pt'

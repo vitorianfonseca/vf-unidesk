@@ -16,6 +16,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import type { Subject } from "@/types/subjects";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 export function CoursesSection() {
   const { t, language } = useLanguage();
@@ -24,6 +25,7 @@ export function CoursesSection() {
   const deleteSubject = useDeleteSubject();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { confirm, ConfirmDialog } = useConfirmDialog();
 
   // Edit subject state
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
@@ -75,9 +77,13 @@ export function CoursesSection() {
   };
 
   const handleDeleteSubject = async (subject: Subject) => {
-    if (!confirm(`Tens a certeza que queres eliminar a cadeira "${subject.name}"? Esta ação não pode ser revertida.`)) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: 'Eliminar cadeira',
+      description: `Tens a certeza que queres eliminar a cadeira "${subject.name}"? Esta ação não pode ser revertida.`,
+      confirmLabel: 'Eliminar',
+      destructive: true,
+    });
+    if (!confirmed) return;
 
     try {
       await deleteSubject.mutateAsync(subject.id);
@@ -194,6 +200,7 @@ export function CoursesSection() {
           </div>
         </DialogContent>
       </Dialog>
+      <ConfirmDialog />
     </section>
   );
 }
