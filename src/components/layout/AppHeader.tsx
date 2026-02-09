@@ -1,6 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, MessageSquare, Bell, User, LogOut } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Search, User, LogOut } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import {
@@ -10,6 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { GlobalSearch } from "./GlobalSearch";
+import { NotificationsDropdown } from "./NotificationsDropdown";
 
 interface AppHeaderProps {
   showSearch?: boolean;
@@ -19,6 +21,7 @@ interface AppHeaderProps {
 export function AppHeader({ showSearch = true, showNotifications = true }: AppHeaderProps) {
   const { user, signOut } = useAuth();
   const { profile } = useProfile();
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const displayName = profile?.first_name
     ? `${profile.first_name} ${profile.last_name || ''}`.trim()
@@ -31,34 +34,25 @@ export function AppHeader({ showSearch = true, showNotifications = true }: AppHe
   return (
     <header className="h-16 border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
       <div className="h-full px-6 flex items-center justify-between">
-        {/* Search */}
+        {/* Search trigger */}
         {showSearch ? (
-          <div className="relative w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="search"
-              placeholder="Pesquisar..."
-              className="pl-10 bg-secondary/50 border-0 focus-visible:ring-1 focus-visible:ring-primary/20"
-            />
-          </div>
+          <button
+            onClick={() => setSearchOpen(true)}
+            className="relative w-80 flex items-center gap-2 px-3 py-2 rounded-md bg-secondary/50 text-muted-foreground text-sm hover:bg-secondary transition-colors"
+          >
+            <Search className="h-4 w-4" />
+            <span>Pesquisar...</span>
+            <kbd className="ml-auto pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+              <span className="text-xs">⌘</span>K
+            </kbd>
+          </button>
         ) : (
           <div />
         )}
 
         {/* Actions */}
         <div className="flex items-center gap-1">
-          {showNotifications && (
-            <>
-              <button className="relative p-2.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-secondary transition-all">
-                <MessageSquare className="h-5 w-5" strokeWidth={1.5} />
-                <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-primary rounded-full border-2 border-card" />
-              </button>
-              <button className="relative p-2.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-secondary transition-all">
-                <Bell className="h-5 w-5" strokeWidth={1.5} />
-                <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-primary rounded-full border-2 border-card" />
-              </button>
-            </>
-          )}
+          {showNotifications && <NotificationsDropdown />}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -98,6 +92,8 @@ export function AppHeader({ showSearch = true, showNotifications = true }: AppHe
           </DropdownMenu>
         </div>
       </div>
+
+      <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
     </header>
   );
 }

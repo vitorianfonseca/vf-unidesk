@@ -3,6 +3,17 @@ import type { Note } from '@/types/subjects';
 import type { Json } from '@/integrations/supabase/types';
 
 export const notesService = {
+  // Get all notes for the current user
+  async getAll(): Promise<Note[]> {
+    const { data, error } = await supabase
+      .from('notes')
+      .select('*')
+      .order('updated_at', { ascending: false });
+
+    if (error) throw error;
+    return data as Note[];
+  },
+
   // Get all notes for a subject
   async getBySubject(subjectId: string): Promise<Note[]> {
     const { data, error } = await supabase
