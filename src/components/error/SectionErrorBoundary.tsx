@@ -1,4 +1,5 @@
 import React from 'react';
+import * as Sentry from '@sentry/react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -29,6 +30,9 @@ export class SectionErrorBoundary extends React.Component<Props, State> {
     if (import.meta.env.DEV) {
       console.error(`Error in ${this.props.sectionName || 'section'}:`, error, errorInfo);
     }
+    Sentry.captureException(error, {
+      extra: { sectionName: this.props.sectionName, componentStack: errorInfo.componentStack },
+    });
   }
 
   handleReset = () => {

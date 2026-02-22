@@ -4,6 +4,18 @@ import userEvent from '@testing-library/user-event';
 import { AppSidebar } from './AppSidebar';
 
 // Mock the hooks
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({
+    user: { id: '1', email: 'test@test.com' },
+    session: null,
+    loading: false,
+    signUp: vi.fn(),
+    signIn: vi.fn(),
+    signInWithGoogle: vi.fn(),
+    signOut: vi.fn(),
+  }),
+}));
+
 vi.mock('@/hooks/useLanguage', () => ({
   useLanguage: () => ({
     t: (key: string) => {
@@ -69,16 +81,14 @@ describe('AppSidebar component', () => {
   it('should hide text labels when collapsed', () => {
     render(<AppSidebar collapsed={true} onToggle={() => {}} />);
 
-    // When collapsed, text should have w-0 and opacity-0 classes
-    const dashboardText = screen.getByText('Dashboard');
-    expect(dashboardText).toHaveClass('w-0', 'opacity-0');
+    // When collapsed, text labels are conditionally not rendered
+    expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();
   });
 
   it('should show text labels when expanded', () => {
     render(<AppSidebar collapsed={false} onToggle={() => {}} />);
 
-    const dashboardText = screen.getByText('Dashboard');
-    expect(dashboardText).toHaveClass('w-auto', 'opacity-100');
+    expect(screen.getByText('Dashboard')).toBeInTheDocument();
   });
 
   it('should have correct navigation links', () => {

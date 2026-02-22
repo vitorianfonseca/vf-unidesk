@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { assignmentSchema } from '@/schemas/assignments.schema';
+import type { z } from 'zod';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useAssignments, useCreateAssignment, useUpdateAssignment, useDeleteAssignment, useUpdateAssignmentStatus } from '@/hooks/use-assignments';
@@ -17,6 +21,9 @@ import { format, differenceInDays, parseISO } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
+
+type AssignmentFormData = z.infer<typeof assignmentSchema>;
 
 export default function Assignments() {
   const { language } = useLanguage();
@@ -31,12 +38,15 @@ export default function Assignments() {
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const [filter, setFilter] = useState<'all' | AssignmentStatus>('all');
 
-  const [form, setForm] = useState({
-    title: '',
-    subject_id: '',
-    description: '',
-    due_date: '',
-    priority: 'medium' as Priority,
+  const form = useForm<AssignmentFormData>({
+    resolver: zodResolver(assignmentSchema),
+    defaultValues: {
+      title: '',
+      subject_id: '',
+      description: '',
+      due_date: '',
+      priority: 'medium',
+    },
   });
 
   // Helper to get subject info
@@ -104,13 +114,13 @@ export default function Assignments() {
 
   const openNewAssignment = () => {
     setEditingAssignment(null);
-    setForm({ title: '', subject_id: '', description: '', due_date: '', priority: 'medium' });
+    form.reset({ title: '', subject_id: '', description: '', due_date: '', priority: 'medium' });
     setIsDialogOpen(true);
   };
 
   const openEditAssignment = (assignment: Assignment) => {
     setEditingAssignment(assignment);
-    setForm({
+    form.reset({
       title: assignment.title,
       subject_id: assignment.subject_id || '',
       description: assignment.description || '',
@@ -120,18 +130,13 @@ export default function Assignments() {
     setIsDialogOpen(true);
   };
 
-  const saveAssignment = async () => {
-    if (!form.title) {
-      toast.error(language === 'pt' ? 'Preenche o título' : 'Fill in the title');
-      return;
-    }
-
+  const saveAssignment = form.handleSubmit(async (data) => {
     const assignmentData = {
-      title: form.title,
-      subject_id: form.subject_id || null,
-      description: form.description || null,
-      due_date: form.due_date ? new Date(form.due_date).toISOString() : null,
-      priority: form.priority,
+      title: data.title,
+      subject_id: data.subject_id || null,
+      description: data.description || null,
+      due_date: data.due_date ? new Date(data.due_date).toISOString() : null,
+      priority: data.priority,
       status: 'pending' as AssignmentStatus,
       grade: null,
       max_grade: null,
@@ -145,19 +150,20 @@ export default function Assignments() {
         await createAssignmentMutation.mutateAsync(assignmentData);
         toast.success(language === 'pt' ? 'Trabalho adicionado' : 'Assignment added');
       }
+      form.reset();
       setIsDialogOpen(false);
     } catch (error) {
-      console.error('Error saving assignment:', error);
+      logger.error('Error saving assignment', error);
       toast.error(language === 'pt' ? 'Erro ao guardar trabalho' : 'Error saving assignment');
     }
-  };
+  });
 
   const deleteAssignment = async (id: string) => {
     try {
       await deleteAssignmentMutation.mutateAsync(id);
       toast.success(language === 'pt' ? 'Trabalho removido' : 'Assignment removed');
     } catch (error) {
-      console.error('Error deleting assignment:', error);
+      logger.error('Error deleting assignment', error);
       toast.error(language === 'pt' ? 'Erro ao remover trabalho' : 'Error removing assignment');
     }
   };
@@ -167,7 +173,7 @@ export default function Assignments() {
       await updateStatusMutation.mutateAsync({ id, status });
       toast.success(language === 'pt' ? 'Estado atualizado' : 'Status updated');
     } catch (error) {
-      console.error('Error updating status:', error);
+      logger.error('Error updating status', error);
       toast.error(language === 'pt' ? 'Erro ao atualizar estado' : 'Error updating status');
     }
   };
@@ -380,18 +386,20 @@ export default function Assignments() {
             <div className="space-y-2">
               <Label>{language === 'pt' ? 'Título' : 'Title'}</Label>
               <Input
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                {...form.register('title')}
                 placeholder={language === 'pt' ? 'Projeto Final' : 'Final Project'}
               />
+              {form.formState.errors.title && (
+                <p className="text-destructive text-sm">{form.formState.errors.title.message}</p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Cadeira' : 'Subject'}</Label>
                 <Select
-                  value={form.subject_id}
-                  onValueChange={(v) => setForm({ ...form, subject_id: v })}
+                  value={form.watch('subject_id')}
+                  onValueChange={(v) => form.setValue('subject_id', v)}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder={language === 'pt' ? 'Selecionar...' : 'Select...'} />
@@ -404,10 +412,13 @@ export default function Assignments() {
                     ))}
                   </SelectContent>
                 </Select>
+                {form.formState.errors.subject_id && (
+                  <p className="text-destructive text-sm">{form.formState.errors.subject_id.message}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Prioridade' : 'Priority'}</Label>
-                <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v as Priority })}>
+                <Select value={form.watch('priority')} onValueChange={(v) => form.setValue('priority', v as Priority)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -417,6 +428,9 @@ export default function Assignments() {
                     <SelectItem value="high">{language === 'pt' ? 'Alta' : 'High'}</SelectItem>
                   </SelectContent>
                 </Select>
+                {form.formState.errors.priority && (
+                  <p className="text-destructive text-sm">{form.formState.errors.priority.message}</p>
+                )}
               </div>
             </div>
 
@@ -424,19 +438,23 @@ export default function Assignments() {
               <Label>{language === 'pt' ? 'Data de Entrega' : 'Due Date'}</Label>
               <Input
                 type="date"
-                value={form.due_date}
-                onChange={(e) => setForm({ ...form, due_date: e.target.value })}
+                {...form.register('due_date')}
               />
+              {form.formState.errors.due_date && (
+                <p className="text-destructive text-sm">{form.formState.errors.due_date.message}</p>
+              )}
             </div>
 
             <div className="space-y-2">
               <Label>{language === 'pt' ? 'Descrição' : 'Description'}</Label>
               <Textarea
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                {...form.register('description')}
                 placeholder={language === 'pt' ? 'Descreve o trabalho...' : 'Describe the assignment...'}
                 rows={3}
               />
+              {form.formState.errors.description && (
+                <p className="text-destructive text-sm">{form.formState.errors.description.message}</p>
+              )}
             </div>
 
             <div className="flex gap-2 justify-end pt-4">

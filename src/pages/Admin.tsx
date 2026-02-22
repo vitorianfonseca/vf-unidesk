@@ -41,6 +41,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface UserProfile {
   id: string;
@@ -105,7 +106,7 @@ export default function Admin() {
       });
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.error('Error fetching users:', error);
+        logger.error('Error fetching users', error);
       }
       toast.error(language === 'pt' ? 'Erro ao carregar utilizadores' : 'Error loading users');
     } finally {
@@ -138,7 +139,7 @@ export default function Admin() {
       fetchUsers();
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.error('Error updating role:', error);
+        logger.error('Error updating role', error);
       }
       toast.error(language === 'pt' ? 'Erro ao alterar role' : 'Error changing role');
     }
@@ -162,7 +163,7 @@ export default function Admin() {
       fetchUsers();
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.error('Error deleting user:', error);
+        logger.error('Error deleting user', error);
       }
       toast.error(language === 'pt' ? 'Erro ao eliminar utilizador' : 'Error deleting user');
     }

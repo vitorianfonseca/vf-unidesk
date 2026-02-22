@@ -1,6 +1,5 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { FolderOpen, FolderPlus, MoreHorizontal, Plus, Edit, Trash2, ChevronRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +29,7 @@ interface FolderItemProps {
   expandedFolders: Set<string>;
   toggleFolder: (id: string) => void;
   depth?: number;
+  onMoveNote?: (noteId: string, targetFolderId: string | null) => void;
 }
 
 export const FolderItem = React.memo(function FolderItem({
@@ -51,124 +51,131 @@ export const FolderItem = React.memo(function FolderItem({
   expandedFolders,
   toggleFolder,
   depth = 0,
+  onMoveNote,
 }: FolderItemProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
   const notes = folder.notes || [];
   const subfolders = folder.children || folder.subfolders || [];
   const FolderIcon = getFolderIcon(folder.icon || 'folder');
-  const folderColorClass = getFolderColor(folder.color || 'default');
 
-  // Use the custom color directly if folder has a hex color
   const hasCustomColor = folder.color && folder.color.startsWith('#');
-  const iconStyle = hasCustomColor ? { color: folder.color } : undefined;
+  const iconColor = hasCustomColor ? folder.color : undefined;
+  const iconColorClass = !hasCustomColor ? getFolderColor(folder.color || 'default') : undefined;
 
-  // Animated content ref for smooth expand/collapse
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [contentHeight, setContentHeight] = useState<number | undefined>(expanded ? undefined : 0);
-  const [isAnimating, setIsAnimating] = useState(false);
-
-  useEffect(() => {
-    if (!contentRef.current) return;
-
-    if (expanded) {
-      const height = contentRef.current.scrollHeight;
-      setContentHeight(height);
-      setIsAnimating(true);
-      const timer = setTimeout(() => {
-        setContentHeight(undefined);
-        setIsAnimating(false);
-      }, 250);
-      return () => clearTimeout(timer);
-    } else {
-      const height = contentRef.current.scrollHeight;
-      setContentHeight(height);
-      // Force a reflow before setting to 0
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setContentHeight(0);
-          setIsAnimating(true);
-          const timer = setTimeout(() => setIsAnimating(false), 250);
-        });
-      });
-    }
-  }, [expanded]);
+  const hasChildren = notes.length > 0 || subfolders.length > 0;
 
   return (
-    <div className="mb-0.5" style={{ marginLeft: depth > 0 ? '12px' : 0 }}>
+    <div>
+      {/* Folder row */}
       <div
+        role="button"
         className={cn(
-          "w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[15px] transition-all duration-200 group cursor-pointer",
-          "hover:bg-secondary/50 active:scale-[0.99]"
+          'notion-item group',
+          isDragOver && 'notion-item--drag-over',
         )}
         onClick={onToggle}
-        title={folder.name}
+        onDragOver={e => {
+          if (e.dataTransfer.types.includes('application/note-id')) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            setIsDragOver(true);
+          }
+        }}
+        onDragEnter={e => {
+          if (e.dataTransfer.types.includes('application/note-id')) {
+            e.preventDefault();
+            setIsDragOver(true);
+          }
+        }}
+        onDragLeave={e => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setIsDragOver(false);
+        }}
+        onDrop={e => {
+          e.preventDefault();
+          setIsDragOver(false);
+          const noteId = e.dataTransfer.getData('application/note-id');
+          const sourceFolderId = e.dataTransfer.getData('application/note-folder');
+          if (noteId && sourceFolderId !== folder.id && onMoveNote) {
+            onMoveNote(noteId, folder.id);
+          }
+        }}
       >
-        {/* Chevron indicator */}
+        {/* Chevron — always takes up space; visible on hover or when expanded */}
         <ChevronRight
           className={cn(
-            "h-3 w-3 shrink-0 text-muted-foreground/60 transition-transform duration-200",
-            expanded && "rotate-90"
+            'notion-chevron',
+            expanded && 'notion-chevron--expanded',
+            !hasChildren && 'invisible',
           )}
         />
-        <div className="h-4 w-4 flex items-center justify-center shrink-0 transition-transform duration-200">
-          {expanded ? (
+
+        {/* Folder icon */}
+        {expanded
+          ? (
             <FolderOpen
-              className={cn("h-4 w-4 transition-all duration-200", !hasCustomColor && folderColorClass)}
-              style={iconStyle}
+              className={cn('notion-item-icon', iconColorClass)}
+              style={iconColor ? { color: iconColor } : undefined}
             />
           ) : (
             <FolderIcon
-              className={cn("h-4 w-4 transition-all duration-200", !hasCustomColor && folderColorClass)}
-              style={iconStyle}
+              className={cn('notion-item-icon', iconColorClass || 'text-foreground/45')}
+              style={iconColor ? { color: iconColor } : undefined}
             />
           )}
-        </div>
-        <span className="flex-1 truncate text-left text-muted-foreground transition-colors duration-150">{folder.name}</span>
+
+        {/* Name */}
+        <span className="notion-item-title">{folder.name}</span>
+
+        {/* Hover actions */}
         {!isReadMode && (
-          <div className="opacity-0 group-hover:opacity-100 flex items-center transition-opacity duration-150">
+          <div className="notion-item-actions">
+            {/* Quick add note inside this folder */}
+            <button
+              className="notion-action-btn"
+              title="Nova nota"
+              onClick={e => { e.stopPropagation(); onCreateNote(); }}
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+
+            {/* More options */}
             <DropdownMenu>
-              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                <Button variant="ghost" size="icon" className="h-6 w-6 transition-transform duration-150 hover:scale-110">
+              <DropdownMenuTrigger asChild onClick={e => e.stopPropagation()}>
+                <button className="notion-action-btn" title="Mais opções">
                   <MoreHorizontal className="h-3.5 w-3.5" />
-                </Button>
+                </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onCreateNote(); }}>
+                <DropdownMenuItem onClick={e => { e.stopPropagation(); onCreateNote(); }}>
                   <Plus className="mr-2 h-3.5 w-3.5" />
                   Nova nota
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onCreateSubfolder(); }}>
+                <DropdownMenuItem onClick={e => { e.stopPropagation(); onCreateSubfolder(); }}>
                   <FolderPlus className="mr-2 h-3.5 w-3.5" />
                   Nova subpasta
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onRenameFolder(); }}>
+                <DropdownMenuItem onClick={e => { e.stopPropagation(); onRenameFolder(); }}>
                   <Edit className="mr-2 h-3.5 w-3.5" />
                   Renomear
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDeleteFolder(); }} className="text-destructive">
+                <DropdownMenuItem
+                  onClick={e => { e.stopPropagation(); onDeleteFolder(); }}
+                  className="text-destructive focus:text-destructive"
+                >
                   <Trash2 className="mr-2 h-3.5 w-3.5" />
-                  Eliminar
+                  Eliminar pasta
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         )}
       </div>
-      {/* Animated content */}
-      <div
-        ref={contentRef}
-        className={cn(
-          "ml-3 overflow-hidden transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]",
-          !expanded && !isAnimating && "hidden"
-        )}
-        style={{
-          maxHeight: contentHeight !== undefined ? `${contentHeight}px` : undefined,
-          opacity: expanded ? 1 : 0,
-          transition: 'max-height 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease',
-        }}
-      >
-        <div className="mt-0.5">
+
+      {/* Children with Notion-style indent guide */}
+      {expanded && hasChildren && (
+        <div className="notion-indent-guide">
           {subfolders.map((subfolder: any) => (
             <FolderItem
               key={subfolder.id}
@@ -180,16 +187,17 @@ export const FolderItem = React.memo(function FolderItem({
               onTogglePin={onTogglePin}
               onDeleteNote={onDeleteNote}
               onRenameNote={onRenameNote}
-              onCreateNote={() => onCreateNote()}
+              onCreateNote={onCreateNote}
               onCreateSubfolder={onCreateSubfolder}
-              onRenameFolder={() => onRenameFolder()}
-              onDeleteFolder={() => onDeleteFolder()}
+              onRenameFolder={onRenameFolder}
+              onDeleteFolder={onDeleteFolder}
               isReadMode={isReadMode}
               getFolderIcon={getFolderIcon}
               getFolderColor={getFolderColor}
               expandedFolders={expandedFolders}
               toggleFolder={toggleFolder}
               depth={depth + 1}
+              onMoveNote={onMoveNote}
             />
           ))}
           {notes.map((n: any) => (
@@ -198,14 +206,14 @@ export const FolderItem = React.memo(function FolderItem({
               note={n}
               isSelected={selectedNoteId === n.id}
               onSelect={() => onNoteSelect(n.id)}
-              onTogglePin={(e) => onTogglePin(n.id, e)}
-              onDelete={(e) => onDeleteNote(n.id, e)}
+              onTogglePin={e => onTogglePin(n.id, e)}
+              onDelete={e => onDeleteNote(n.id, e)}
               onRename={() => onRenameNote(n.id, n.title)}
               isReadMode={isReadMode}
             />
           ))}
         </div>
-      </div>
+      )}
     </div>
   );
 });

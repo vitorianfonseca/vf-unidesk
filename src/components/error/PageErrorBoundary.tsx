@@ -1,4 +1,5 @@
 import React from 'react';
+import * as Sentry from '@sentry/react';
 import { AlertCircle, RefreshCw, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -27,6 +28,9 @@ export class PageErrorBoundary extends React.Component<Props, State> {
     if (import.meta.env.DEV) {
       console.error(`Page error in ${this.props.pageName || 'page'}:`, error, errorInfo);
     }
+    Sentry.captureException(error, {
+      extra: { pageName: this.props.pageName, componentStack: errorInfo.componentStack },
+    });
   }
 
   handleReload = () => {

@@ -15,6 +15,7 @@ import { format, startOfWeek, addDays, addWeeks, subWeeks, addMonths, subMonths,
 import { pt, enUS } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { logger } from '@/lib/logger';
 import {
   WeekView,
   MonthView,
@@ -255,7 +256,7 @@ const Schedule = () => {
         toast.success(language === 'pt' ? 'Evento adicionado' : 'Event added');
       }
     } catch (error) {
-      console.error('Error saving event:', error);
+      logger.error('Error saving event', error);
       toast.error(language === 'pt' ? 'Erro ao guardar evento' : 'Error saving event');
     }
 
@@ -273,7 +274,7 @@ const Schedule = () => {
         await deleteEventMutation.mutateAsync(id);
         toast.success(language === 'pt' ? 'Evento removido' : 'Event removed');
       } catch (error) {
-        console.error('Error deleting event:', error);
+        logger.error('Error deleting event', error);
         toast.error(language === 'pt' ? 'Erro ao remover evento' : 'Error removing event');
       }
     } else {

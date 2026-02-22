@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { AppSidebar, SIDEBAR_DEFAULT_WIDTH } from '@/components/layout/AppSidebar';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+// Tabs replaced with custom underline-style buttons
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { Json } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
-import { Plus, ArrowLeft, Folder, FolderPlus, Eye, Pencil, Upload, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star } from 'lucide-react';
+import { Plus, ArrowLeft, Folder, FolderPlus, Eye, Pencil, Upload, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSubject } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent } from '@/hooks/use-notes';
 import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder } from '@/hooks/use-folders';
-import { useResourceFolders, useCreateResourceFolder, useDeleteResourceFolder, useCreateResourceFiles, useDeleteResourceFile, useMigrateResources } from '@/hooks/use-resource-folders';
+import { useResourceFolders, useCreateResourceFolder, useDeleteResourceFolder, useCreateResourceFiles, useDeleteResourceFile, useMigrateResources, useMoveResourceFile } from '@/hooks/use-resource-folders';
 import { cn, getCssColorAsHex } from '@/lib/utils';
 import { seedDemoDataForSubject } from '@/utils/seed-demo-data';
 import { toast } from 'sonner';
@@ -25,6 +27,7 @@ import { GradesTab, type GradesTabRef } from '@/components/subjects/GradesTab';
 import type { ResourceFile, ResourceFolder } from '@/components/subjects/ResourceFolderItem';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { ColorPicker } from '@/components/ui/color-picker';
+import { logger } from '@/lib/logger';
 
 // Folder icons and colors
 const FOLDER_ICONS = [
@@ -60,6 +63,7 @@ type LocalNote = {
 export default function SubjectDetail() {
   const navigate = useNavigate();
   const { id: subjectId } = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
   const defaultFolderColor = getCssColorAsHex('--primary');
   const { data: subject, isLoading: subjectLoading } = useSubject(subjectId || '');
 
@@ -71,6 +75,19 @@ export default function SubjectDetail() {
     const saved = localStorage.getItem("sidebarWidth");
     return saved ? parseInt(saved, 10) : SIDEBAR_DEFAULT_WIDTH;
   });
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Listen for viewport changes
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 767px)');
+    const handler = (e: MediaQueryListEvent) => {
+      setIsMobile(e.matches);
+      if (!e.matches) setMobileSidebarOpen(false);
+    };
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
 
   // Notes state
   const { data: remoteNotes = [], isLoading: notesLoading } = useSubjectNotes(subjectId || '');
@@ -111,6 +128,26 @@ export default function SubjectDetail() {
     return 'notas';
   });
 
+  // Keyboard shortcuts for tabs (Alt+1, Alt+2, Alt+3)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
+        if (e.key === '1') {
+          e.preventDefault();
+          setActiveTab('notas');
+        } else if (e.key === '2') {
+          e.preventDefault();
+          setActiveTab('recursos');
+        } else if (e.key === '3') {
+          e.preventDefault();
+          setActiveTab('avaliacoes');
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   // Grades tab ref
   const gradesTabRef = useRef<GradesTabRef>(null);
 
@@ -137,6 +174,7 @@ export default function SubjectDetail() {
   const deleteResourceFolderMutation = useDeleteResourceFolder();
   const createResourceFilesMutation = useCreateResourceFiles();
   const deleteResourceFileMutation = useDeleteResourceFile();
+  const moveResourceFileMutation = useMoveResourceFile();
   const migrateResourcesMutation = useMigrateResources();
 
   const resourceFolders = resourceData?.folders ?? [];
@@ -182,7 +220,7 @@ export default function SubjectDetail() {
           toast.success('Recursos migrados para a cloud!');
         },
         onError: (error) => {
-          console.error('Migration error:', error);
+          logger.error('Migration error', error);
         },
       },
     );
@@ -198,7 +236,7 @@ export default function SubjectDetail() {
       folder_id: n.folder_id || undefined,
     }));
     setNotes(mapped);
-    if (!selectedId && mapped.length > 0) setSelectedId(mapped[0].id);
+    // Don't auto-select first note - show gallery view instead
   }, [remoteNotes]);
 
   const selectedNote = useMemo(() => {
@@ -224,7 +262,7 @@ export default function SubjectDetail() {
       setSelectedId(created.id);
       toast.success('Nota criada!', { id: 'create-note' });
     } catch (error) {
-      console.error('Erro ao criar nota:', error);
+      logger.error('Erro ao criar nota', error);
       toast.error('Erro ao criar nota', { id: 'create-note' });
     }
   };
@@ -246,7 +284,7 @@ export default function SubjectDetail() {
       setShowNewFolder(false);
       toast.success('Pasta criada!', { id: 'create-folder' });
     } catch (error) {
-      console.error('Erro ao criar pasta:', error);
+      logger.error('Erro ao criar pasta', error);
       toast.error('Erro ao criar pasta', { id: 'create-folder' });
     }
   };
@@ -264,7 +302,7 @@ export default function SubjectDetail() {
       {
         onSuccess: () => setIsSaving(false),
         onError: (error) => {
-          console.error('Erro ao guardar nota:', error);
+          logger.error('Erro ao guardar nota', error);
           toast.error('Erro ao guardar nota');
           setIsSaving(false);
         },
@@ -278,22 +316,26 @@ export default function SubjectDetail() {
     togglePinMutation.mutate(id);
   };
 
-  const deleteNote = async (id: string, e: React.MouseEvent) => {
+  const deleteNote = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    const confirmed = await confirm({
-      title: 'Eliminar nota',
-      description: 'Tens a certeza que queres eliminar esta nota? Esta ação não pode ser revertida.',
-      confirmLabel: 'Eliminar',
-      destructive: true,
-    });
-    if (!confirmed) return;
-    setNotes(prev => prev.filter(n => n.id !== id));
-    deleteNoteMutation.mutate(id);
-    if (selectedId === id) {
-      const remaining = notes.filter(n => n.id !== id);
-      if (remaining.length > 0) setSelectedId(remaining[0].id);
-      else setSelectedId('');
-    }
+    // setTimeout(0) defers the AlertDialog open until after the DropdownMenu has
+    // finished its close animation — avoids Radix UI focus-management conflicts.
+    setTimeout(async () => {
+      const confirmed = await confirm({
+        title: 'Eliminar nota',
+        description: 'Tens a certeza que queres eliminar esta nota? Esta ação não pode ser revertida.',
+        confirmLabel: 'Eliminar',
+        destructive: true,
+      });
+      if (!confirmed) return;
+      setNotes(prev => prev.filter(n => n.id !== id));
+      deleteNoteMutation.mutate(id);
+      if (selectedId === id) {
+        const remaining = notes.filter(n => n.id !== id);
+        if (remaining.length > 0) setSelectedId(remaining[0].id);
+        else setSelectedId('');
+      }
+    }, 0);
   };
 
   const toggleFolder = (folderId: string) => {
@@ -341,20 +383,22 @@ export default function SubjectDetail() {
     setRenameFolderName('');
   };
 
-  const deleteFolder = async (folderId: string) => {
-    const confirmed = await confirm({
-      title: 'Eliminar pasta',
-      description: 'Tens a certeza que queres eliminar esta pasta e todo o seu conteúdo? Esta ação não pode ser revertida.',
-      confirmLabel: 'Eliminar',
-      destructive: true,
-    });
-    if (!confirmed) return;
-    try {
-      await deleteFolderMutation.mutateAsync({ id: folderId, subjectId: subjectId || '' });
-      toast.success('Pasta eliminada');
-    } catch {
-      toast.error('Erro ao eliminar pasta');
-    }
+  const deleteFolder = (folderId: string) => {
+    setTimeout(async () => {
+      const confirmed = await confirm({
+        title: 'Eliminar pasta',
+        description: 'Tens a certeza que queres eliminar esta pasta e todo o seu conteúdo? Esta ação não pode ser revertida.',
+        confirmLabel: 'Eliminar',
+        destructive: true,
+      });
+      if (!confirmed) return;
+      try {
+        await deleteFolderMutation.mutateAsync({ id: folderId, subjectId: subjectId || '' });
+        toast.success('Pasta eliminada');
+      } catch {
+        toast.error('Erro ao eliminar pasta');
+      }
+    }, 0);
   };
 
   const handleSeedDemoData = async () => {
@@ -365,9 +409,38 @@ export default function SubjectDetail() {
     toast.loading('A criar dados de exemplo...', { id: 'seed' });
     const result = await seedDemoDataForSubject(subjectId);
     if (result.success) {
+      // Invalidate queries to refetch notes and folders
+      await queryClient.invalidateQueries({ queryKey: ['notes', subjectId] });
+      await queryClient.invalidateQueries({ queryKey: ['folders', subjectId] });
       toast.success('Dados de exemplo criados!', { id: 'seed' });
     } else {
       toast.error('Erro ao criar dados de exemplo', { id: 'seed' });
+    }
+  };
+
+  // Move note between folders (drag & drop)
+  const handleMoveNote = async (noteId: string, targetFolderId: string | null) => {
+    try {
+      await updateNoteMutation.mutateAsync({
+        id: noteId,
+        updates: { folder_id: targetFolderId },
+      });
+      // Also refresh folder tree to update note counts
+      queryClient.invalidateQueries({ queryKey: ['folders', 'tree', subjectId] });
+      toast.success(targetFolderId ? 'Nota movida para a pasta' : 'Nota movida para a raiz');
+    } catch {
+      toast.error('Erro ao mover nota');
+    }
+  };
+
+  // Move resource file between folders (drag & drop)
+  const handleMoveResourceFile = async (fileId: string, targetFolderId: string | null) => {
+    if (!subjectId) return;
+    try {
+      await moveResourceFileMutation.mutateAsync({ id: fileId, targetFolderId, subjectId });
+      toast.success(targetFolderId ? 'Ficheiro movido para a pasta' : 'Ficheiro movido para a raiz');
+    } catch {
+      toast.error('Erro ao mover ficheiro');
     }
   };
 
@@ -447,7 +520,7 @@ export default function SubjectDetail() {
       });
       toast.success('Ficheiro carregado!');
     } catch (error) {
-      console.error('Upload error:', error);
+      logger.error('Upload error', error);
       toast.error('Erro ao carregar ficheiro');
     } finally {
       setUploadTargetFolder(null);
@@ -468,16 +541,19 @@ export default function SubjectDetail() {
   // Error state
   if (!subjectLoading && !subject && subjectId) {
     return (
-      <div className="min-h-screen bg-background flex">
+      <div className="h-screen bg-background flex overflow-hidden">
         <AppSidebar
           collapsed={sidebarCollapsed}
           onToggle={handleSidebarToggle}
           width={sidebarWidth}
           onWidthChange={handleSidebarWidthChange}
+          isMobile={isMobile}
+          mobileOpen={mobileSidebarOpen}
+          onMobileOpenChange={setMobileSidebarOpen}
         />
         <div
           className="flex-1 flex flex-col items-center justify-center"
-          style={{ marginLeft: sidebarCollapsed ? '64px' : `${sidebarWidth}px` }}
+          style={{ marginLeft: isMobile ? 0 : (sidebarCollapsed ? 64 : sidebarWidth) }}
         >
           <div className="text-center max-w-md p-8">
             <div className="text-6xl mb-4">⚠️</div>
@@ -496,109 +572,130 @@ export default function SubjectDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="h-screen bg-background flex overflow-hidden">
       <AppSidebar
         collapsed={sidebarCollapsed}
         onToggle={handleSidebarToggle}
         width={sidebarWidth}
         onWidthChange={handleSidebarWidthChange}
+        isMobile={isMobile}
+        mobileOpen={mobileSidebarOpen}
+        onMobileOpenChange={setMobileSidebarOpen}
       />
 
       <div
         className="flex-1 flex flex-col overflow-hidden"
-        style={{ marginLeft: sidebarCollapsed ? '64px' : `${sidebarWidth}px` }}
+        style={{ marginLeft: isMobile ? 0 : (sidebarCollapsed ? 64 : sidebarWidth) }}
       >
-        <AppHeader />
+        <AppHeader onMenuClick={() => setMobileSidebarOpen(true)} />
 
         {/* Top bar */}
-        <div className="h-14 px-6 flex items-center justify-between bg-card shrink-0 border-b border-border">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/cadeiras')}>
-              <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
-            </Button>
-            <h1 className="text-lg font-semibold text-foreground">
-              {subject?.name || 'Cadeira'}
-            </h1>
-            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'notas' | 'recursos' | 'avaliacoes')}>
-              <TabsList className="h-8">
-                <TabsTrigger value="notas" className="text-xs px-3 h-7">Notas</TabsTrigger>
-                <TabsTrigger value="recursos" className="text-xs px-3 h-7">Recursos</TabsTrigger>
-                <TabsTrigger value="avaliacoes" className="text-xs px-3 h-7">Avaliações</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
-          <div className="flex items-center gap-3">
-            {isSaving && (
-              <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>A guardar...</span>
-              </div>
-            )}
-
-            {activeTab === 'notas' && !isReadMode && (
-              <Button size="sm" onClick={() => createNote()} disabled={!subjectId}>
-                <Plus className="h-4 w-4 mr-2" /> Nova nota
+        <div className="shrink-0 bg-card border-b border-border">
+          {/* Row 1: Back + Subject name + Actions */}
+          <div className="h-12 px-4 md:px-6 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/cadeiras')} className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground shrink-0">
+                <ArrowLeft className="h-4 w-4" />
               </Button>
-            )}
+              <h1 className="text-base md:text-lg font-semibold text-foreground truncate">
+                {subject?.name || 'Cadeira'}
+              </h1>
+            </div>
+            <div className="flex items-center gap-2">
+              {/* Tabs - Modern design with smooth animations */}
+              <div className="flex items-center gap-1 bg-secondary/50 rounded-xl p-1 mr-2">
+                {([
+                  { key: 'notas', label: 'Notas', shortcut: '1' },
+                  { key: 'recursos', label: 'Recursos', shortcut: '2' },
+                  { key: 'avaliacoes', label: 'Avaliações', shortcut: '3' },
+                ] as const).map(tab => (
+                  <button
+                    key={tab.key}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={cn(
+                      "relative px-4 py-1.5 text-sm font-medium rounded-lg transition-all duration-200 ease-out",
+                      "hover:bg-card/50",
+                      activeTab === tab.key
+                        ? "text-foreground bg-card shadow-sm scale-105"
+                        : "text-muted-foreground hover:text-foreground hover:scale-102"
+                    )}
+                    title={`${tab.label} (Alt+${tab.shortcut})`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
 
-            {activeTab === 'recursos' && (
-              <>
+              {isSaving && (
+                <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span className="text-xs">A guardar...</span>
+                </div>
+              )}
+
+              {activeTab === 'notas' && !isReadMode && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" disabled={!subjectId} variant="outline" className="h-8 px-3 text-xs">
+                      <Plus className="h-3.5 w-3.5 mr-1.5" />
+                      Novo
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuItem onClick={() => createNote()}>
+                      <FileText className="h-4 w-4 mr-2" />
+                      Nota
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setShowNewFolder(true)}>
+                      <Folder className="h-4 w-4 mr-2" />
+                      Pasta
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+
+              {activeTab === 'recursos' && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" className="h-8 px-3 text-xs">
+                      <Plus className="h-3.5 w-3.5 mr-1.5" />
+                      Novo
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuItem onClick={() => {
+                      setUploadTargetFolder(null);
+                      setShowMultiUpload(true);
+                    }}>
+                      <Upload className="h-4 w-4 mr-2" />
+                      Carregar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setShowNewResourceFolder(true)}>
+                      <FolderPlus className="h-4 w-4 mr-2" />
+                      Pasta
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+
+              {activeTab === 'avaliacoes' && (
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => {
-                    setUploadTargetFolder(null);
-                    setShowMultiUpload(true);
-                  }}
+                  onClick={() => gradesTabRef.current?.openNewGrade()}
+                  className="h-8 px-3 text-xs"
                 >
-                  <Upload className="h-4 w-4 mr-2" /> Carregar
+                  <Plus className="h-3.5 w-3.5 mr-1.5" />
+                  Nova
                 </Button>
-                <Button size="sm" onClick={() => setShowNewResourceFolder(true)}>
-                  <FolderPlus className="h-4 w-4 mr-2" /> Nova pasta
-                </Button>
-              </>
-            )}
-
-            {activeTab === 'avaliacoes' && (
-              <Button size="sm" onClick={() => gradesTabRef.current?.openNewGrade()}>
-                <Plus className="h-4 w-4 mr-2" /> Nova avaliação
-              </Button>
-            )}
-
-            {activeTab === 'notas' && (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => setIsReadMode(!isReadMode)}
-                      className={cn(
-                        "relative inline-flex h-9 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
-                        isReadMode ? "bg-primary" : "bg-muted"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "pointer-events-none flex h-7 w-7 items-center justify-center rounded-full bg-background shadow-lg ring-0 transition-transform",
-                          isReadMode ? "translate-x-8" : "translate-x-0.5"
-                        )}
-                      >
-                        {isReadMode ? (
-                          <Eye className="h-4 w-4 text-foreground" />
-                        ) : (
-                          <Pencil className="h-4 w-4 text-foreground" />
-                        )}
-                      </span>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>{isReadMode ? 'Modo Leitura' : 'Modo Edição'}</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
+              )}
+            </div>
           </div>
+
         </div>
 
         {/* Content area */}
-        <div className="flex-1 flex min-h-0 overflow-hidden" key={activeTab}>
+        <div className="flex-1 min-h-0 overflow-hidden w-full modern-tab-content" key={activeTab}>
           {activeTab === 'notas' && (
             <NotesTab
               notes={notes}
@@ -620,6 +717,7 @@ export default function SubjectDetail() {
               onRenameFolder={startRenameFolder}
               onDeleteFolder={deleteFolder}
               onSeedDemoData={handleSeedDemoData}
+              onMoveNote={handleMoveNote}
               folderTree={folderTree}
               expandedFolders={expandedFolders}
               toggleFolder={toggleFolder}
@@ -627,6 +725,7 @@ export default function SubjectDetail() {
               isLoading={notesLoading || subjectLoading || foldersLoading}
               getFolderIcon={getFolderIcon}
               getFolderColor={getFolderColor}
+              subjectId={subjectId}
             />
           )}
 
@@ -641,13 +740,13 @@ export default function SubjectDetail() {
                 setShowMultiUpload(true);
               }}
               onCreateFolder={(parentId) => {
-                setNewResourceFolderParentId(parentId);
                 setShowNewResourceFolder(true);
               }}
               onDeleteFolder={deleteResourceFolder}
               onDeleteFile={deleteResourceFile}
               getFolderIcon={getFolderIcon}
               getFolderColor={getFolderColor}
+              onMoveFile={handleMoveResourceFile}
             />
           )}
 

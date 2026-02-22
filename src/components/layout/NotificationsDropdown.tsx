@@ -46,14 +46,14 @@ export function NotificationsDropdown() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <div className="px-3 py-2">
-          <p className="text-sm font-medium text-foreground">Notificacoes</p>
-          <p className="text-xs text-muted-foreground">Proximos 7 dias</p>
+          <p className="text-sm font-medium text-foreground">Notificações</p>
+          <p className="text-xs text-muted-foreground">Próximos 7 dias</p>
         </div>
         <DropdownMenuSeparator />
 
         {totalItems === 0 ? (
           <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-            Sem notificacoes pendentes
+            Sem notificações pendentes
           </div>
         ) : (
           <>

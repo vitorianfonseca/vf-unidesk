@@ -1,15 +1,23 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { BlockNoteView } from '@blocknote/mantine';
-import { useCreateBlockNote } from '@blocknote/react';
+import { useCreateBlockNote, getDefaultReactSlashMenuItems, SuggestionMenuController } from '@blocknote/react';
+import { BlockNoteSchema, defaultBlockSpecs, createCodeBlockSpec } from '@blocknote/core';
+import { createHighlighter } from 'shiki';
 import '@blocknote/mantine/style.css';
 import '@blocknote/core/fonts/inter.css';
 import './blocknote-custom.css';
 import type { Json } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
-import { List } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useTheme } from '@/hooks/useTheme';
+import { logger } from '@/lib/logger';
+import { MathBlock } from './MathBlock';
+
+export interface HeadingItem {
+  id: string;
+  text: string;
+  level: number;
+}
 
 interface BlockNoteEditorProps {
   initialContent?: Json;
@@ -18,13 +26,33 @@ interface BlockNoteEditorProps {
   noteId?: string;
   className?: string;
   showOutline?: boolean;
+  onHeadingsChange?: (headings: HeadingItem[]) => void;
 }
 
-interface HeadingItem {
-  id: string;
-  text: string;
-  level: number;
-}
+// Code block with Shiki — github-light for light mode (BlockNote uses first loaded theme)
+// Dark mode gets correct background via CSS; token colors gracefully degrade on dark bg
+const codeBlock = createCodeBlockSpec({
+  createHighlighter: () =>
+    createHighlighter({
+      themes: ['github-light'],
+      langs: [
+        'javascript', 'typescript', 'jsx', 'tsx',
+        'python', 'java', 'c', 'cpp', 'csharp', 'go', 'rust', 'swift', 'kotlin',
+        'html', 'css', 'scss', 'json', 'yaml', 'toml', 'xml',
+        'sql', 'bash', 'shell', 'powershell',
+        'markdown', 'php', 'ruby', 'r', 'dart', 'lua',
+      ],
+    }),
+});
+
+// Schema with custom code block (Shiki) + math block — created once at module level
+const schema = BlockNoteSchema.create({
+  blockSpecs: {
+    ...defaultBlockSpecs,
+    codeBlock,
+    math: MathBlock,
+  },
+});
 
 // Helper function to normalize content - must be outside component to avoid recreating
 function normalizeContent(initialContent: Json | undefined): any[] {
@@ -62,10 +90,12 @@ export function BlockNoteEditor({
   noteId,
   className = '',
   showOutline = true,
+  onHeadingsChange,
 }: BlockNoteEditorProps) {
   const [isMounted, setIsMounted] = useState(false);
-  const [outlineOpen, setOutlineOpen] = useState(false);
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
+  const onHeadingsChangeRef = useRef(onHeadingsChange);
+  onHeadingsChangeRef.current = onHeadingsChange;
   const { resolvedTheme } = useTheme();
 
   // Normalize content synchronously using useMemo to ensure it's ready before editor creation
@@ -73,8 +103,9 @@ export function BlockNoteEditor({
     return normalizeContent(initialContent);
   }, [initialContent, noteId]);
 
-  // Create the editor instance with the normalized content
+  // Create the editor instance with the normalized content and custom schema
   const editor = useCreateBlockNote({
+    schema,
     initialContent: safeInitial,
     uploadFile: async (file: File) => {
       try {
@@ -136,9 +167,7 @@ export function BlockNoteEditor({
 
         return publicUrl;
       } catch (error) {
-        if (import.meta.env.DEV) {
-          console.error('File upload error:', error);
-        }
+        logger.error('File upload error', error);
         toast.error('Erro ao fazer upload do ficheiro');
         // Fallback to local blob URL (won't persist but allows preview)
         return URL.createObjectURL(file);
@@ -193,17 +222,25 @@ export function BlockNoteEditor({
     const updateHeadings = () => {
       const newHeadings = extractHeadings(editor.document);
       setHeadings(newHeadings);
+      onHeadingsChangeRef.current?.(newHeadings);
     };
 
-    // Debounce updates to avoid too many saves (300ms for faster feel)
+    // Debounce updates to avoid too many saves (800ms for better performance)
     let timeoutId: NodeJS.Timeout;
+    let headingsTimeoutId: NodeJS.Timeout;
     const debouncedChange = () => {
       hasPendingChanges.current = true;
       clearTimeout(timeoutId);
+      clearTimeout(headingsTimeoutId);
+
       timeoutId = setTimeout(() => {
         handleChange();
+      }, 800);
+
+      // Update headings less frequently for better performance
+      headingsTimeoutId = setTimeout(() => {
         updateHeadings();
-      }, 300);
+      }, 1500);
     };
 
     // Initial headings extraction
@@ -214,6 +251,7 @@ export function BlockNoteEditor({
 
     return () => {
       clearTimeout(timeoutId);
+      clearTimeout(headingsTimeoutId);
       // Only flush if there are actual pending changes
       if (hasPendingChanges.current && onChangeRef.current) {
         const content = editor.document;
@@ -245,100 +283,79 @@ export function BlockNoteEditor({
     );
   }
 
-  // Navigate to heading block
-  const scrollToHeading = (blockId: string) => {
-    // First try to find the DOM element directly
-    const blockElement = document.querySelector(`[data-id="${blockId}"]`);
-    if (blockElement) {
-      blockElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-      // Also set cursor position if possible
-      const block = editor.getBlock(blockId);
-      if (block) {
-        setTimeout(() => {
-          editor.focus();
-          editor.setTextCursorPosition(block, 'start');
-        }, 300);
-      }
-      return;
-    }
-
-    // Fallback: try using editor API
-    const block = editor.getBlock(blockId);
-    if (block) {
-      editor.focus();
-      editor.setTextCursorPosition(block, 'start');
-    }
-  };
-
   return (
-    <div className={`blocknote-editor-wrapper ${className} ${!editable ? 'read-only-mode' : ''} flex h-full relative`}>
-      {/* Main editor */}
-      <div className="flex-1 min-w-0 h-full">
-        <BlockNoteView
-          editor={editor}
-          theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-          sideMenu={editable}
-          slashMenu={editable}
-          formattingToolbar={editable}
-          filePanel={editable}
-          tableHandles={editable}
-        />
-      </div>
-
-      {/* Document Outline - Fixed on right side */}
-      {showOutline && headings.length > 0 && (
-        <div
-          className={cn(
-            "absolute right-0 top-4 z-10 transition-all duration-200",
-            outlineOpen ? "w-56" : "w-10"
-          )}
-        >
-          {/* Toggle button */}
-          <button
-            onClick={() => setOutlineOpen(!outlineOpen)}
-            className={cn(
-              "absolute top-0 z-10 p-1.5 rounded-md transition-all",
-              "hover:bg-secondary/80 text-muted-foreground hover:text-foreground bg-background border border-border shadow-sm",
-              outlineOpen ? "right-2" : "right-1"
-            )}
-            title={outlineOpen ? "Fechar índice" : "Abrir índice"}
-          >
-            <List className="h-4 w-4" />
-          </button>
-
-          {/* Outline panel */}
-          <div
-            className={cn(
-              "transition-all duration-200 ease-out max-h-[60vh] overflow-y-auto border border-border rounded-lg bg-background shadow-lg mt-8",
-              outlineOpen ? "opacity-100 translate-x-0 mr-2" : "opacity-0 translate-x-4 pointer-events-none"
-            )}
-          >
-            <div className="p-3">
-              <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
-                Índice
-              </p>
-              <nav className="space-y-0.5">
-                {headings.map((heading) => (
-                  <button
-                    key={heading.id}
-                    onClick={() => scrollToHeading(heading.id)}
-                    className={cn(
-                      "w-full text-left text-sm py-1 px-2 rounded-md transition-colors",
-                      "hover:bg-secondary/60 text-muted-foreground hover:text-foreground",
-                      "truncate block"
-                    )}
-                    style={{ paddingLeft: `${(heading.level - 1) * 12 + 8}px` }}
-                    title={heading.text}
-                  >
-                    {heading.text}
-                  </button>
-                ))}
-              </nav>
-            </div>
-          </div>
-        </div>
-      )}
+    <div className={`blocknote-editor-wrapper ${className} ${!editable ? 'read-only-mode' : ''}`}>
+      <BlockNoteView
+        editor={editor}
+        theme={resolvedTheme === 'dark' ? 'dark' : {
+          colors: {
+            /* Notion light: text is #37352f (very dark brown-gray), bg pure white */
+            editor: { text: '#37352f', background: '#ffffff' },
+            menu: { text: '#37352f', background: '#ffffff' },
+            tooltip: { text: '#37352f', background: '#f7f6f3' },
+            hovered: { text: '#37352f', background: '#f1f1ef' },
+            selected: { text: '#37352f', background: '#e9e9e7' },
+            disabled: { text: '#9b9a97', background: '#f7f6f3' },
+            shadow: 'rgba(15,15,15,0.1)',
+            border: '#e9e9e7',
+            sideMenu: '#9b9a97',
+            highlights: {
+              gray:   { text: '#787774', background: '#f1f1ef' },
+              brown:  { text: '#9f6b53', background: '#f4eeee' },
+              red:    { text: '#eb5757', background: '#fbe4e4' },
+              orange: { text: '#d9730d', background: '#faebdd' },
+              yellow: { text: '#cb912f', background: '#fbf3db' },
+              green:  { text: '#448361', background: '#ddedea' },
+              blue:   { text: '#337ea9', background: '#ddebf1' },
+              purple: { text: '#9065b0', background: '#eae4f2' },
+              pink:   { text: '#c14c8a', background: '#f4dfeb' },
+            },
+          },
+          borderRadius: 3,
+          fontFamily: 'inherit',
+        }}
+        sideMenu={editable}
+        slashMenu={false}
+        formattingToolbar={editable}
+        filePanel={editable}
+        tableHandles={editable}
+      >
+        {editable && (
+          <SuggestionMenuController
+            triggerCharacter="/"
+            getItems={async (query) => {
+              const defaultItems = getDefaultReactSlashMenuItems(editor);
+              const mathItem = {
+                title: 'Fórmula Matemática',
+                subtext: 'Inserir fórmula LaTeX com KaTeX',
+                onItemClick: () => {
+                  const cursorBlock = editor.getTextCursorPosition().block;
+                  editor.insertBlocks(
+                    [{ type: 'math' as any, props: { formula: '' } }],
+                    cursorBlock,
+                    'after'
+                  );
+                },
+                aliases: ['math', 'formula', 'latex', 'equação', 'equation', 'matematica'],
+                group: 'Outros',
+                icon: (
+                  <span style={{ fontFamily: 'serif', fontSize: 15, fontStyle: 'italic', fontWeight: 600 }}>
+                    ∑
+                  </span>
+                ),
+              };
+              const allItems = [...defaultItems, mathItem];
+              if (!query) return allItems;
+              const q = query.toLowerCase();
+              return allItems.filter(
+                (item) =>
+                  item.title.toLowerCase().includes(q) ||
+                  (item as any).aliases?.some((a: string) => a.toLowerCase().includes(q))
+              );
+            }}
+          />
+        )}
+      </BlockNoteView>
     </div>
   );
 }

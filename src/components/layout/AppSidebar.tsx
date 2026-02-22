@@ -19,19 +19,31 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useRole } from "@/hooks/useRole";
 import { useAuth } from "@/hooks/useAuth";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 
 interface AppSidebarProps {
   collapsed: boolean;
   onToggle: () => void;
   width?: number;
   onWidthChange?: (width: number) => void;
+  isMobile?: boolean;
+  mobileOpen?: boolean;
+  onMobileOpenChange?: (open: boolean) => void;
 }
 
 const MIN_WIDTH = 180;
 const MAX_WIDTH = 280;
 const DEFAULT_WIDTH = 200;
 
-export function AppSidebar({ collapsed, onToggle, width = DEFAULT_WIDTH, onWidthChange }: AppSidebarProps) {
+export function AppSidebar({
+  collapsed,
+  onToggle,
+  width = DEFAULT_WIDTH,
+  onWidthChange,
+  isMobile = false,
+  mobileOpen = false,
+  onMobileOpenChange,
+}: AppSidebarProps) {
   const location = useLocation();
   const { t } = useLanguage();
   const { isAdmin } = useRole();
@@ -84,60 +96,58 @@ export function AppSidebar({ collapsed, onToggle, width = DEFAULT_WIDTH, onWidth
       to={item.url}
       className={cn(
         "group relative flex items-center py-3 text-sm font-medium rounded-xl transition-colors duration-150",
-        collapsed ? "justify-center px-0" : "gap-3 px-3",
+        !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
         isActive(item.url)
           ? "text-foreground bg-card shadow-sm border-l-[3px] border-primary"
           : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
       )}
       style={{ animationDelay: `${index * 30}ms` }}
-      title={collapsed ? item.title : undefined}
+      title={!isMobile && collapsed ? item.title : undefined}
     >
       <item.icon
         className={cn(
           "h-[18px] w-[18px] flex-shrink-0 transition-colors duration-150",
-          collapsed && "mx-auto",
+          !isMobile && collapsed && "mx-auto",
           isActive(item.url) ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
         )}
         strokeWidth={1.5}
       />
-      {!collapsed && (
+      {(isMobile || !collapsed) && (
         <span className="whitespace-nowrap">{item.title}</span>
       )}
 
       {/* Active indicator dot */}
-      {isActive(item.url) && !collapsed && (
+      {isActive(item.url) && (isMobile || !collapsed) && (
         <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary" />
       )}
     </NavLink>
   );
 
-  const sidebarWidth = collapsed ? 64 : width;
-
-  return (
-    <aside
-      className="h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed left-0 top-0 transition-[width] duration-200 ease-out"
-      style={{ width: sidebarWidth }}
-    >
+  // Shared sidebar content used by both desktop and mobile
+  const sidebarContent = (
+    <>
       {/* Logo and Toggle */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-sidebar-border">
-        {!collapsed && (
+        {(isMobile || !collapsed) && (
           <span className="text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
             Unidesk
           </span>
         )}
-        <button
-          onClick={onToggle}
-          className={cn(
-            "p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-colors duration-150",
-            collapsed && "mx-auto"
-          )}
-        >
-          {collapsed ? (
-            <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-          ) : (
-            <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-          )}
-        </button>
+        {!isMobile && (
+          <button
+            onClick={onToggle}
+            className={cn(
+              "p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-colors duration-150",
+              collapsed && "mx-auto"
+            )}
+          >
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+            )}
+          </button>
+        )}
       </div>
 
       {/* Main Navigation */}
@@ -147,34 +157,34 @@ export function AppSidebar({ collapsed, onToggle, width = DEFAULT_WIDTH, onWidth
           to="/"
           className={cn(
             "group relative flex items-center py-3 text-sm font-medium rounded-xl transition-colors duration-150 mb-6",
-            collapsed ? "justify-center px-0" : "gap-3 px-3",
+            !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
             isActive("/")
               ? "text-foreground bg-card shadow-sm border-l-[3px] border-primary"
               : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
           )}
-          title={collapsed ? t('nav.dashboard') : undefined}
+          title={!isMobile && collapsed ? t('nav.dashboard') : undefined}
         >
           <LayoutDashboard
             className={cn(
               "h-[18px] w-[18px] flex-shrink-0 transition-colors duration-150",
-              collapsed && "mx-auto",
+              !isMobile && collapsed && "mx-auto",
               isActive("/") ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
             )}
             strokeWidth={1.5}
           />
-          {!collapsed && (
+          {(isMobile || !collapsed) && (
             <span className="whitespace-nowrap">{t('nav.dashboard')}</span>
           )}
 
           {/* Active indicator dot */}
-          {isActive("/") && !collapsed && (
+          {isActive("/") && (isMobile || !collapsed) && (
             <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary" />
           )}
         </NavLink>
 
         {/* Academic Section */}
         <div className="mb-8">
-          {!collapsed && (
+          {(isMobile || !collapsed) && (
             <p className="px-3 mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
               {t('nav.academic')}
             </p>
@@ -188,7 +198,7 @@ export function AppSidebar({ collapsed, onToggle, width = DEFAULT_WIDTH, onWidth
 
         {/* Settings Section */}
         <div>
-          {!collapsed && (
+          {(isMobile || !collapsed) && (
             <p className="px-3 mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
               {t('nav.system')}
             </p>
@@ -207,14 +217,40 @@ export function AppSidebar({ collapsed, onToggle, width = DEFAULT_WIDTH, onWidth
           onClick={signOut}
           className={cn(
             "group relative flex items-center py-3 text-sm font-medium text-muted-foreground hover:text-destructive transition-colors duration-150 w-full",
-            collapsed ? "justify-center px-0" : "gap-3 px-3"
+            !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3"
           )}
-          title={collapsed ? "Sair" : undefined}
+          title={!isMobile && collapsed ? "Sair" : undefined}
         >
-          <LogOut className={cn("h-[18px] w-[18px] flex-shrink-0", collapsed && "mx-auto")} strokeWidth={1.5} />
-          {!collapsed && <span>Sair</span>}
+          <LogOut className={cn("h-[18px] w-[18px] flex-shrink-0", !isMobile && collapsed && "mx-auto")} strokeWidth={1.5} />
+          {(isMobile || !collapsed) && <span>Sair</span>}
         </button>
       </div>
+    </>
+  );
+
+  // Mobile: Sheet overlay
+  if (isMobile) {
+    return (
+      <Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
+        <SheetContent side="left" className="p-0 w-[260px] bg-sidebar border-sidebar-border" aria-describedby={undefined}>
+          <span className="sr-only">Menu de navegacao</span>
+          <div className="h-full flex flex-col">
+            {sidebarContent}
+          </div>
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  // Desktop: Fixed sidebar
+  const sidebarWidth = collapsed ? 64 : width;
+
+  return (
+    <aside
+      className="h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed left-0 top-0 transition-[width] duration-200 ease-out"
+      style={{ width: sidebarWidth }}
+    >
+      {sidebarContent}
 
       {/* Resize Handle */}
       {!collapsed && (

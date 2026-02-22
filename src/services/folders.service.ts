@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Folder, FolderTree, File, Note } from '@/types/subjects';
+import { logger } from '@/lib/logger';
 
 export const foldersService = {
   // Get all folders for a subject
@@ -42,12 +43,12 @@ export const foldersService = {
         .order('title');
 
       if (notesError) {
-        console.error('Error fetching notes:', notesError);
+        logger.error('Error fetching notes', notesError);
       } else if (notesData) {
         notes = notesData as Note[];
       }
     } catch (error) {
-      console.error('Failed to fetch notes:', error);
+      logger.error('Failed to fetch notes', error);
     }
 
     // Build tree structure

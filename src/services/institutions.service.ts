@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/lib/logger';
 
 // Types based on English column names
 export interface Institution {
@@ -207,7 +208,7 @@ export async function createSubjectsForUser(
     .insert(subjectsToCreate);
 
   if (error) {
-    console.error('Error creating subjects:', error);
+    logger.error('Error creating subjects', error);
     throw error;
   }
 }

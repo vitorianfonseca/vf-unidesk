@@ -75,6 +75,18 @@ export const useCreateResourceFiles = () => {
   });
 };
 
+export const useMoveResourceFile = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, targetFolderId, subjectId }: { id: string; targetFolderId: string | null; subjectId: string }) =>
+      resourceFoldersService.moveFile(id, targetFolderId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['resource-folders', variables.subjectId] });
+    },
+  });
+};
+
 export const useDeleteResourceFile = () => {
   const queryClient = useQueryClient();
 

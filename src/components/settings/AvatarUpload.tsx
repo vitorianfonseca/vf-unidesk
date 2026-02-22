@@ -3,6 +3,7 @@ import { Camera, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface AvatarUploadProps {
   currentAvatarUrl: string | null;
@@ -62,9 +63,7 @@ export function AvatarUpload({ currentAvatarUrl, onUploadComplete }: AvatarUploa
       onUploadComplete(urlWithCacheBuster);
       toast.success('Foto atualizada com sucesso');
     } catch (error) {
-      if (import.meta.env.DEV) {
-        console.error('Upload error:', error);
-      }
+      logger.error('Upload error', error);
       toast.error('Erro ao fazer upload da foto');
     } finally {
       setUploading(false);

@@ -1,14 +1,11 @@
 /**
- * Lightweight error logging and monitoring utility.
+ * Error logging and monitoring utility integrated with Sentry.
  *
- * This is a placeholder that can be replaced with Sentry or LogRocket
- * when the npm installation issues are resolved.
- *
- * To integrate Sentry later:
- * 1. npm install @sentry/react
- * 2. Initialize in main.tsx: Sentry.init({ dsn: 'your-dsn' })
- * 3. Replace logger methods with Sentry.captureException/captureMessage
+ * Sentry is initialized in main.tsx. This logger adds Sentry capture
+ * on top of local logging for errors, exceptions, and user context.
  */
+
+import * as Sentry from '@sentry/react';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
@@ -172,9 +169,7 @@ class Logger {
    */
   captureException(error: Error, context?: Record<string, unknown>): void {
     this.error(error.message, error, context);
-
-    // TODO: When Sentry is installed, replace with:
-    // Sentry.captureException(error, { extra: context });
+    Sentry.captureException(error, { extra: context });
   }
 
   /**
@@ -196,8 +191,7 @@ class Logger {
         break;
     }
 
-    // TODO: When Sentry is installed, replace with:
-    // Sentry.captureMessage(message, { level, extra: context });
+    Sentry.captureMessage(message, { level, extra: context });
   }
 
   /**
@@ -210,8 +204,7 @@ class Logger {
       this.info('User context cleared');
     }
 
-    // TODO: When Sentry is installed, replace with:
-    // Sentry.setUser(user);
+    Sentry.setUser(user);
   }
 
   /**

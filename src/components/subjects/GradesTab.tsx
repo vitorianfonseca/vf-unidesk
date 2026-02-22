@@ -16,6 +16,7 @@ import { useSubjectGrades, useCreateGrade, useUpdateGrade, useDeleteGrade } from
 import type { Grade } from '@/types/subjects';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import './modern-notes.css';
 
 interface GradesTabProps {
   subjectId: string;
@@ -128,13 +129,15 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
     <>
       <div className="flex-1 overflow-auto p-6">
         {grades.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center max-w-sm mx-auto animate-fade-in">
-            <div className="w-20 h-20 rounded-2xl bg-secondary flex items-center justify-center mb-5 animate-bounce-in">
-              <GraduationCap className="h-10 w-10 text-muted-foreground/40" />
+          <div className="flex flex-col items-center justify-center py-16 text-center max-w-sm mx-auto modern-empty-state">
+            <div className="modern-empty-editor-icon mb-5">
+              <div className="w-20 h-20 rounded-2xl bg-secondary/60 flex items-center justify-center mx-auto modern-empty-icon">
+                <GraduationCap className="h-10 w-10 text-muted-foreground/30" />
+              </div>
             </div>
-            <h3 className="text-lg font-semibold text-foreground mb-2">Sem avaliações</h3>
+            <h3 className="text-lg font-semibold text-foreground/80 mb-2">Sem avaliações</h3>
             <p className="text-sm text-muted-foreground mb-6">Regista as tuas notas de testes, trabalhos e exames para acompanhar o teu progresso.</p>
-            <Button onClick={openNewGrade}>
+            <Button onClick={openNewGrade} className="modern-create-btn">
               <Plus className="h-4 w-4 mr-2" /> Adicionar avaliação
             </Button>
           </div>
@@ -143,7 +146,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
             {/* Summary Header */}
             <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Average Card */}
-              <div className="col-span-1 md:col-span-2 p-5 rounded-xl border border-border bg-card animate-fade-in">
+              <div className="col-span-1 md:col-span-2 p-5 rounded-xl border border-border bg-card modern-grade-summary hover:shadow-soft transition-shadow duration-300">
                 <div className="flex items-center gap-6">
                   <div className="relative">
                     <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
@@ -154,7 +157,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
                         strokeLinecap="round"
                         strokeDasharray={`${((subjectAverage || 0) / 20) * 264} 264`}
                         className={cn(
-                          "transition-all duration-700",
+                          "transition-all duration-700 modern-grade-circle",
                           (subjectAverage || 0) < 10 ? "stroke-red-500" :
                           (subjectAverage || 0) < 14 ? "stroke-yellow-500" :
                           (subjectAverage || 0) < 17 ? "stroke-green-500" :
@@ -183,7 +186,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
               </div>
 
               {/* Quick Stats */}
-              <div className="p-5 rounded-xl border border-border bg-card flex flex-col justify-center gap-3 animate-fade-in" style={{ animationDelay: '100ms' }}>
+              <div className="p-5 rounded-xl border border-border bg-card flex flex-col justify-center gap-3 modern-grade-summary hover:shadow-soft transition-shadow duration-300" style={{ animationDelay: '100ms' }}>
                 <div>
                   <p className="text-xs text-muted-foreground">Melhor nota</p>
                   <p className="text-xl font-bold text-green-600">
@@ -220,7 +223,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
                   <div
                     key={grade.id}
                     className={cn(
-                      "p-4 rounded-xl border border-border border-l-[3px] bg-card hover:bg-secondary/20 transition-all duration-200 group animate-fade-in hover:-translate-y-0.5 hover:shadow-soft",
+                      "p-4 rounded-xl border border-border border-l-[3px] bg-card hover:bg-secondary/20 transition-all duration-200 group modern-grade-card hover:-translate-y-0.5 hover:shadow-soft",
                       gradeColor
                     )}
                     style={{ animationDelay: `${index * 60}ms` }}
@@ -270,7 +273,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
                     {/* Progress bar */}
                     <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
                       <div
-                        className={cn("h-full rounded-full transition-all duration-500", progressColor)}
+                        className={cn("h-full rounded-full modern-grade-progress", progressColor)}
                         style={{ width: `${Math.min(percentage, 100)}%` }}
                       />
                     </div>

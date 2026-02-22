@@ -203,9 +203,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const t = (key: string): string => {
     const translation = translations[key];
     if (!translation) {
-      if (import.meta.env.DEV) {
-        console.warn(`Missing translation for key: ${key}`);
-      }
+      logger.warn('Missing translation', { key });
       return key;
     }
     return translation[language];

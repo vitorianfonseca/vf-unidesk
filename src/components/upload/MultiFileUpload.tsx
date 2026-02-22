@@ -5,6 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface FileUploadItem {
   id: string;
@@ -157,7 +158,7 @@ export function MultiFileUpload({
           type: fileExt || 'file',
         });
       } catch (error) {
-        console.error('Upload error:', error);
+        logger.error('Upload error', error);
         setFiles(prev => prev.map(f =>
           f.id === fileItem.id
             ? { ...f, status: 'error' as const, error: 'Erro ao carregar' }

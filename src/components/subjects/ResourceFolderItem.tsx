@@ -42,6 +42,7 @@ interface ResourceFolderItemProps {
   expandedFolders: Set<string>;
   toggleFolder: (id: string) => void;
   depth?: number;
+  onMoveFile?: (fileId: string, targetFolderId: string | null) => void;
 }
 
 export const ResourceFolderItem = React.memo(function ResourceFolderItem({
@@ -59,7 +60,9 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
   expandedFolders,
   toggleFolder,
   depth = 0,
+  onMoveFile,
 }: ResourceFolderItemProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
   const FolderIcon = getFolderIcon(folder.icon || 'folder');
   const folderColorClass = getFolderColor(folder.color || 'default');
 
@@ -102,14 +105,43 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
       <div
         className={cn(
           "w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[15px] transition-all duration-200 group cursor-pointer",
-          "hover:bg-secondary/50 active:scale-[0.99]"
+          "hover:bg-secondary/60 hover:text-foreground active:scale-[0.99]",
+          expanded && "bg-secondary/30",
+          isDragOver && "bg-primary/10 ring-2 ring-primary/30 ring-inset scale-[1.02] modern-drag-over"
         )}
         onClick={onToggle}
         title={folder.name}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('application/resource-file-id')) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            setIsDragOver(true);
+          }
+        }}
+        onDragEnter={(e) => {
+          if (e.dataTransfer.types.includes('application/resource-file-id')) {
+            e.preventDefault();
+            setIsDragOver(true);
+          }
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setIsDragOver(false);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragOver(false);
+          const fileId = e.dataTransfer.getData('application/resource-file-id');
+          const sourceFolderId = e.dataTransfer.getData('application/resource-file-folder');
+          if (fileId && sourceFolderId !== folder.id && onMoveFile) {
+            onMoveFile(fileId, folder.id);
+          }
+        }}
       >
         <ChevronRight
           className={cn(
-            "h-3 w-3 shrink-0 text-muted-foreground/60 transition-transform duration-200",
+            "h-3 w-3 shrink-0 text-muted-foreground/60 transition-transform duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:text-muted-foreground",
             expanded && "rotate-90"
           )}
         />
@@ -126,7 +158,7 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
             />
           )}
         </div>
-        <span className="flex-1 truncate text-left text-muted-foreground transition-colors duration-150">{folder.name}</span>
+        <span className={cn("flex-1 truncate text-left transition-colors duration-150", expanded ? "text-foreground font-medium" : "text-muted-foreground")}>{folder.name}</span>
         <div className="opacity-0 group-hover:opacity-100 flex items-center transition-opacity duration-150">
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -183,19 +215,30 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
               expandedFolders={expandedFolders}
               toggleFolder={toggleFolder}
               depth={depth + 1}
+              onMoveFile={onMoveFile}
             />
           ))}
           {folder.files?.map((file) => (
             <div
               key={file.id}
               className={cn(
-                "w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[15px] transition-all duration-200 group/file cursor-pointer",
+                "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[15px] transition-all duration-200 group/file cursor-grab active:cursor-grabbing",
                 selectedResourceUrl === file.url
-                  ? "bg-secondary text-foreground"
-                  : "hover:bg-secondary/50 text-muted-foreground"
+                  ? "bg-primary/5 text-foreground shadow-subtle modern-note-selected"
+                  : "hover:bg-secondary/60 text-muted-foreground hover:text-foreground active:scale-[0.99]"
               )}
               onClick={() => onResourceSelect(file)}
               title={file.name}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData('application/resource-file-id', file.id);
+                e.dataTransfer.setData('application/resource-file-folder', folder.id);
+                e.dataTransfer.effectAllowed = 'move';
+                (e.currentTarget as HTMLElement).classList.add('opacity-50');
+              }}
+              onDragEnd={(e) => {
+                (e.currentTarget as HTMLElement).classList.remove('opacity-50');
+              }}
             >
               <File className="h-4 w-4 shrink-0" />
               <span className="truncate text-left flex-1">{file.name}</span>

@@ -296,6 +296,21 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+
+  /* Smooth animations for interactive elements */
+  button, a, [role="button"], [role="tab"], input, select, textarea {
+    @apply transition-all duration-200 ease-out;
+  }
+
+  /* Smooth scroll behavior */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Optimize rendering performance */
+  button:hover, a:hover, [role="button"]:hover {
+    @apply will-change-transform;
+  }
 }
 
 @layer utilities {

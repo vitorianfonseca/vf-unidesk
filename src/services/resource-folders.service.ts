@@ -157,6 +157,16 @@ export const resourceFoldersService = {
     return (data || []) as DbResourceFile[];
   },
 
+  // Move a resource file to a different folder
+  async moveFile(id: string, targetFolderId: string | null): Promise<void> {
+    const { error } = await supabase
+      .from('resource_files')
+      .update({ folder_id: targetFolderId })
+      .eq('id', id);
+
+    if (error) throw error;
+  },
+
   // Delete a resource file
   async deleteFile(id: string): Promise<void> {
     const { error } = await supabase

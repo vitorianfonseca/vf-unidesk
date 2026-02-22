@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
+import { logger } from '@/lib/logger';
 
 const exampleContents = {
   introduction: [
@@ -106,7 +107,7 @@ export async function seedDemoDataForSubject(subjectId: string) {
         .single();
 
       if (folderError) {
-        console.error(`Error creating folder ${folder.name}:`, folderError);
+        logger.error(`Error creating folder ${folder.name}`, folderError);
         continue;
       }
 
@@ -154,7 +155,7 @@ export async function seedDemoDataForSubject(subjectId: string) {
           .single();
 
         if (noteError) {
-          console.error(`Error creating note ${note.title}:`, noteError);
+          logger.error(`Error creating note ${note.title}`, noteError);
           continue;
         }
 
@@ -173,7 +174,7 @@ export async function seedDemoDataForSubject(subjectId: string) {
 
     return { success: true };
   } catch (error) {
-    console.error('Error seeding demo data:', error);
+    logger.error('Error seeding demo data', error);
     return { success: false, error };
   }
 }

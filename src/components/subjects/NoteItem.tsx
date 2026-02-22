@@ -1,6 +1,5 @@
 import React from 'react';
 import { FileText, MoreHorizontal, Edit, Pin, PinOff, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,13 +10,14 @@ import {
 import { cn } from '@/lib/utils';
 
 interface NoteItemProps {
-  note: { id: string; title: string; isPinned?: boolean };
+  note: { id: string; title: string; isPinned?: boolean; folder_id?: string };
   isSelected: boolean;
   onSelect: () => void;
   onTogglePin: (e: React.MouseEvent) => void;
   onDelete: (e: React.MouseEvent) => void;
   onRename: () => void;
   isReadMode?: boolean;
+  draggable?: boolean;
 }
 
 export const NoteItem = React.memo(function NoteItem({
@@ -28,39 +28,70 @@ export const NoteItem = React.memo(function NoteItem({
   onDelete,
   onRename,
   isReadMode = false,
+  draggable = true,
 }: NoteItemProps) {
+  const handleDragStart = (e: React.DragEvent) => {
+    e.dataTransfer.setData('application/note-id', note.id);
+    e.dataTransfer.setData('application/note-folder', note.folder_id || '');
+    e.dataTransfer.effectAllowed = 'move';
+    (e.currentTarget as HTMLElement).style.opacity = '0.4';
+  };
+
+  const handleDragEnd = (e: React.DragEvent) => {
+    (e.currentTarget as HTMLElement).style.opacity = '';
+  };
+
   return (
-    <button
-      className={cn(
-        'w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[15px] transition-all duration-200 group',
-        isSelected
-          ? 'bg-secondary text-foreground shadow-sm'
-          : 'hover:bg-secondary/50 text-muted-foreground active:scale-[0.99]'
-      )}
+    <div
+      role="button"
+      tabIndex={0}
+      className={cn('notion-item group', isSelected && 'notion-item--selected')}
       onClick={onSelect}
-      title={note.title}
+      onKeyDown={e => e.key === 'Enter' && onSelect()}
+      draggable={draggable && !isReadMode}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
     >
-      <FileText className={cn("h-4 w-4 shrink-0 transition-colors duration-200", isSelected && "text-primary")} />
-      <span className="flex-1 truncate text-left">{note.title}</span>
+      {/* Chevron placeholder — keeps alignment with folders */}
+      <span className="notion-chevron-placeholder" />
+
+      {/* File icon */}
+      <FileText className="notion-item-icon" />
+
+      {/* Title */}
+      <span className="notion-item-title">
+        {note.title || 'Sem título'}
+      </span>
+
+      {/* Pin badge */}
+      {note.isPinned && (
+        <Pin className="h-2.5 w-2.5 shrink-0 text-foreground/30 mr-0.5 rotate-45" />
+      )}
+
+      {/* Actions — shown on hover */}
       {!isReadMode && (
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+        <div className="notion-item-actions">
           <DropdownMenu>
-            <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-              <Button variant="ghost" size="icon" className="h-6 w-6 transition-transform duration-150 hover:scale-110">
+            <DropdownMenuTrigger asChild onClick={e => e.stopPropagation()}>
+              <button className="notion-action-btn" title="Mais opções">
                 <MoreHorizontal className="h-3.5 w-3.5" />
-              </Button>
+              </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40">
-              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onRename(); }}>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={e => { e.stopPropagation(); onRename(); }}>
                 <Edit className="mr-2 h-3.5 w-3.5" />
                 Renomear
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onTogglePin}>
-                {note.isPinned ? <PinOff className="mr-2 h-3.5 w-3.5" /> : <Pin className="mr-2 h-3.5 w-3.5" />}
-                {note.isPinned ? 'Desafixar' : 'Fixar'}
+                {note.isPinned
+                  ? <><PinOff className="mr-2 h-3.5 w-3.5" />Desafixar</>
+                  : <><Pin className="mr-2 h-3.5 w-3.5" />Fixar</>}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={onDelete} className="text-destructive">
+              <DropdownMenuItem
+                onClick={onDelete}
+                className="text-destructive focus:text-destructive"
+              >
                 <Trash2 className="mr-2 h-3.5 w-3.5" />
                 Eliminar
               </DropdownMenuItem>
@@ -68,6 +99,6 @@ export const NoteItem = React.memo(function NoteItem({
           </DropdownMenu>
         </div>
       )}
-    </button>
+    </div>
   );
 });

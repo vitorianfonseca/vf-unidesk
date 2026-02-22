@@ -23,7 +23,7 @@ export const notesService = {
       .order('title');
 
     if (error) {
-      console.error('[notesService] getBySubject error:', error);
+      logger.error('[notesService] getBySubject error', error);
       throw error;
     }
     return data as Note[];
@@ -89,7 +89,7 @@ export const notesService = {
     // First verify user is authenticated
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      console.error('[notesService] User not authenticated');
+      logger.error('[notesService] User not authenticated');
       throw new Error('User not authenticated');
     }
 
@@ -102,12 +102,12 @@ export const notesService = {
       .single();
 
     if (error) {
-      console.error('[notesService] Error updating content:', error);
+      logger.error('[notesService] Error updating content', error);
       throw error;
     }
 
     if (!data) {
-      console.error('[notesService] No data returned - note may not exist or RLS blocked');
+      logger.error('[notesService] No data returned - note may not exist or RLS blocked');
       throw new Error('Failed to update note - no data returned');
     }
   },

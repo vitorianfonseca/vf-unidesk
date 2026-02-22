@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { onboardingSchema } from '@/schemas/onboarding.schema';
+import type { z } from 'zod';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { Button } from '@/components/ui/button';
@@ -17,6 +21,9 @@ import {
   useCriarCadeirasUtilizador
 } from '@/hooks/use-institutions';
 import type { Instituicao } from '@/types/institutions';
+import { logger } from '@/lib/logger';
+
+type OnboardingFormData = z.infer<typeof onboardingSchema>;
 
 export default function Onboarding() {
   const { user, loading: authLoading } = useAuth();
@@ -28,30 +35,38 @@ export default function Onboarding() {
   const [saving, setSaving] = useState(false);
   const [savingSubjectCode, setSavingSubjectCode] = useState<string | null>(null);
   const [manualSubjects, setManualSubjects] = useState<ManualSubject[]>([]);
-  const [formData, setFormData] = useState({
-    institutionId: '',
-    institutionName: '',
-    courseId: '',
-    courseName: '',
-    academicYear: '',
-    currentSemester: '',
+
+  // React Hook Form with Zod validation
+  const form = useForm<OnboardingFormData>({
+    resolver: zodResolver(onboardingSchema),
+    defaultValues: {
+      institutionId: '',
+      institutionName: '',
+      courseId: '',
+      courseName: '',
+      academicYear: '',
+      currentSemester: '',
+    },
+    mode: 'onChange',
   });
+
+  const formData = form.watch();
 
   // Buscar instituições
   const { data: instituicoes, isLoading: loadingInstituicoes } = useInstituicoes();
-  
+
   // Buscar cursos quando instituição é selecionada
   const { data: cursos, isLoading: loadingCursos } = useCursosPorInstituicao(
     formData.institutionId || undefined
   );
-  
+
   // Preview das cadeiras até ao ano/semestre selecionado
   const { data: previewCadeiras } = useCadeirasAteAnoSemestre(
     formData.courseId || undefined,
     formData.academicYear ? parseInt(formData.academicYear) : undefined,
     formData.currentSemester ? (parseInt(formData.currentSemester) as 1 | 2) : undefined
   );
-  
+
   // Mutation para criar cadeiras
   const criarCadeiras = useCriarCadeirasUtilizador();
 
@@ -69,7 +84,27 @@ export default function Onboarding() {
 
   const totalSteps = 4;
 
-  const handleNext = () => {
+  const handleNext = async () => {
+    // Step-by-step validation
+    let fieldsToValidate: (keyof OnboardingFormData)[] = [];
+
+    if (step === 1) {
+      fieldsToValidate = ['institutionId', 'institutionName'];
+    } else if (step === 2) {
+      // Course is optional, so no validation needed
+      fieldsToValidate = [];
+    } else if (step === 3) {
+      // Academic year and semester are optional
+      fieldsToValidate = [];
+    }
+
+    if (fieldsToValidate.length > 0) {
+      const isValid = await form.trigger(fieldsToValidate);
+      if (!isValid) {
+        return;
+      }
+    }
+
     if (step < totalSteps) {
       setStep(step + 1);
     }
@@ -83,25 +118,20 @@ export default function Onboarding() {
 
   const handleInstitutionSelect = (institutionId: string) => {
     const instituicao = instituicoes?.find(i => i.id === institutionId);
-    setFormData({ 
-      ...formData, 
-      institutionId, 
-      institutionName: instituicao?.name || '',
-      courseId: '',
-      courseName: '',
-    });
+    form.setValue('institutionId', institutionId, { shouldValidate: true });
+    form.setValue('institutionName', instituicao?.name || '', { shouldValidate: true });
+    // Reset course when institution changes
+    form.setValue('courseId', '');
+    form.setValue('courseName', '');
   };
 
   const handleCourseSelect = (courseId: string) => {
     const curso = cursos?.find(c => c.id === courseId);
-    setFormData({ 
-      ...formData, 
-      courseId, 
-      courseName: curso?.name || '',
-    });
+    form.setValue('courseId', courseId);
+    form.setValue('courseName', curso?.name || '');
   };
 
-  const handleComplete = async () => {
+  const handleComplete = form.handleSubmit(async (data) => {
     if (!user) return;
 
     setSaving(true);
@@ -109,10 +139,10 @@ export default function Onboarding() {
     try {
       // 1. Update profile
       const { error } = await updateProfile({
-        university: formData.institutionName || null,
-        course: formData.courseName || null,
-        academic_year: formData.academicYear ? parseInt(formData.academicYear) : null,
-        current_semester: formData.currentSemester ? parseInt(formData.currentSemester) : null,
+        university: data.institutionName || null,
+        course: data.courseName || null,
+        academic_year: data.academicYear ? parseInt(data.academicYear) : null,
+        current_semester: data.currentSemester ? parseInt(data.currentSemester) : null,
         onboarding_completed: true,
       });
 
@@ -121,16 +151,16 @@ export default function Onboarding() {
       }
 
       // 2. Criar cadeiras do plano curricular se curso selecionado
-      if (formData.courseId && formData.academicYear && formData.currentSemester) {
+      if (data.courseId && data.academicYear && data.currentSemester) {
         try {
           await criarCadeiras.mutateAsync({
             userId: user.id,
-            courseId: formData.courseId,
-            currentYear: parseInt(formData.academicYear),
-            currentSemester: parseInt(formData.currentSemester),
+            courseId: data.courseId,
+            currentYear: parseInt(data.academicYear),
+            currentSemester: parseInt(data.currentSemester),
           });
         } catch (subjectError) {
-          console.error('Erro ao criar cadeiras do plano:', subjectError);
+          logger.error('Erro ao criar cadeiras do plano', subjectError);
         }
       }
 
@@ -146,8 +176,8 @@ export default function Onboarding() {
               name: subject.name,
               abbreviation: subject.abbreviation,
               code: subject.code,
-              academic_year: formData.academicYear || null,
-              semester: formData.currentSemester ? parseInt(formData.currentSemester) : null,
+              academic_year: data.academicYear || null,
+              semester: data.currentSemester ? parseInt(data.currentSemester) : null,
             });
             savedCount++;
             // Update the subject with saved status
@@ -155,7 +185,7 @@ export default function Onboarding() {
               prev.map(s => s.code === subject.code ? { ...s, id: 'saved' } : s)
             );
           } catch (err) {
-            console.error('Erro ao criar cadeira manual:', subject.name, err);
+            logger.error('Erro ao criar cadeira manual', { subject: subject.name, error: err });
           }
         }
         if (savedCount > 0) {
@@ -169,12 +199,12 @@ export default function Onboarding() {
       window.location.href = '/';
     } catch (err) {
       toast.error('Erro ao guardar informações');
-      console.error(err);
+      logger.error('Erro ao guardar informações', err);
     } finally {
       setSaving(false);
       setSavingSubjectCode(null);
     }
-  };
+  });
 
   const handleSkip = async () => {
     setSaving(true);
@@ -288,7 +318,7 @@ export default function Onboarding() {
                     value={formData.institutionId}
                     onValueChange={handleInstitutionSelect}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className={form.formState.errors.institutionId ? 'border-destructive' : ''}>
                       <SelectValue placeholder={loadingInstituicoes ? "A carregar..." : "Seleciona a tua instituição"} />
                     </SelectTrigger>
                     <SelectContent className="max-h-80">
@@ -315,6 +345,11 @@ export default function Onboarding() {
                       )}
                     </SelectContent>
                   </Select>
+                  {form.formState.errors.institutionId && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.institutionId.message}
+                    </p>
+                  )}
                 </div>
 
               </div>
@@ -341,12 +376,12 @@ export default function Onboarding() {
                   onValueChange={handleCourseSelect}
                   disabled={!formData.institutionId}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className={form.formState.errors.courseId ? 'border-destructive' : ''}>
                     <SelectValue placeholder={
-                      !formData.institutionId 
-                        ? "Seleciona primeiro a instituição" 
-                        : loadingCursos 
-                          ? "A carregar cursos..." 
+                      !formData.institutionId
+                        ? "Seleciona primeiro a instituição"
+                        : loadingCursos
+                          ? "A carregar cursos..."
                           : "Seleciona o teu curso"
                     } />
                   </SelectTrigger>
@@ -371,7 +406,12 @@ export default function Onboarding() {
                     )}
                   </SelectContent>
                 </Select>
-                
+                {form.formState.errors.courseId && (
+                  <p className="text-sm text-destructive">
+                    {form.formState.errors.courseId.message}
+                  </p>
+                )}
+
                 {formData.courseId && cursos?.find(c => c.id === formData.courseId) && (
                   <p className="text-xs text-muted-foreground mt-2">
                     {cursos.find(c => c.id === formData.courseId)?.degree_level === 'Licenciatura' && '📚 Licenciatura - 3 anos'}
@@ -401,9 +441,9 @@ export default function Onboarding() {
                   <Label>Ano</Label>
                   <Select
                     value={formData.academicYear}
-                    onValueChange={(value) => setFormData({ ...formData, academicYear: value })}
+                    onValueChange={(value) => form.setValue('academicYear', value)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className={form.formState.errors.academicYear ? 'border-destructive' : ''}>
                       <SelectValue placeholder="Ano" />
                     </SelectTrigger>
                     <SelectContent>
@@ -414,15 +454,20 @@ export default function Onboarding() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {form.formState.errors.academicYear && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.academicYear.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
                   <Label>Semestre</Label>
                   <Select
                     value={formData.currentSemester}
-                    onValueChange={(value) => setFormData({ ...formData, currentSemester: value })}
+                    onValueChange={(value) => form.setValue('currentSemester', value)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className={form.formState.errors.currentSemester ? 'border-destructive' : ''}>
                       <SelectValue placeholder="Semestre" />
                     </SelectTrigger>
                     <SelectContent>
@@ -430,6 +475,11 @@ export default function Onboarding() {
                       <SelectItem value="2">2º Semestre</SelectItem>
                     </SelectContent>
                   </Select>
+                  {form.formState.errors.currentSemester && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.currentSemester.message}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

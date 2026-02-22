@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Document, Page } from 'react-pdf';
 import { ResourceFolderItem, type ResourceFile, type ResourceFolder } from './ResourceFolderItem';
 import { cn } from '@/lib/utils';
+import { logger } from '@/lib/logger';
+import './modern-notes.css';
 
 interface ResourcesTabProps {
   resourceFolders: ResourceFolder[];
@@ -18,6 +20,7 @@ interface ResourcesTabProps {
   onDeleteFile: (fileId: string, parentFolderId: string | null) => void;
   getFolderIcon: (iconId: string) => React.ComponentType<any>;
   getFolderColor: (colorId: string) => string;
+  onMoveFile?: (fileId: string, targetFolderId: string | null) => void;
 }
 
 export function ResourcesTab({
@@ -31,6 +34,7 @@ export function ResourcesTab({
   onDeleteFile,
   getFolderIcon,
   getFolderColor,
+  onMoveFile,
 }: ResourcesTabProps) {
   const [expandedResourceFolders, setExpandedResourceFolders] = useState<Set<string>>(new Set());
   const [resourceSearchQuery, setResourceSearchQuery] = useState('');
@@ -113,41 +117,45 @@ export function ResourcesTab({
   }, [rootResources, resourceSearchQuery]);
 
   return (
-    <PanelGroup direction="horizontal" className="flex-1">
+    <PanelGroup direction="horizontal" className="flex-1 min-h-0">
       {/* Resources Sidebar */}
       <Panel
-        defaultSize={18}
+        defaultSize={20}
         minSize={18}
         maxSize={35}
-        className="bg-card border-r border-border overflow-hidden"
+        className="modern-notes-sidebar bg-card border-r border-border overflow-hidden"
       >
         <div className="h-full flex flex-col min-w-0">
-          <div className="h-[52px] px-3 flex items-center gap-2 border-b border-border shrink-0 min-w-0">
-            <div className="relative flex-1 min-w-0">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          {/* Search */}
+          <div className="modern-search-container h-[56px] px-3 flex items-center gap-3 border-b border-border/50 shrink-0 min-w-0">
+            <div className="relative flex-1 min-w-0 modern-search-wrapper">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50 transition-all duration-200" />
               <Input
-                placeholder="Pesquisar..."
-                className="pl-8 h-9"
+                placeholder="Pesquisar recursos..."
+                className="pl-9 h-9 text-sm border-border/60 focus:border-primary/40 transition-all duration-200 modern-search-input"
                 value={resourceSearchQuery}
                 onChange={(e) => setResourceSearchQuery(e.target.value)}
               />
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 min-w-0">
+
+          <div className="flex-1 overflow-y-auto overflow-x-hidden p-2.5 min-w-0 modern-notes-list">
             {/* Empty state */}
             {filteredResourceFolders.length === 0 && filteredRootResources.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-6 px-2 text-center animate-fade-in">
-                <FolderPlus className="h-10 w-10 text-muted-foreground/30 mb-2 animate-bounce-in shrink-0" />
-                <p className="text-sm font-medium text-muted-foreground mb-1 truncate w-full">
+              <div className="flex flex-col items-center justify-center py-12 px-3 text-center modern-empty-state">
+                <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center mb-4 modern-empty-icon">
+                  <Upload className="h-8 w-8 text-muted-foreground/30" />
+                </div>
+                <p className="text-sm font-semibold text-foreground/80 mb-1">
                   Ainda não tens recursos
                 </p>
-                <p className="text-xs text-muted-foreground/70 mb-3 line-clamp-2">
+                <p className="text-xs text-muted-foreground mb-6 max-w-[200px]">
                   Cria uma pasta ou carrega um ficheiro
                 </p>
                 <div className="flex flex-col gap-2 w-full min-w-0">
-                  <Button size="sm" variant="outline" onClick={() => onUpload(null)} className="w-full truncate">
-                    <Upload className="h-3 w-3 mr-1.5 shrink-0" />
-                    <span className="truncate">Carregar ficheiros</span>
+                  <Button size="sm" variant="outline" onClick={() => onUpload(null)} className="w-full">
+                    <Upload className="h-3.5 w-3.5 mr-1.5" />
+                    Carregar ficheiros
                   </Button>
                 </div>
               </div>
@@ -170,61 +178,89 @@ export function ResourcesTab({
                 getFolderColor={getFolderColor}
                 expandedFolders={expandedResourceFolders}
                 toggleFolder={toggleResourceFolder}
+                onMoveFile={onMoveFile}
               />
             ))}
 
-            {/* Root resources */}
-            {filteredRootResources.length > 0 && (
-              <div className="mt-2">
-                {filteredRootResources.map((file) => (
-                  <div
-                    key={file.id}
-                    className={cn(
-                      "w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[15px] transition-all duration-200 group cursor-pointer",
-                      selectedResource?.url === file.url
-                        ? "bg-secondary text-foreground shadow-sm"
-                        : "hover:bg-secondary/50 text-muted-foreground active:scale-[0.99]"
-                    )}
-                    onClick={() => onResourceSelect(file)}
-                    title={file.name}
+            {/* Root resources - drop zone for moving files out of folders */}
+            <div
+              className="mt-2"
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes('application/resource-file-id')) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const fileId = e.dataTransfer.getData('application/resource-file-id');
+                const sourceFolderId = e.dataTransfer.getData('application/resource-file-folder');
+                if (fileId && sourceFolderId && onMoveFile) {
+                  onMoveFile(fileId, null);
+                }
+              }}
+            >
+              {filteredRootResources.length > 0 && (
+                <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/60">Ficheiros</div>
+              )}
+              {filteredRootResources.map((file) => (
+                <div
+                  key={file.id}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[15px] transition-all duration-200 group cursor-grab active:cursor-grabbing",
+                    selectedResource?.url === file.url
+                      ? "bg-primary/5 text-foreground shadow-subtle modern-note-selected"
+                      : "hover:bg-secondary/60 text-muted-foreground hover:text-foreground active:scale-[0.99]"
+                  )}
+                  onClick={() => onResourceSelect(file)}
+                  title={file.name}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData('application/resource-file-id', file.id);
+                    e.dataTransfer.setData('application/resource-file-folder', '');
+                    e.dataTransfer.effectAllowed = 'move';
+                    (e.currentTarget as HTMLElement).classList.add('opacity-50');
+                  }}
+                  onDragEnd={(e) => {
+                    (e.currentTarget as HTMLElement).classList.remove('opacity-50');
+                  }}
+                >
+                  <File className="h-4 w-4 shrink-0" />
+                  <span className="truncate text-left flex-1">{file.name}</span>
+                  <button
+                    className="p-1 hover:bg-destructive/10 rounded-md transition-all duration-150 opacity-0 group-hover:opacity-100 hover:scale-110"
+                    onClick={(e) => { e.stopPropagation(); onDeleteFile(file.id, null); }}
+                    title="Eliminar ficheiro"
                   >
-                    <File className="h-4 w-4 shrink-0" />
-                    <span className="truncate text-left flex-1">{file.name}</span>
-                    <button
-                      className="p-1 hover:bg-destructive/10 rounded-md transition-all duration-150 opacity-0 group-hover:opacity-100 hover:scale-110"
-                      onClick={(e) => { e.stopPropagation(); onDeleteFile(file.id, null); }}
-                      title="Eliminar ficheiro"
-                    >
-                      <Trash2 className="h-3 w-3 text-destructive" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
+                    <Trash2 className="h-3 w-3 text-destructive" />
+                  </button>
+                </div>
+              ))}
+            </div>
 
-            {/* New folder button */}
+            {/* New folder button - Modern */}
             <button
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[15px] text-muted-foreground hover:bg-secondary/50 transition-all duration-200 mt-2 active:scale-[0.98] whitespace-nowrap overflow-hidden"
+              className="modern-new-folder-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all duration-200 mt-3 active:scale-[0.98] border border-transparent hover:border-border"
               onClick={() => onCreateFolder(null)}
             >
               <FolderPlus className="h-4 w-4 shrink-0" />
-              <span className="truncate">Nova pasta</span>
+              <span className="truncate font-medium">Nova pasta</span>
             </button>
           </div>
         </div>
       </Panel>
 
-      <PanelResizeHandle className="w-0.5 bg-transparent hover:bg-primary/40 hover:w-1 transition-all cursor-col-resize" />
+      <PanelResizeHandle className="modern-resize-handle w-1 bg-border/50 hover:bg-primary/40 transition-all duration-200 cursor-col-resize relative" />
 
-      {/* PDF Viewer */}
-      <Panel className="bg-muted/30 min-w-0">
-        <div className="h-full flex flex-col">
+      {/* PDF Viewer - Modern */}
+      <Panel className="bg-gradient-to-br from-secondary/30 to-background modern-editor-panel min-w-0 overflow-hidden">
+        <div className="h-full flex flex-col min-h-0">
           {selectedResource ? (
             <>
-              {/* Toolbar */}
-              <div className="h-[52px] px-4 flex items-center justify-between bg-card border-b border-border shrink-0">
-                <span className="text-lg font-semibold truncate">{selectedResource.name}</span>
-                <div className="flex items-center gap-2">
+              {/* Toolbar - Modern */}
+              <div className="modern-editor-header h-[60px] px-6 flex items-center justify-between gap-4 bg-card/80 backdrop-blur-sm border-b border-border shrink-0 min-w-0">
+                <span className="text-lg font-semibold truncate text-foreground min-w-0">{selectedResource.name}</span>
+                <div className="flex items-center gap-2 shrink-0">
                   <Button variant="ghost" size="sm" onClick={() => setPdfScale(s => Math.max(0.5, s - 0.25))}>
                     <ZoomOut className="h-4 w-4" />
                   </Button>
@@ -250,29 +286,39 @@ export function ResourcesTab({
               {/* PDF Content - Continuous Scroll */}
               <div
                 ref={pdfContainerRef}
-                className="flex-1 overflow-auto p-4"
+                className="flex-1 overflow-auto min-w-0"
               >
                 <Document
                   file={selectedResource.url}
                   onLoadSuccess={({ numPages: n }) => {
                     setNumPages(n);
                     if (pdfContainerRef.current) {
-                      setPdfWidth(pdfContainerRef.current.clientWidth - 64);
+                      setPdfWidth(pdfContainerRef.current.clientWidth - 48);
                     }
                   }}
+                  onLoadError={(error) => {
+                    logger.error('PDF load error', error, { url: selectedResource.url });
+                  }}
                   loading={<p className="text-muted-foreground text-center py-8">A carregar PDF...</p>}
-                  error={<p className="text-destructive text-center py-8">Erro ao carregar PDF</p>}
+                  error={
+                    <div className="text-center py-8">
+                      <p className="text-destructive">Erro ao carregar PDF</p>
+                      <p className="text-xs text-muted-foreground mt-2 max-w-md mx-auto break-all">
+                        URL: {selectedResource.url}
+                      </p>
+                    </div>
+                  }
                 >
-                  <div className="flex flex-col items-center gap-4">
+                  <div className="flex flex-col items-center gap-6 py-6 px-6">
                     {Array.from({ length: numPages }, (_, i) => (
-                      <div key={i} className="relative" data-page-number={i + 1}>
+                      <div key={i} className="relative modern-pdf-page" data-page-number={i + 1}>
                         <Page
                           pageNumber={i + 1}
                           width={pdfWidth ? pdfWidth * pdfScale : undefined}
                           renderTextLayer={true}
                           renderAnnotationLayer={true}
                         />
-                        <span className="absolute bottom-2 right-4 text-xs text-muted-foreground bg-card/80 backdrop-blur-sm px-2 py-0.5 rounded">
+                        <span className="absolute bottom-3 right-4 text-[11px] text-muted-foreground/70 bg-card/90 backdrop-blur-sm px-2.5 py-1 rounded-md font-medium">
                           {i + 1} / {numPages}
                         </span>
                       </div>
@@ -282,10 +328,13 @@ export function ResourcesTab({
               </div>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-muted-foreground animate-fade-in">
-              <div className="text-center">
-                <File className="h-12 w-12 mx-auto mb-3 opacity-20 animate-pulse-soft" />
-                <p>Seleciona um ficheiro para visualizar</p>
+            <div className="flex-1 flex items-center justify-center modern-empty-editor">
+              <div className="text-center modern-empty-editor-content">
+                <div className="modern-empty-editor-icon mb-4">
+                  <File className="h-16 w-16 mx-auto text-muted-foreground/20" />
+                </div>
+                <p className="text-lg font-medium text-muted-foreground/60">Seleciona um ficheiro para visualizar</p>
+                <p className="text-sm text-muted-foreground/40 mt-2">PDFs, imagens e outros ficheiros</p>
               </div>
             </div>
           )}
@@ -298,7 +347,7 @@ export function ResourcesTab({
           <PanelResizeHandle className="w-0.5 bg-transparent hover:bg-primary/40 hover:w-1 transition-all cursor-col-resize" />
           <Panel defaultSize={15} minSize={10} maxSize={25} className="bg-card border-l border-border overflow-hidden">
             <div className="h-full flex flex-col">
-              <div className="h-[52px] px-3 flex items-center border-b border-border shrink-0">
+              <div className="h-[60px] px-3 flex items-center border-b border-border shrink-0">
                 <span className="text-sm font-medium">Miniaturas</span>
               </div>
               <div className="relative flex-1">
@@ -307,14 +356,14 @@ export function ResourcesTab({
                     {Array.from({ length: numPages }, (_, i) => (
                       <button
                         key={i}
-                        className="mb-2 p-1 rounded border-2 border-transparent hover:border-primary transition-colors"
+                        className="mb-2 p-1.5 rounded-lg border-2 border-transparent hover:border-primary/50 transition-all duration-200 modern-pdf-thumbnail"
                         onClick={() => {
                           const pageEl = pdfContainerRef.current?.querySelector(`[data-page-number="${i + 1}"]`);
                           pageEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }}
                       >
                         <Page pageNumber={i + 1} width={120} renderTextLayer={false} renderAnnotationLayer={false} />
-                        <span className="text-xs text-muted-foreground mt-1 block text-center">{i + 1}</span>
+                        <span className="text-[11px] text-muted-foreground/70 mt-1.5 block text-center font-medium">{i + 1}</span>
                       </button>
                     ))}
                   </Document>

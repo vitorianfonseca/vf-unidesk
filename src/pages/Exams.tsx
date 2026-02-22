@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { examSchema } from '@/schemas/exams.schema';
+import type { z } from 'zod';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useExams, useCreateExam, useUpdateExam, useDeleteExam, useMarkExamCompleted } from '@/hooks/use-exams';
@@ -19,6 +23,9 @@ import { pt, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ExamMaterialSelector, saveExamMaterials, loadExamMaterials, deleteExamMaterials, type ExamMaterial } from '@/components/exams/ExamMaterialSelector';
+import { logger } from '@/lib/logger';
+
+type ExamFormData = z.infer<typeof examSchema>;
 
 export default function Exams() {
   const { language } = useLanguage();
@@ -33,15 +40,18 @@ export default function Exams() {
   const [editingExam, setEditingExam] = useState<Exam | null>(null);
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'completed'>('all');
 
-  const [form, setForm] = useState({
-    title: '',
-    subject_id: '',
-    date: '',
-    time: '09:00',
-    room: '',
-    type: 'normal' as 'normal' | 'resit' | 'special',
-    notes: '',
-    duration: 120,
+  const formHook = useForm<ExamFormData>({
+    resolver: zodResolver(examSchema),
+    defaultValues: {
+      title: '',
+      subject_id: '',
+      date: '',
+      time: '09:00',
+      room: '',
+      type: 'normal',
+      notes: '',
+      duration: 120,
+    },
   });
 
   const [selectedMaterials, setSelectedMaterials] = useState<ExamMaterial[]>([]);
@@ -86,7 +96,16 @@ export default function Exams() {
 
   const openNewExam = () => {
     setEditingExam(null);
-    setForm({ title: '', subject_id: '', date: '', time: '09:00', room: '', type: 'normal', notes: '', duration: 120 });
+    formHook.reset({
+      title: '',
+      subject_id: '',
+      date: '',
+      time: '09:00',
+      room: '',
+      type: 'normal',
+      notes: '',
+      duration: 120,
+    });
     setSelectedMaterials([]);
     setIsDialogOpen(true);
   };
@@ -94,7 +113,7 @@ export default function Exams() {
   const openEditExam = (exam: Exam) => {
     setEditingExam(exam);
     const examDate = parseISO(exam.date);
-    setForm({
+    formHook.reset({
       title: exam.title,
       subject_id: exam.subject_id || '',
       date: format(examDate, 'yyyy-MM-dd'),
@@ -109,22 +128,17 @@ export default function Exams() {
     setIsDialogOpen(true);
   };
 
-  const saveExam = async () => {
-    if (!form.title || !form.date) {
-      toast.error(language === 'pt' ? 'Preenche o título e a data' : 'Fill in title and date');
-      return;
-    }
-
-    const examDateTime = new Date(`${form.date}T${form.time}`);
+  const saveExam = async (data: ExamFormData) => {
+    const examDateTime = new Date(`${data.date}T${data.time}`);
 
     const examData = {
-      title: form.title,
-      subject_id: form.subject_id || null,
+      title: data.title,
+      subject_id: data.subject_id || null,
       date: examDateTime.toISOString(),
-      room: form.room || null,
-      type: form.type,
-      notes: form.notes || null,
-      duration: form.duration || null,
+      room: data.room || null,
+      type: data.type,
+      notes: data.notes || null,
+      duration: data.duration || null,
       is_completed: false,
     };
 
@@ -143,8 +157,9 @@ export default function Exams() {
         toast.success(language === 'pt' ? 'Exame adicionado' : 'Exam added');
       }
       setIsDialogOpen(false);
+      formHook.reset();
     } catch (error) {
-      console.error('Error saving exam:', error);
+      logger.error('Error saving exam', error);
       toast.error(language === 'pt' ? 'Erro ao guardar exame' : 'Error saving exam');
     }
   };
@@ -156,7 +171,7 @@ export default function Exams() {
       deleteExamMaterials(id);
       toast.success(language === 'pt' ? 'Exame removido' : 'Exam removed');
     } catch (error) {
-      console.error('Error deleting exam:', error);
+      logger.error('Error deleting exam', error);
       toast.error(language === 'pt' ? 'Erro ao remover exame' : 'Error removing exam');
     }
   };
@@ -166,7 +181,7 @@ export default function Exams() {
       await markCompletedMutation.mutateAsync({ id });
       toast.success(language === 'pt' ? 'Exame marcado como concluído' : 'Exam marked as completed');
     } catch (error) {
-      console.error('Error marking exam completed:', error);
+      logger.error('Error marking exam completed', error);
       toast.error(language === 'pt' ? 'Erro ao marcar exame' : 'Error marking exam');
     }
   };
@@ -410,22 +425,24 @@ export default function Exams() {
               }
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 pt-4">
+          <form onSubmit={formHook.handleSubmit(saveExam)} className="space-y-4 pt-4">
             <div className="space-y-2">
               <Label>{language === 'pt' ? 'Título' : 'Title'}</Label>
               <Input
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                {...formHook.register('title')}
                 placeholder={language === 'pt' ? 'Exame de Análise Matemática I' : 'Math Analysis I Exam'}
               />
+              {formHook.formState.errors.title && (
+                <p className="text-sm text-destructive">{formHook.formState.errors.title.message}</p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Cadeira' : 'Subject'}</Label>
                 <Select
-                  value={form.subject_id}
-                  onValueChange={(v) => setForm({ ...form, subject_id: v })}
+                  value={formHook.watch('subject_id')}
+                  onValueChange={(v) => formHook.setValue('subject_id', v)}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder={language === 'pt' ? 'Selecionar...' : 'Select...'} />
@@ -438,10 +455,16 @@ export default function Exams() {
                     ))}
                   </SelectContent>
                 </Select>
+                {formHook.formState.errors.subject_id && (
+                  <p className="text-sm text-destructive">{formHook.formState.errors.subject_id.message}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Época' : 'Type'}</Label>
-                <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as 'normal' | 'resit' | 'special' })}>
+                <Select
+                  value={formHook.watch('type')}
+                  onValueChange={(v) => formHook.setValue('type', v as 'normal' | 'resit' | 'special')}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -451,6 +474,9 @@ export default function Exams() {
                     <SelectItem value="special">{language === 'pt' ? 'Especial' : 'Special'}</SelectItem>
                   </SelectContent>
                 </Select>
+                {formHook.formState.errors.type && (
+                  <p className="text-sm text-destructive">{formHook.formState.errors.type.message}</p>
+                )}
               </div>
             </div>
 
@@ -459,17 +485,21 @@ export default function Exams() {
                 <Label>{language === 'pt' ? 'Data' : 'Date'}</Label>
                 <Input
                   type="date"
-                  value={form.date}
-                  onChange={(e) => setForm({ ...form, date: e.target.value })}
+                  {...formHook.register('date')}
                 />
+                {formHook.formState.errors.date && (
+                  <p className="text-sm text-destructive">{formHook.formState.errors.date.message}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Hora' : 'Time'}</Label>
                 <Input
                   type="time"
-                  value={form.time}
-                  onChange={(e) => setForm({ ...form, time: e.target.value })}
+                  {...formHook.register('time')}
                 />
+                {formHook.formState.errors.time && (
+                  <p className="text-sm text-destructive">{formHook.formState.errors.time.message}</p>
+                )}
               </div>
             </div>
 
@@ -477,34 +507,40 @@ export default function Exams() {
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Local' : 'Location'}</Label>
                 <Input
-                  value={form.room}
-                  onChange={(e) => setForm({ ...form, room: e.target.value })}
+                  {...formHook.register('room')}
                   placeholder="Pavilhão 1"
                 />
+                {formHook.formState.errors.room && (
+                  <p className="text-sm text-destructive">{formHook.formState.errors.room.message}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Duração (min)' : 'Duration (min)'}</Label>
                 <Input
                   type="number"
-                  value={form.duration}
-                  onChange={(e) => setForm({ ...form, duration: parseInt(e.target.value) || 120 })}
+                  {...formHook.register('duration', { valueAsNumber: true })}
                   placeholder="120"
                 />
+                {formHook.formState.errors.duration && (
+                  <p className="text-sm text-destructive">{formHook.formState.errors.duration.message}</p>
+                )}
               </div>
             </div>
 
             <div className="space-y-2">
               <Label>{language === 'pt' ? 'Notas' : 'Notes'}</Label>
               <Textarea
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                {...formHook.register('notes')}
                 placeholder={language === 'pt' ? 'Notas adicionais...' : 'Additional notes...'}
                 rows={2}
               />
+              {formHook.formState.errors.notes && (
+                <p className="text-sm text-destructive">{formHook.formState.errors.notes.message}</p>
+              )}
             </div>
 
             {/* Material selector - only show when subject is selected */}
-            {form.subject_id && (
+            {formHook.watch('subject_id') && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label>{language === 'pt' ? 'Matéria do Exame' : 'Exam Material'}</Label>
@@ -515,7 +551,7 @@ export default function Exams() {
                   )}
                 </div>
                 <ExamMaterialSelector
-                  subjectId={form.subject_id}
+                  subjectId={formHook.watch('subject_id')}
                   selectedMaterials={selectedMaterials}
                   onSelectionChange={setSelectedMaterials}
                   language={language}
@@ -529,17 +565,17 @@ export default function Exams() {
             )}
 
             <div className="flex gap-2 justify-end pt-4">
-              <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>
+              <Button type="button" variant="ghost" onClick={() => setIsDialogOpen(false)}>
                 {language === 'pt' ? 'Cancelar' : 'Cancel'}
               </Button>
-              <Button onClick={saveExam} disabled={createExamMutation.isPending || updateExamMutation.isPending}>
+              <Button type="submit" disabled={createExamMutation.isPending || updateExamMutation.isPending}>
                 {(createExamMutation.isPending || updateExamMutation.isPending) && (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 )}
                 {language === 'pt' ? 'Guardar' : 'Save'}
               </Button>
             </div>
-          </div>
+          </form>
         </DialogContent>
       </Dialog>
     </DashboardLayout>

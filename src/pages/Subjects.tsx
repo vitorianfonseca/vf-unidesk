@@ -30,6 +30,9 @@ import { cn, getCssColorAsHex } from '@/lib/utils';
 import type { Subject } from '@/types/subjects';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { ColorPicker } from '@/components/ui/color-picker';
+import { logger } from '@/lib/logger';
+import { useTheme } from '@/hooks/useTheme';
+import { useEffect, useMemo } from 'react';
 
 
 function SubjectCardStats({ subjectId }: { subjectId: string }) {
@@ -64,17 +67,20 @@ export default function Subjects() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { confirm, ConfirmDialog } = useConfirmDialog();
+  const { resolvedTheme } = useTheme();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreatingSubject, setIsCreatingSubject] = useState(false);
-  const defaultColor = getCssColorAsHex('--primary');
+
+  // Recalculate theme color when theme changes
+  const themeColor = useMemo(() => getCssColorAsHex('--primary'), [resolvedTheme]);
 
   const [newSubjectData, setNewSubjectData] = useState({
     name: '',
     abbreviation: '',
     code: '',
     professor: '',
-    color: defaultColor,
+    color: null as string | null,
   });
 
   // Edit subject state
@@ -84,7 +90,7 @@ export default function Subjects() {
     abbreviation: '',
     professor: '',
     room: '',
-    color: defaultColor,
+    color: null as string | null,
   });
 
   // Use real data from Supabase
@@ -101,7 +107,7 @@ export default function Subjects() {
   // Show error if database tables don't exist
   // Exibir erro real do Supabase, mas permitir criar cadeira se for só "tabela vazia"
   if (error) {
-    console.error('Erro ao buscar cadeiras:', error);
+    logger.error('Erro ao buscar cadeiras', error);
     return (
       <DashboardLayout>
         <div className="flex flex-col items-center justify-center h-96 gap-4">
@@ -144,7 +150,7 @@ export default function Subjects() {
         abbreviation: '',
         code: '',
         professor: '',
-        color: defaultColor,
+        color: null,
       });
       setIsCreatingSubject(false);
     } catch (error) {
@@ -190,7 +196,7 @@ export default function Subjects() {
       abbreviation: subject.abbreviation || '',
       professor: subject.professor || '',
       room: subject.room || '',
-      color: subject.color || defaultColor,
+      color: subject.color || null,
     });
   };
 
@@ -267,14 +273,16 @@ export default function Subjects() {
 
         {filteredSubjects.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredSubjects.map((subject, index) => (
+            {filteredSubjects.map((subject, index) => {
+              const subjectColor = subject.color || themeColor;
+              return (
               <Card
                 key={subject.id}
-                className="p-4 cursor-pointer hover:shadow-xl transition-all duration-300 ease-out hover:-translate-y-1 hover:bg-gradient-to-br hover:from-card hover:to-primary/[0.02] group animate-fade-in"
+                className="p-4 cursor-pointer hover:shadow-lg transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-secondary/30 group animate-fade-in will-change-transform"
                 style={{
-                  animationDelay: `${index * 50}ms`,
+                  animationDelay: `${index * 30}ms`,
                   animationFillMode: 'backwards',
-                  borderLeft: subject.color ? `3px solid ${subject.color}` : undefined,
+                  borderLeft: `3px solid ${subjectColor}`,
                 }}
                 onClick={() => navigate(`/cadeiras/${subject.id}`)}
               >
@@ -321,7 +329,8 @@ export default function Subjects() {
                   </div>
                 </div>
               </Card>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <Card className="p-12 text-center animate-fade-in">
@@ -393,12 +402,25 @@ export default function Subjects() {
               </div>
               <div>
                 <Label>Cor</Label>
-                <div className="mt-2">
+                <p className="text-xs text-muted-foreground mt-1 mb-2">
+                  {newSubjectData.color ? 'Cor personalizada' : 'Cor do tema (adapta-se ao tema atual)'}
+                </p>
+                <div className="space-y-2">
                   <ColorPicker
-                    value={newSubjectData.color}
+                    value={newSubjectData.color || themeColor}
                     onChange={(color) => setNewSubjectData({ ...newSubjectData, color })}
-
                   />
+                  {newSubjectData.color && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => setNewSubjectData({ ...newSubjectData, color: null })}
+                    >
+                      Usar cor do tema
+                    </Button>
+                  )}
                 </div>
               </div>
               <Button onClick={handleCreateSubject} className="w-full">
@@ -456,12 +478,25 @@ export default function Subjects() {
               </div>
               <div>
                 <Label>Cor</Label>
-                <div className="mt-2">
+                <p className="text-xs text-muted-foreground mt-1 mb-2">
+                  {editSubjectData.color ? 'Cor personalizada' : 'Cor do tema (adapta-se ao tema atual)'}
+                </p>
+                <div className="space-y-2">
                   <ColorPicker
-                    value={editSubjectData.color}
+                    value={editSubjectData.color || themeColor}
                     onChange={(color) => setEditSubjectData({ ...editSubjectData, color })}
-
                   />
+                  {editSubjectData.color && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => setEditSubjectData({ ...editSubjectData, color: null })}
+                    >
+                      Usar cor do tema
+                    </Button>
+                  )}
                 </div>
               </div>
               <Button onClick={handleSaveSubject} className="w-full">

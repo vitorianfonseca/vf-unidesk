@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { settingsSchema } from '@/schemas/settings.schema';
+import type { z } from 'zod';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useTheme } from '@/hooks/useTheme';
@@ -19,6 +23,8 @@ import { toast } from 'sonner';
 import { User, Bell, Palette, Save, LogOut, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Institution } from '@/services/institutions.service';
+
+type SettingsFormData = z.infer<typeof settingsSchema>;
 
 const courses = [
   'Engenharia Informática',
@@ -44,6 +50,7 @@ export default function Settings() {
   const { data: institutions, isLoading: loadingInstitutions } = useInstitutions();
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState('');
 
   // Group institutions by type
   const institutionsByType = institutions?.reduce((acc, inst) => {
@@ -52,59 +59,61 @@ export default function Settings() {
     acc[type].push(inst);
     return acc;
   }, {} as Record<string, Institution[]>);
-  
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    avatarUrl: '',
-    university: '',
-    course: '',
-    academicYear: '',
-    currentSemester: '',
-    theme: 'light',
-    language: 'pt',
-    emailNotifications: true,
-    pushNotifications: true,
+
+  const form = useForm<SettingsFormData>({
+    resolver: zodResolver(settingsSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      university: '',
+      course: '',
+      academicYear: '',
+      currentSemester: '',
+      theme: 'light',
+      language: 'pt',
+      emailNotifications: true,
+      pushNotifications: true,
+    },
   });
 
   // Update form when profile loads
   useEffect(() => {
     if (profile) {
-      setFormData({
+      setAvatarUrl(profile.avatar_url || '');
+      form.reset({
         firstName: profile.first_name || '',
         lastName: profile.last_name || '',
-        avatarUrl: profile.avatar_url || '',
         university: profile.university || '',
         course: profile.course || '',
         academicYear: profile.academic_year?.toString() || '',
         currentSemester: profile.current_semester?.toString() || '',
-        theme: profile.theme || 'light',
-        language: profile.language || 'pt',
+        theme: (profile.theme || theme) as 'light' | 'dark' | 'system',
+        language: (profile.language || language) as 'pt' | 'en',
         emailNotifications: profile.email_notifications ?? true,
         pushNotifications: profile.push_notifications ?? true,
       });
     }
-  }, [profile]);
+  }, [profile, form, theme, language]);
 
   const handleAvatarUpload = async (url: string) => {
-    setFormData({ ...formData, avatarUrl: url });
+    setAvatarUrl(url);
     await updateProfile({ avatar_url: url });
   };
 
-  const handleSave = async () => {
+  const handleSave = form.handleSubmit(async (data) => {
     setSaving(true);
-    
+
     const { error } = await updateProfile({
-      first_name: formData.firstName || null,
-      last_name: formData.lastName || null,
-      university: formData.university || null,
-      course: formData.course || null,
-      academic_year: formData.academicYear ? parseInt(formData.academicYear) : null,
-      current_semester: formData.currentSemester ? parseInt(formData.currentSemester) : null,
-      theme: formData.theme,
-      language: formData.language,
-      email_notifications: formData.emailNotifications,
-      push_notifications: formData.pushNotifications,
+      first_name: data.firstName || null,
+      last_name: data.lastName || null,
+      university: data.university || null,
+      course: data.course || null,
+      academic_year: data.academicYear ? parseInt(data.academicYear) : null,
+      current_semester: data.currentSemester ? parseInt(data.currentSemester) : null,
+      theme: data.theme,
+      language: data.language,
+      email_notifications: data.emailNotifications,
+      push_notifications: data.pushNotifications,
     });
 
     if (error) {
@@ -112,9 +121,9 @@ export default function Settings() {
     } else {
       toast.success('Definições guardadas com sucesso');
     }
-    
+
     setSaving(false);
-  };
+  });
 
   const handleSignOut = async () => {
     await signOut();
@@ -153,8 +162,8 @@ export default function Settings() {
 
           <div className="grid gap-6">
             {/* Avatar Upload */}
-            <AvatarUpload 
-              currentAvatarUrl={formData.avatarUrl || null}
+            <AvatarUpload
+              currentAvatarUrl={avatarUrl || null}
               onUploadComplete={handleAvatarUpload}
             />
 
@@ -164,16 +173,20 @@ export default function Settings() {
               <div className="space-y-2">
                 <Label>{t('settings.firstName')}</Label>
                 <Input
-                  value={formData.firstName}
-                  onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                  {...form.register('firstName')}
                 />
+                {form.formState.errors.firstName && (
+                  <p className="text-sm text-destructive">{form.formState.errors.firstName.message}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>{t('settings.lastName')}</Label>
                 <Input
-                  value={formData.lastName}
-                  onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                  {...form.register('lastName')}
                 />
+                {form.formState.errors.lastName && (
+                  <p className="text-sm text-destructive">{form.formState.errors.lastName.message}</p>
+                )}
               </div>
             </div>
 
@@ -187,8 +200,8 @@ export default function Settings() {
             <div className="space-y-2">
               <Label>Instituição</Label>
               <Select
-                value={formData.university}
-                onValueChange={(value) => setFormData({ ...formData, university: value })}
+                value={form.watch('university')}
+                onValueChange={(value) => form.setValue('university', value)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder={loadingInstitutions ? "A carregar..." : "Seleciona a tua instituição"} />
@@ -217,13 +230,16 @@ export default function Settings() {
                   )}
                 </SelectContent>
               </Select>
+              {form.formState.errors.university && (
+                <p className="text-sm text-destructive">{form.formState.errors.university.message}</p>
+              )}
             </div>
 
             <div className="space-y-2">
               <Label>Curso</Label>
               <Select
-                value={formData.course}
-                onValueChange={(value) => setFormData({ ...formData, course: value })}
+                value={form.watch('course')}
+                onValueChange={(value) => form.setValue('course', value)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Seleciona" />
@@ -234,14 +250,17 @@ export default function Settings() {
                   ))}
                 </SelectContent>
               </Select>
+              {form.formState.errors.course && (
+                <p className="text-sm text-destructive">{form.formState.errors.course.message}</p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Ano</Label>
                 <Select
-                  value={formData.academicYear}
-                  onValueChange={(value) => setFormData({ ...formData, academicYear: value })}
+                  value={form.watch('academicYear')}
+                  onValueChange={(value) => form.setValue('academicYear', value)}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Ano" />
@@ -254,12 +273,15 @@ export default function Settings() {
                     <SelectItem value="5">5º Ano</SelectItem>
                   </SelectContent>
                 </Select>
+                {form.formState.errors.academicYear && (
+                  <p className="text-sm text-destructive">{form.formState.errors.academicYear.message}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>Semestre</Label>
                 <Select
-                  value={formData.currentSemester}
-                  onValueChange={(value) => setFormData({ ...formData, currentSemester: value })}
+                  value={form.watch('currentSemester')}
+                  onValueChange={(value) => form.setValue('currentSemester', value)}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Semestre" />
@@ -269,6 +291,9 @@ export default function Settings() {
                     <SelectItem value="2">2º Semestre</SelectItem>
                   </SelectContent>
                 </Select>
+                {form.formState.errors.currentSemester && (
+                  <p className="text-sm text-destructive">{form.formState.errors.currentSemester.message}</p>
+                )}
               </div>
             </div>
           </div>
@@ -293,8 +318,8 @@ export default function Settings() {
                 <p className="text-sm text-muted-foreground">Recebe atualizações por email</p>
               </div>
               <Switch
-                checked={formData.emailNotifications}
-                onCheckedChange={(checked) => setFormData({ ...formData, emailNotifications: checked })}
+                checked={form.watch('emailNotifications')}
+                onCheckedChange={(checked) => form.setValue('emailNotifications', checked)}
               />
             </div>
             <div className="flex items-center justify-between">
@@ -303,8 +328,8 @@ export default function Settings() {
                 <p className="text-sm text-muted-foreground">Recebe notificações no browser</p>
               </div>
               <Switch
-                checked={formData.pushNotifications}
-                onCheckedChange={(checked) => setFormData({ ...formData, pushNotifications: checked })}
+                checked={form.watch('pushNotifications')}
+                onCheckedChange={(checked) => form.setValue('pushNotifications', checked)}
               />
             </div>
           </div>
@@ -326,8 +351,11 @@ export default function Settings() {
             <div className="space-y-2">
               <Label>{t('settings.theme')}</Label>
               <Select
-                value={theme}
-                onValueChange={(value: 'light' | 'dark' | 'system') => setTheme(value)}
+                value={form.watch('theme')}
+                onValueChange={(value: 'light' | 'dark' | 'system') => {
+                  form.setValue('theme', value);
+                  setTheme(value);
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -338,12 +366,18 @@ export default function Settings() {
                   <SelectItem value="system">{t('settings.themeSystem')}</SelectItem>
                 </SelectContent>
               </Select>
+              {form.formState.errors.theme && (
+                <p className="text-sm text-destructive">{form.formState.errors.theme.message}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>{t('settings.language')}</Label>
               <Select
-                value={language}
-                onValueChange={(value: 'pt' | 'en') => setLanguage(value)}
+                value={form.watch('language')}
+                onValueChange={(value: 'pt' | 'en') => {
+                  form.setValue('language', value);
+                  setLanguage(value);
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -353,6 +387,9 @@ export default function Settings() {
                   <SelectItem value="en">English</SelectItem>
                 </SelectContent>
               </Select>
+              {form.formState.errors.language && (
+                <p className="text-sm text-destructive">{form.formState.errors.language.message}</p>
+              )}
             </div>
           </div>
 

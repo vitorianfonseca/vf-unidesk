@@ -8,35 +8,34 @@ import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Mail, Lock, User } from 'lucide-react';
-import { z } from 'zod';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { z } from 'zod';
+import { loginSchema, signupSchema } from '@/schemas/auth.schema';
 
-const loginSchema = z.object({
-  email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'Password deve ter pelo menos 6 caracteres'),
-});
-
-const signupSchema = z.object({
-  firstName: z.string().min(1, 'Nome é obrigatório'),
-  lastName: z.string().min(1, 'Apelido é obrigatório'),
-  email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'Password deve ter pelo menos 6 caracteres'),
-});
+type LoginFormData = z.infer<typeof loginSchema>;
+type SignupFormData = z.infer<typeof signupSchema>;
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    password: '',
-  });
-  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const { user, signIn, signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
+
+  const loginForm = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const signupForm = useForm<SignupFormData>({
+    resolver: zodResolver(signupSchema),
+    defaultValues: { firstName: '', lastName: '', email: '', password: '' },
+  });
+
+  const currentForm = isLogin ? loginForm : signupForm;
 
   useEffect(() => {
     if (user) {
@@ -44,39 +43,13 @@ export default function Auth() {
     }
   }, [user, navigate]);
 
-  const validateForm = () => {
-    try {
-      if (isLogin) {
-        loginSchema.parse({ email: formData.email, password: formData.password });
-      } else {
-        signupSchema.parse(formData);
-      }
-      setErrors({});
-      return true;
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        const newErrors: Record<string, string> = {};
-        error.errors.forEach((err) => {
-          if (err.path[0]) {
-            newErrors[err.path[0] as string] = err.message;
-          }
-        });
-        setErrors(newErrors);
-      }
-      return false;
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!validateForm()) return;
-
+  const onSubmit = currentForm.handleSubmit(async (data) => {
     setLoading(true);
 
     try {
       if (isLogin) {
-        const { error } = await signIn(formData.email, formData.password);
+        const loginData = data as LoginFormData;
+        const { error } = await signIn(loginData.email, loginData.password);
         if (error) {
           if (error.message.includes('Invalid login credentials')) {
             toast.error('Email ou password incorretos');
@@ -88,7 +61,8 @@ export default function Auth() {
           navigate('/');
         }
       } else {
-        const { error } = await signUp(formData.email, formData.password, formData.firstName, formData.lastName);
+        const signupData = data as SignupFormData;
+        const { error } = await signUp(signupData.email, signupData.password, signupData.firstName, signupData.lastName);
         if (error) {
           if (error.message.includes('already registered')) {
             toast.error('Este email já está registado');
@@ -105,7 +79,7 @@ export default function Auth() {
     } finally {
       setLoading(false);
     }
-  };
+  });
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
@@ -154,7 +128,7 @@ export default function Auth() {
         </div>
 
         <Card className="p-6 shadow-lg border-border/50">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={onSubmit} className="space-y-4">
             {!isLogin && (
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -165,21 +139,23 @@ export default function Auth() {
                       id="firstName"
                       placeholder="João"
                       className="pl-10"
-                      value={formData.firstName}
-                      onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                      {...signupForm.register('firstName')}
                     />
                   </div>
-                  {errors.firstName && <p className="text-destructive text-sm">{errors.firstName}</p>}
+                  {signupForm.formState.errors.firstName && (
+                    <p className="text-destructive text-sm">{signupForm.formState.errors.firstName.message}</p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="lastName">Apelido</Label>
                   <Input
                     id="lastName"
                     placeholder="Silva"
-                    value={formData.lastName}
-                    onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                    {...signupForm.register('lastName')}
                   />
-                  {errors.lastName && <p className="text-destructive text-sm">{errors.lastName}</p>}
+                  {signupForm.formState.errors.lastName && (
+                    <p className="text-destructive text-sm">{signupForm.formState.errors.lastName.message}</p>
+                  )}
                 </div>
               </div>
             )}
@@ -193,11 +169,12 @@ export default function Auth() {
                   type="email"
                   placeholder="joao@universidade.pt"
                   className="pl-10"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  {...currentForm.register('email')}
                 />
               </div>
-              {errors.email && <p className="text-destructive text-sm">{errors.email}</p>}
+              {currentForm.formState.errors.email && (
+                <p className="text-destructive text-sm">{currentForm.formState.errors.email.message}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -209,8 +186,7 @@ export default function Auth() {
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   className="pl-10 pr-10"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  {...currentForm.register('password')}
                 />
                 <button
                   type="button"
@@ -220,7 +196,9 @@ export default function Auth() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {errors.password && <p className="text-destructive text-sm">{errors.password}</p>}
+              {currentForm.formState.errors.password && (
+                <p className="text-destructive text-sm">{currentForm.formState.errors.password.message}</p>
+              )}
             </div>
 
             {isLogin && (
