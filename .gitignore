@@ -35,3 +35,6 @@ scripts/seed-direct.mjs
 # Supabase
 supabase/.branches
 supabase/.temp
+
+# Test coverage
+coverage/
