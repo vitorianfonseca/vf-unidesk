@@ -566,11 +566,11 @@ export function NotesTab({
                             className={cn(
                               "w-full text-left rounded-md py-1 px-2 transition-all duration-200",
                               isActive
-                                ? "text-primary font-semibold bg-primary/8"
+                                ? "text-primary font-semibold bg-primary/8 shadow-[inset_2px_0_0_var(--color-active-indicator)]"
                                 : "text-muted-foreground hover:text-foreground hover:bg-secondary/60",
-                              h.level === 1 && "text-[15px]",
-                              h.level === 2 && "text-[14px]",
-                              h.level === 3 && "text-[13px] opacity-80"
+                              h.level === 1 && "text-[0.875rem]",
+                              h.level === 2 && "text-[0.8125rem]",
+                              h.level === 3 && "text-[0.75rem] opacity-80"
                             )}
                             style={{ paddingLeft: `${(h.level - 1) * 10 + 8}px` }}
                           >

@@ -606,9 +606,12 @@
   height: auto;
 }
 
-/* Match the card's px-10 (2.5rem) horizontal padding; generous top gap */
+/* Match the card's px-10 (2.5rem) horizontal padding; generous top gap; constrain reading width */
 .simple-editor-embed .simple-editor-content .tiptap.ProseMirror.simple-editor {
   padding: 2rem 2.5rem 30vh;
+  max-width: 740px;
+  margin: 0 auto;
+  line-height: var(--leading-content, 1.65);
 }
 
 /* Toolbar: app theme tokens + high z-index so content scrolls behind it */
