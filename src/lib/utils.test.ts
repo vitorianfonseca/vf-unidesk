@@ -7,8 +7,10 @@ describe('cn utility function', () => {
   });
 
   it('should handle conditional classes', () => {
-    expect(cn('foo', false && 'bar', 'baz')).toBe('foo baz');
-    expect(cn('foo', true && 'bar', 'baz')).toBe('foo bar baz');
+    const falsy = false as boolean;
+    const truthy = true as boolean;
+    expect(cn('foo', falsy && 'bar', 'baz')).toBe('foo baz');
+    expect(cn('foo', truthy && 'bar', 'baz')).toBe('foo bar baz');
   });
 
   it('should merge Tailwind classes correctly', () => {

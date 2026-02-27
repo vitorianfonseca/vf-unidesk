@@ -94,8 +94,8 @@ function registerMatlab(monaco: any) {
         [/@[a-zA-Z_]\w*/, 'entity.name.function'],
         [/[a-zA-Z_]\w*(?=\s*\()/, 'entity.name.function'],
         [/[a-zA-Z_]\w*/, 'variable'],
-        [/[=+\-*\/\\^~<>&|!]/, 'keyword.operator'],
-        [/[{}()\[\]]/, 'delimiter'],
+        [/[=+\-*\\^~<>&|!/]/, 'keyword.operator'],
+        [/[{}()[\]]/, 'delimiter'],
         [/[,;]/, 'delimiter'],
       ],
     },
@@ -215,7 +215,9 @@ export function MonacoCodeBlockView({ node, updateAttributes, getPos, editor }: 
         const result = lowlight.highlightAuto(code)
         const detected = (result.data as any)?.language
         if (detected) setAutoDetectedLang(toMonacoLang(detected))
-      } catch {}
+      } catch {
+        // intentional: ignore detection errors
+      }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -288,7 +290,9 @@ export function MonacoCodeBlockView({ node, updateAttributes, getPos, editor }: 
           const result = lowlight.highlightAuto(newCode)
           const detected = (result.data as any)?.language
           if (detected) setAutoDetectedLang(toMonacoLang(detected))
-        } catch {}
+        } catch {
+          // intentional: ignore detection errors
+        }
       }, 600)
     } else if (newCode.trim().length < 10) {
       setAutoDetectedLang('')

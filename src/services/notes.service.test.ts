@@ -13,6 +13,7 @@ function createMockChain() {
     neq: vi.fn().mockReturnThis(),
     gte: vi.fn().mockReturnThis(),
     lte: vi.fn().mockReturnThis(),
+    is: vi.fn().mockReturnThis(),
     ilike: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
@@ -92,6 +93,7 @@ describe('notesService', () => {
       expect(mockFrom).toHaveBeenCalledWith('notes');
       expect(chain.select).toHaveBeenCalledWith('*');
       expect(chain.eq).toHaveBeenCalledWith('subject_id', 'sub-1');
+      expect(chain.is).toHaveBeenCalledWith('deleted_at', null);
       expect(chain.order).toHaveBeenCalledWith('title');
       expect(result).toEqual(mockNotes);
     });
@@ -191,21 +193,38 @@ describe('notesService', () => {
   });
 
   describe('delete', () => {
-    it('should delete a note by id', async () => {
+    it('should soft-delete a note by id (update deleted_at)', async () => {
+      const mockUser = { id: 'user-1' };
+      mockGetUser.mockResolvedValue({ data: { user: mockUser }, error: null });
+
       const chain = createMockChain();
-      chain.eq.mockResolvedValue({ data: null, error: null });
+      // Service calls .update().eq('id', ...).eq('user_id', ...) — two chained eq calls.
+      // First eq must return chain, second eq resolves.
+      chain.eq.mockReturnValueOnce(chain).mockResolvedValueOnce({ data: null, error: null });
       mockFrom.mockReturnValue(chain);
 
       await notesService.delete('note-1');
 
+      expect(mockGetUser).toHaveBeenCalled();
       expect(mockFrom).toHaveBeenCalledWith('notes');
-      expect(chain.delete).toHaveBeenCalled();
+      expect(chain.update).toHaveBeenCalledWith(expect.objectContaining({ deleted_at: expect.any(String) }));
       expect(chain.eq).toHaveBeenCalledWith('id', 'note-1');
+      expect(chain.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    });
+
+    it('should throw when user is not authenticated', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+
+      await expect(notesService.delete('note-1')).rejects.toThrow('User not authenticated');
     });
 
     it('should throw on error', async () => {
+      const mockUser = { id: 'user-1' };
+      mockGetUser.mockResolvedValue({ data: { user: mockUser }, error: null });
+
       const chain = createMockChain();
-      chain.eq.mockResolvedValue({ data: null, error: { message: 'Delete failed' } });
+      // First eq returns chain, second eq resolves with error.
+      chain.eq.mockReturnValueOnce(chain).mockResolvedValueOnce({ data: null, error: { message: 'Delete failed' } });
       mockFrom.mockReturnValue(chain);
 
       await expect(notesService.delete('note-1')).rejects.toEqual({

@@ -280,13 +280,13 @@ describe('resourceFoldersService', () => {
   // deleteFile
   // -------------------------------------------------------
   describe('deleteFile', () => {
-    it('should delete a resource file by id', async () => {
+    it('should soft-delete a resource file by id (update deleted_at)', async () => {
       mockChain.eq.mockResolvedValueOnce({ error: null });
 
       await resourceFoldersService.deleteFile('rf-1');
 
       expect(supabase.from).toHaveBeenCalledWith('resource_files');
-      expect(mockChain.delete).toHaveBeenCalled();
+      expect(mockChain.update).toHaveBeenCalledWith(expect.objectContaining({ deleted_at: expect.any(String) }));
       expect(mockChain.eq).toHaveBeenCalledWith('id', 'rf-1');
     });
 

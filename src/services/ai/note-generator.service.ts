@@ -172,7 +172,7 @@ const SIDEBAR_SCROLL_SCRIPT = `
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
-<\/script>
+</' + 'script>
 `;
 
 function buildSystemPrompt(title: string, mode: NoteGenerationMode): string {
