@@ -29,10 +29,10 @@
   display: flex;
   align-items: center;
   width: 100%;
-  height: 30px;
+  height: 34px;
   padding: 0 4px 0 6px;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
   letter-spacing: -0.015em;
   color: hsl(var(--foreground) / 0.75);
@@ -137,7 +137,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
-  font-size: 14px;
+  font-size: 15px;
   letter-spacing: -0.01em;
 }
 
@@ -311,7 +311,7 @@
 
 .modern-editor-header input {
   letter-spacing: -0.02em;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   -webkit-font-smoothing: antialiased;
 }
@@ -437,7 +437,7 @@
   border-radius: 10px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   margin-bottom: 10px;
-  height: 40px;
+  height: 42px;
   padding: 0 6px 0 8px;
   transition: background 80ms ease;
 }
@@ -452,7 +452,7 @@
 
 /* Folder name — section header */
 .notion-folder-title {
-  font-size: 15px !important;
+  font-size: 16px !important;
   font-weight: 600 !important;
   letter-spacing: -0.01em !important;
   color: hsl(var(--foreground) / 0.75) !important;
@@ -482,7 +482,7 @@
 }
 
 .notion-item--note .notion-item-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
   color: hsl(var(--foreground) / 0.9);
 }
