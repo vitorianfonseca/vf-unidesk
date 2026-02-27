@@ -7,8 +7,8 @@ export type NoteGenerationMode = 'completo' | 'detalhado' | 'resumido';
 export type AIProvider = 'gemini' | 'openai';
 
 const MODE_INSTRUCTIONS: Record<NoteGenerationMode, string> = {
-  completo: `Process the document(s) section by section. Extract and transcribe ALL definitions, formulas, theorems, proofs, examples, and key concepts — do NOT omit anything. Reorganize logically for better learning flow. Where helpful, add brief explanations to clarify difficult concepts, but keep the focus on the document's own content.`,
-  detalhado: `Extract all essential content. For each concept, theorem, formula, or definition, include a clear explanation and relevant examples. Add context where it helps understanding.`,
+  completo: `Process the document(s) section by section. Create comprehensive study notes covering all definitions, formulas, theorems, proofs, examples, and key concepts. Reorganize logically for better learning flow. Where helpful, add brief explanations to clarify difficult concepts, but keep the focus on the document's own content.`,
+  detalhado: `Create detailed study notes covering all essential content. For each concept, theorem, formula, or definition, include a clear explanation and relevant examples. Add context where it helps understanding.`,
   resumido: `Create a concise, review-focused summary of the most important points, formulas, and conclusions. Prioritize what is most likely to be examined or applied in practice.`,
 };
 
@@ -176,13 +176,13 @@ const SIDEBAR_SCROLL_SCRIPT = `
 `;
 
 function buildSystemPrompt(title: string, mode: NoteGenerationMode): string {
-  return `You are an expert academic note-taking assistant that produces beautiful, structured HTML study notes.
+  return `You are an expert academic note-taking assistant that helps students create beautiful, structured HTML study notes from their own course materials.
 
 ## YOUR TASK
-Generate a complete, self-contained HTML study note titled "${title}" from the provided PDF document(s).
+The student has provided their own PDF document(s) (lecture slides, textbook chapters, or handouts). Generate a complete, self-contained HTML study note titled "${title}" based on these materials to help them study and review.
 
 ## STRICT RULES
-1. Use ONLY information from the provided PDF documents. Do NOT add external knowledge not present in the source.
+1. Base your notes on the provided PDF documents. Do NOT add external knowledge not present in the source.
 2. ${MODE_INSTRUCTIONS[mode]}
 3. Return ONLY the raw HTML — no markdown fences, no explanation, nothing else.
 4. The output must be a single, valid, complete HTML document.
@@ -394,6 +394,26 @@ async function fetchPdfAsBase64(url: string): Promise<string> {
   return btoa(binary);
 }
 
+const REFUSAL_PATTERNS = [
+  "i can't assist",
+  "i cannot assist",
+  "i'm sorry",
+  "i am sorry",
+  "i'm unable to",
+  "i am unable to",
+  "i can't help with",
+  "i cannot help with",
+  "against my guidelines",
+  "not able to fulfill",
+  "i'm not able to",
+];
+
+function isModelRefusal(text: string): boolean {
+  if (text.length > 500) return false;
+  const lower = text.toLowerCase();
+  return REFUSAL_PATTERNS.some((p) => lower.includes(p));
+}
+
 export const noteGeneratorService = {
   async generateFromPdfs(
     pdfUrls: string[],
@@ -468,7 +488,11 @@ async function generateWithGemini(
       contents: [{ role: 'user', parts: inlineParts }],
     });
 
-    return stripFences((result.text ?? '').trim());
+    const html = stripFences((result.text ?? '').trim());
+    if (!html || isModelRefusal(html)) {
+      throw new Error('O modelo recusou o pedido. Tenta novamente ou muda de provider nas Definições.');
+    }
+    return html;
   } catch (inlineErr) {
     const errMsg = inlineErr instanceof Error ? inlineErr.message : String(inlineErr);
     // Only fall back to File API if the request was rejected because it was too large
@@ -505,7 +529,11 @@ async function generateWithGemini(
       contents: [{ role: 'user', parts: fileParts }],
     });
 
-    return stripFences((result.text ?? '').trim());
+    const html = stripFences((result.text ?? '').trim());
+    if (!html || isModelRefusal(html)) {
+      throw new Error('O modelo recusou o pedido. Tenta novamente ou muda de provider nas Definições.');
+    }
+    return html;
   }
 }
 
@@ -551,6 +579,10 @@ async function generateWithOpenAI(
   });
 
   const text = (response.output_text ?? '').trim();
+
+  if (!text || isModelRefusal(text)) {
+    throw new Error('O modelo recusou o pedido. Tenta novamente ou muda para Gemini nas Definições.');
+  }
 
   if (text.startsWith('```')) {
     return text.replace(/^```[a-z]*\n?/, '').replace(/\n?```$/, '').trim();
