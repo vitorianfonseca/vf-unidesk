@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -32,6 +32,26 @@ const StudyPlan = lazy(() => import("./pages/StudyPlan"));
 const Attendance = lazy(() => import("./pages/Attendance"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Diagnostic = lazy(() => import("./pages/Diagnostic"));
+
+// Silently prefetch all route chunks 1.5s after initial load
+function RoutePrefetcher() {
+  useEffect(() => {
+    const t = setTimeout(() => {
+      import('./pages/Schedule');
+      import('./pages/Exams');
+      import('./pages/Assignments');
+      import('./pages/Grades');
+      import('./pages/Subjects');
+      import('./pages/SubjectDetail');
+      import('./pages/StudyPlan');
+      import('./pages/Attendance');
+      import('./pages/Settings');
+      import('./pages/Index');
+    }, 1500);
+    return () => clearTimeout(t);
+  }, []);
+  return null;
+}
 
 // Loading fallback component
 function PageLoader() {
@@ -71,6 +91,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 const AppRoutes = () => (
   <Suspense fallback={<PageLoader />}>
+    <RoutePrefetcher />
     <Routes>
       <Route path="/auth" element={<PageErrorBoundary pageName="Autenticação"><Auth /></PageErrorBoundary>} />
       <Route path="/onboarding" element={<PageErrorBoundary pageName="Onboarding"><Onboarding /></PageErrorBoundary>} />

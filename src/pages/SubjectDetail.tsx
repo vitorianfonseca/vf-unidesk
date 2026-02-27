@@ -1332,9 +1332,9 @@ export default function SubjectDetail() {
           </div>
         </div>
 
-        {/* Content area */}
-        <div className="flex-1 min-h-0 overflow-hidden w-full modern-tab-content" key={activeTab}>
-          {activeTab === 'notas' && (
+        {/* Content area — all tabs kept mounted to avoid re-mount delay on switch */}
+        <div className="flex-1 min-h-0 overflow-hidden w-full">
+          <div className={activeTab === 'notas' ? 'h-full w-full' : 'hidden'}>
             <NotesTab
               notes={notes}
               selectedNote={selectedNote}
@@ -1370,9 +1370,9 @@ export default function SubjectDetail() {
               hideSidebar
               onGenerateWithAi={() => setShowAiDialog(true)}
             />
-          )}
+          </div>
 
-          {activeTab === 'recursos' && (
+          <div className={activeTab === 'recursos' ? 'h-full w-full' : 'hidden'}>
             <ResourcesTab
               resourceFolders={resourceFolders}
               rootResources={rootResources}
@@ -1396,40 +1396,38 @@ export default function SubjectDetail() {
               hideSidebar
               subjectId={subjectId}
             />
-          )}
+          </div>
 
-          {activeTab === 'avaliacoes' && (
+          <div className={activeTab === 'avaliacoes' ? 'h-full w-full' : 'hidden'}>
             <GradesTab ref={gradesTabRef} subjectId={subjectId || ''} />
-          )}
+          </div>
 
-          {activeTab === 'lixo' && (
-            <div className="h-full flex flex-col bg-muted/30">
-              {previewTrashNote ? (
-                <>
-                  {/* Thin header */}
-                  <div className="shrink-0 h-11 flex items-center px-6 border-b border-border/40 bg-card gap-2">
-                    <File className="h-4 w-4 text-muted-foreground/50 shrink-0" />
-                    <span className="text-sm font-medium text-muted-foreground/70 flex-1 truncate">{previewTrashNote.title || 'Sem título'}</span>
-                    <span className="text-xs text-muted-foreground/40 shrink-0">Pré-visualização (só leitura)</span>
-                  </div>
-                  <div className="flex-1 overflow-y-auto px-[7.5%] py-6">
-                    <div className="w-full bg-background rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.06),0_6px_24px_rgba(0,0,0,0.08)] min-h-full pb-20 overflow-hidden opacity-80">
-                      <SimpleEditor
-                        key={previewTrashNote.id}
-                        content={previewTrashNote.content}
-                        readOnly
-                      />
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground/40">
-                  <File className="h-8 w-8" />
-                  <p className="text-sm">Seleciona uma nota para pré-visualizar</p>
+          <div className={activeTab === 'lixo' ? 'h-full w-full flex flex-col bg-muted/30' : 'hidden'}>
+            {previewTrashNote ? (
+              <>
+                {/* Thin header */}
+                <div className="shrink-0 h-11 flex items-center px-6 border-b border-border/40 bg-card gap-2">
+                  <File className="h-4 w-4 text-muted-foreground/50 shrink-0" />
+                  <span className="text-sm font-medium text-muted-foreground/70 flex-1 truncate">{previewTrashNote.title || 'Sem título'}</span>
+                  <span className="text-xs text-muted-foreground/40 shrink-0">Pré-visualização (só leitura)</span>
                 </div>
-              )}
-            </div>
-          )}
+                <div className="flex-1 overflow-y-auto px-[7.5%] py-6">
+                  <div className="w-full bg-background rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.06),0_6px_24px_rgba(0,0,0,0.08)] min-h-full pb-20 overflow-hidden opacity-80">
+                    <SimpleEditor
+                      key={previewTrashNote.id}
+                      content={previewTrashNote.content}
+                      readOnly
+                    />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground/40">
+                <File className="h-8 w-8" />
+                <p className="text-sm">Seleciona uma nota para pré-visualizar</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
