@@ -286,17 +286,17 @@ export function NotesTab({
                   <div className="flex items-center gap-1">
                     {onGenerateWithAi && (
                       <button
-                        className="notion-action-btn !w-9 !h-9 shrink-0 !text-primary/70 !bg-primary/[0.08] hover:!bg-primary/[0.15]"
+                        className="notion-action-btn !w-10 !h-10 shrink-0 !text-primary/70 !bg-primary/[0.08] hover:!bg-primary/[0.15]"
                         title="Gerar nota com IA"
                         onClick={onGenerateWithAi}
                       >
-                        <WandSparkles className="h-[18px] w-[18px]" />
+                        <WandSparkles className="h-5 w-5" />
                       </button>
                     )}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button className="notion-action-btn !w-9 !h-9 shrink-0 !text-foreground/70 !bg-foreground/[0.06] hover:!bg-foreground/[0.1]" title="Novo">
-                          <Plus className="h-[18px] w-[18px]" />
+                        <button className="notion-action-btn !w-10 !h-10 shrink-0 !text-foreground/70 !bg-foreground/[0.06] hover:!bg-foreground/[0.1]" title="Novo">
+                          <Plus className="h-5 w-5" />
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-40">
@@ -566,11 +566,11 @@ export function NotesTab({
                             className={cn(
                               "w-full text-left rounded-md py-1 px-2 transition-all duration-200",
                               isActive
-                                ? "text-primary font-semibold bg-primary/8 shadow-[inset_2px_0_0_var(--color-active-indicator)]"
+                                ? "text-primary font-semibold"
                                 : "text-muted-foreground hover:text-foreground hover:bg-secondary/60",
-                              h.level === 1 && "text-[0.875rem]",
-                              h.level === 2 && "text-[0.8125rem]",
-                              h.level === 3 && "text-[0.75rem] opacity-80"
+                              h.level === 1 && "text-[1rem]",
+                              h.level === 2 && "text-[0.9375rem]",
+                              h.level === 3 && "text-[0.875rem] opacity-80"
                             )}
                             style={{ paddingLeft: `${(h.level - 1) * 10 + 8}px` }}
                           >
@@ -618,8 +618,8 @@ export function NotesTab({
                       ))}
                     </div>
                     {!isReadMode && (
-                      <Button size="sm" onClick={() => onCreateNote()} className="h-8 px-4 text-[13px]">
-                        <Plus className="h-3.5 w-3.5 mr-1.5" />
+                      <Button size="sm" onClick={() => onCreateNote()} className="h-10 px-5 text-[0.9375rem]">
+                        <Plus className="h-4 w-4 mr-1.5" />
                         Nova nota
                       </Button>
                     )}
@@ -709,7 +709,8 @@ export function NotesTab({
           </div>
           <textarea
             autoFocus
-            className="flex-1 resize-none font-mono text-xs p-4 outline-none bg-muted/20 min-h-[300px]"
+            className="flex-1 resize-none text-[0.9375rem] p-6 outline-none bg-muted/40 border-y border-border min-h-[340px] leading-relaxed text-foreground/90"
+            style={{ fontFamily: "ui-monospace, 'SF Mono', 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace" }}
             placeholder="Cola o HTML aqui..."
             value={devHtmlDraft}
             onChange={e => setDevHtmlDraft(e.target.value)}

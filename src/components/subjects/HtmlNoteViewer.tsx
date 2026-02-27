@@ -32,7 +32,7 @@ function extractToc(html: string): TocItem[] {
 }
 
 function injectHideSidebar(html: string): string {
-  const override = `<style>.sidebar{display:none!important}.main{margin-left:0!important}.topbar{background:var(--surface)!important}</style>`;
+  const override = `<style>.sidebar{display:none!important}.main{margin-left:0!important}.topbar{background:var(--surface)!important}html{zoom:1.2!important}p,li,td,th{line-height:1.65!important}</style>`;
   if (html.includes('</head>')) {
     return html.replace('</head>', `${override}</head>`);
   }
@@ -146,22 +146,19 @@ export function HtmlNoteViewer({ html }: HtmlNoteViewerProps) {
                     data-id={item.id}
                     onClick={() => scrollTo(item.id)}
                     className={cn(
-                      "w-full text-left flex items-center gap-2 px-2 py-1.5 rounded-md text-[12.5px] transition-colors group",
+                      "w-full text-left flex items-center gap-2 px-2 py-1.5 rounded-md text-[0.9375rem] transition-colors group",
                       isActive
-                        ? "bg-primary/[0.08] text-foreground font-medium"
+                        ? "text-primary font-semibold"
                         : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
                     )}
                   >
                     <span className={cn(
-                      "shrink-0 text-[10px] font-mono w-5 text-right transition-colors",
+                      "shrink-0 text-[0.75rem] font-mono w-5 text-right transition-colors",
                       isActive ? "text-primary/70" : "text-muted-foreground/40 group-hover:text-muted-foreground/70"
                     )}>
                       {item.num}
                     </span>
                     <span className="truncate">{item.label}</span>
-                    {isActive && (
-                      <span className="ml-auto shrink-0 w-1 h-3.5 rounded-full bg-primary/60" />
-                    )}
                   </button>
                 );
               })}

@@ -34,6 +34,7 @@ export default {
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
+          soft: "hsl(var(--destructive-soft))",
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
@@ -66,14 +67,33 @@ export default {
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
+          soft: "hsl(var(--success-soft))",
         },
         warning: {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
+          soft: "hsl(var(--warning-soft))",
+        },
+        info: {
+          DEFAULT: "hsl(var(--info))",
+          foreground: "hsl(var(--info-foreground))",
+          soft: "hsl(var(--info-soft))",
         },
         "neutral-accent": {
           DEFAULT: "hsl(var(--neutral-accent))",
           foreground: "hsl(var(--neutral-accent-foreground))",
+        },
+        neutral: {
+          900: "hsl(var(--neutral-900))",
+          800: "hsl(var(--neutral-800))",
+          700: "hsl(var(--neutral-700))",
+          600: "hsl(var(--neutral-600))",
+          500: "hsl(var(--neutral-500))",
+          400: "hsl(var(--neutral-400))",
+          300: "hsl(var(--neutral-300))",
+          200: "hsl(var(--neutral-200))",
+          100: "hsl(var(--neutral-100))",
+          50: "hsl(var(--neutral-50))",
         },
         schedule: {
           class: "hsl(var(--schedule-class))",

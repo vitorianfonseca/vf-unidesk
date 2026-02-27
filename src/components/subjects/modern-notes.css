@@ -29,10 +29,10 @@
   display: flex;
   align-items: center;
   width: 100%;
-  height: 34px;
+  height: 38px;
   padding: 0 4px 0 6px;
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 400;
   letter-spacing: -0.015em;
   color: hsl(var(--foreground) / 0.75);
@@ -61,9 +61,10 @@
 }
 
 .notion-item--selected {
-  background: hsl(var(--foreground) / 0.05) !important;
+  background: hsl(var(--primary) / 0.08) !important;
   color: hsl(var(--foreground)) !important;
-  font-weight: 500;
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 hsl(var(--primary));
 }
 
 /* Drag-over drop target */
@@ -137,7 +138,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   letter-spacing: -0.01em;
 }
 
@@ -482,7 +483,7 @@
 }
 
 .notion-item--note .notion-item-title {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 400;
   color: hsl(var(--foreground) / 0.9);
 }
@@ -502,7 +503,7 @@
 
 /* Selected note */
 .notion-item--note.notion-item--selected .notion-item-title {
-  font-weight: 500;
+  font-weight: 600;
   color: hsl(var(--foreground));
 }
 
@@ -609,7 +610,7 @@
 /* Match the card's px-10 (2.5rem) horizontal padding; generous top gap; constrain reading width */
 .simple-editor-embed .simple-editor-content .tiptap.ProseMirror.simple-editor {
   padding: 2rem 2.5rem 30vh;
-  max-width: 740px;
+  max-width: 720px;
   margin: 0 auto;
   line-height: var(--leading-content, 1.65);
 }

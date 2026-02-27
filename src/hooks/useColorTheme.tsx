@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 
-export type ColorTheme = 'default' | 'salute' | 'sky' | 'blush' | 'ruby' | 'violet' | 'blue' | 'green' | 'custom';
+export type ColorTheme = 'default' | 'custom';
 
 interface ColorThemeContextType {
   colorTheme: ColorTheme;
@@ -13,13 +13,6 @@ const ColorThemeContext = createContext<ColorThemeContextType | undefined>(undef
 
 export const colorThemeOptions: { value: ColorTheme; label: string; color: string }[] = [
   { value: 'default', label: 'Lime', color: 'hsl(62, 91%, 47%)' },
-  { value: 'salute', label: 'Salute', color: 'hsl(220, 18%, 21%)' },
-  { value: 'sky', label: 'Sky', color: 'hsl(199, 95%, 78%)' },
-  { value: 'blush', label: 'Blush', color: 'hsl(350, 90%, 85%)' },
-  { value: 'ruby', label: 'Ruby', color: 'hsl(0, 72%, 51%)' },
-  { value: 'violet', label: 'Violet', color: 'hsl(270, 70%, 60%)' },
-  { value: 'blue', label: 'Blue', color: 'hsl(221, 83%, 53%)' },
-  { value: 'green', label: 'Green', color: 'hsl(74, 100%, 24%)' },
   { value: 'custom', label: 'Custom', color: '' },
 ];
 
