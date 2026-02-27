@@ -210,7 +210,7 @@ export function ResourcesTab({
                   className={cn(
                     "relative flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[14px] font-semibold transition-all duration-200",
                     activeTab === 'notas'
-                      ? "text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
+                      ? "text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-[var(--color-active-indicator)]"
                       : "text-foreground/40 hover:text-foreground/65"
                   )}
                 >
@@ -222,7 +222,7 @@ export function ResourcesTab({
                   className={cn(
                     "relative flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[14px] font-semibold transition-all duration-200",
                     activeTab === 'recursos'
-                      ? "text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
+                      ? "text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-[var(--color-active-indicator)]"
                       : "text-foreground/40 hover:text-foreground/65"
                   )}
                 >
@@ -390,7 +390,7 @@ export function ResourcesTab({
                             "group flex items-center gap-1.5 px-3 border-r border-border/40 cursor-pointer shrink-0 max-w-[200px] min-w-0 relative",
                             "text-[14px] font-semibold transition-colors duration-100 select-none",
                             isActive
-                              ? "bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
+                              ? "bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-[var(--color-active-indicator)]"
                               : "bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                           )}
                         >

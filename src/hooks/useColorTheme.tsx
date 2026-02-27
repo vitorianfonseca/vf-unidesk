@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 
-export type ColorTheme = 'default' | 'salute' | 'sky' | 'blush' | 'ruby' | 'violet' | 'custom';
+export type ColorTheme = 'default' | 'salute' | 'sky' | 'blush' | 'ruby' | 'violet' | 'blue' | 'green' | 'custom';
 
 interface ColorThemeContextType {
   colorTheme: ColorTheme;
@@ -18,6 +18,8 @@ export const colorThemeOptions: { value: ColorTheme; label: string; color: strin
   { value: 'blush', label: 'Blush', color: 'hsl(350, 90%, 85%)' },
   { value: 'ruby', label: 'Ruby', color: 'hsl(0, 72%, 51%)' },
   { value: 'violet', label: 'Violet', color: 'hsl(270, 70%, 60%)' },
+  { value: 'blue', label: 'Blue', color: 'hsl(221, 83%, 53%)' },
+  { value: 'green', label: 'Green', color: 'hsl(74, 100%, 24%)' },
   { value: 'custom', label: 'Custom', color: '' },
 ];
 
@@ -56,6 +58,7 @@ const CUSTOM_PROPS = [
   '--accent', '--accent-foreground',
   '--sidebar-primary', '--sidebar-primary-foreground',
   '--sidebar-accent', '--sidebar-ring', '--ring',
+  '--color-active-indicator', '--color-primary-soft',
 ];
 
 function applyCustomColor(hex: string) {
@@ -76,6 +79,8 @@ function applyCustomColor(hex: string) {
   root.style.setProperty('--sidebar-accent', `${h} ${sidebarAccentS}% ${sidebarAccentL}%`);
   root.style.setProperty('--sidebar-ring', `${h} ${s}% ${l}%`);
   root.style.setProperty('--ring', `${h} ${s}% ${ringL}%`);
+  root.style.setProperty('--color-active-indicator', `hsl(${h} ${s}% ${l}%)`);
+  root.style.setProperty('--color-primary-soft', `hsl(${h} ${s}% ${l}% / 0.08)`);
 }
 
 function clearCustomColor() {

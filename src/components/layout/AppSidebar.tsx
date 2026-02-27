@@ -102,11 +102,11 @@ export function AppSidebar({
     <NavLink
       to={item.url}
       className={cn(
-        "group relative flex items-center py-3 text-[15px] font-medium rounded-xl transition-colors duration-150",
+        "group relative flex items-center py-3 text-[15px] rounded-xl transition-colors duration-150",
         !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
         isActive(item.url)
-          ? "text-foreground bg-card shadow-sm border-l-[3px] border-primary"
-          : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+          ? "font-semibold text-foreground bg-card shadow-sm border-l-[3px] border-[var(--color-active-indicator)]"
+          : "font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/80"
       )}
       style={{ animationDelay: `${index * 30}ms` }}
       title={!isMobile && collapsed ? item.title : undefined}
@@ -125,7 +125,7 @@ export function AppSidebar({
 
       {/* Active indicator dot */}
       {isActive(item.url) && (isMobile || !collapsed) && (
-        <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary" />
+        <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-[var(--color-active-indicator)]" />
       )}
     </NavLink>
   );
@@ -173,11 +173,11 @@ export function AppSidebar({
             <NavLink
               to="/"
               className={cn(
-                "group relative flex items-center py-3 text-[15px] font-medium rounded-xl transition-colors duration-150 mb-6",
+                "group relative flex items-center py-3 text-[15px] rounded-xl transition-colors duration-150 mb-6",
                 !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
                 isActive("/")
-                  ? "text-foreground bg-card shadow-sm border-l-[3px] border-primary"
-                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+                  ? "font-semibold text-foreground bg-card shadow-sm border-l-[3px] border-[var(--color-active-indicator)]"
+                  : "font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/80"
               )}
               title={!isMobile && collapsed ? t('nav.dashboard') : undefined}
             >
@@ -193,7 +193,7 @@ export function AppSidebar({
                 <span className="whitespace-nowrap">{t('nav.dashboard')}</span>
               )}
               {isActive("/") && (isMobile || !collapsed) && (
-                <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary" />
+                <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-[var(--color-active-indicator)]" />
               )}
             </NavLink>
 

@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useTheme } from '@/hooks/useTheme';
 import { useColorTheme, colorThemeOptions, ColorTheme } from '@/hooks/useColorTheme';
+import { useFontSize, fontSizeOptions } from '@/hooks/useFontSize';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useInstitutions } from '@/hooks/use-institutions';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -47,6 +48,7 @@ export default function Settings() {
   const { profile, updateProfile, loading } = useProfile();
   const { theme, setTheme } = useTheme();
   const { colorTheme, setColorTheme, customColor, setCustomColor } = useColorTheme();
+  const { fontSize, setFontSize } = useFontSize();
   const { language, setLanguage, t } = useLanguage();
   const { data: institutions, isLoading: loadingInstitutions } = useInstitutions();
   const navigate = useNavigate();
@@ -436,6 +438,36 @@ export default function Settings() {
               {form.formState.errors.language && (
                 <p className="text-sm text-destructive">{form.formState.errors.language.message}</p>
               )}
+            </div>
+          </div>
+
+          <Separator className="my-4" />
+
+          {/* Font Size Selector */}
+          <div className="space-y-3">
+            <Label>{language === 'pt' ? 'Tamanho do texto' : 'Text size'}</Label>
+            <div className="relative flex items-center h-11 rounded-full bg-muted/50 p-1">
+              <div
+                className="absolute h-9 rounded-full bg-background shadow-md transition-all duration-300 ease-out"
+                style={{
+                  width: `${100 / fontSizeOptions.length}%`,
+                  left: `${(fontSizeOptions.findIndex(o => o.value === fontSize) * 100) / fontSizeOptions.length}%`,
+                }}
+              />
+              {fontSizeOptions.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() => setFontSize(option.value)}
+                  className={cn(
+                    "relative z-10 flex-1 h-9 flex items-center justify-center rounded-full transition-all duration-200 text-xs font-medium",
+                    fontSize === option.value
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
           </div>
 

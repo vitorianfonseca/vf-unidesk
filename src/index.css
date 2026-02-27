@@ -103,6 +103,10 @@
     --neutral-accent: 220 13% 97%;
     --neutral-accent-foreground: 220 9% 46%;
 
+    /* Semantic colour tokens — follow --primary by default */
+    --color-active-indicator: hsl(var(--primary));
+    --color-primary-soft: hsl(var(--primary) / 0.08);
+
     /* Schedule colors - neutral for fixed classes */
     --schedule-class: 220 10% 50%;
     --schedule-class-bg: 220 10% 95%;
@@ -288,6 +292,44 @@
     --accent: 270 65% 60%;
     --sidebar-accent: 270 45% 25%;
   }
+
+  /* Blue Modern — #2563EB */
+  .theme-blue:root, .theme-blue.dark {
+    --primary: 221 83% 53%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 221 83% 65%;
+    --accent-foreground: 0 0% 100%;
+    --sidebar-primary: 221 83% 53%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 214 100% 96%;
+    --sidebar-ring: 221 83% 53%;
+    --ring: 221 83% 43%;
+  }
+  .theme-blue.dark {
+    --primary: 221 78% 60%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 221 70% 50%;
+    --sidebar-accent: 221 50% 22%;
+  }
+
+  /* Green Refined — #5F7C00 */
+  .theme-green:root, .theme-green.dark {
+    --primary: 74 100% 24%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 74 80% 35%;
+    --accent-foreground: 0 0% 100%;
+    --sidebar-primary: 74 100% 24%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 82 67% 94%;
+    --sidebar-ring: 74 100% 24%;
+    --ring: 74 100% 20%;
+  }
+  .theme-green.dark {
+    --primary: 74 90% 40%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 74 70% 32%;
+    --sidebar-accent: 74 40% 20%;
+  }
 }
 
 @layer base {
@@ -298,6 +340,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    line-height: 1.6;
   }
 
   /* Smooth animations for interactive elements */
@@ -305,10 +348,16 @@
     @apply transition-colors duration-150 ease-out;
   }
 
-  /* Smooth scroll behavior */
+  /* Base font size (18px) + smooth scroll */
   html {
     scroll-behavior: smooth;
+    font-size: 112.5%; /* 18px base */
   }
+
+  /* Global font-size modes — toggled by FontSizeProvider */
+  html.font-compact { font-size: 100%; }   /* 16px */
+  html.font-normal  { font-size: 112.5%; } /* 18px */
+  html.font-large   { font-size: 125%; }   /* 20px */
 
   /* Optimize rendering performance — skip notion items to avoid compositing conflicts with opacity children */
   button:not(.notion-action-btn):hover,

@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { ColorThemeProvider } from "@/hooks/useColorTheme";
+import { FontSizeProvider } from "@/hooks/useFontSize";
 import { LanguageProvider, useLanguage } from "@/hooks/useLanguage";
 import { ErrorBoundary } from "./pages/ErrorBoundary";
 import { PageErrorBoundary } from "@/components/error";
@@ -95,6 +96,7 @@ const App = () => (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <ColorThemeProvider>
+          <FontSizeProvider>
           <TooltipProvider>
             <Toaster />
             <Sonner />
@@ -106,6 +108,7 @@ const App = () => (
               </AuthProvider>
             </BrowserRouter>
           </TooltipProvider>
+          </FontSizeProvider>
         </ColorThemeProvider>
       </ThemeProvider>
     </QueryClientProvider>
