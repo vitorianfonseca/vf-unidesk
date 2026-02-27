@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { settingsSchema } from '@/schemas/settings.schema';
@@ -20,9 +20,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
-import { User, Bell, Palette, Save, LogOut, Loader2 } from 'lucide-react';
+import { User, Bell, Palette, Save, LogOut, Loader2, ArrowLeft, Bot, Eye, EyeOff, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Institution } from '@/services/institutions.service';
+import { ColorPicker } from '@/components/ui/color-picker';
 
 type SettingsFormData = z.infer<typeof settingsSchema>;
 
@@ -45,12 +46,42 @@ export default function Settings() {
   const { user, signOut } = useAuth();
   const { profile, updateProfile, loading } = useProfile();
   const { theme, setTheme } = useTheme();
-  const { colorTheme, setColorTheme } = useColorTheme();
+  const { colorTheme, setColorTheme, customColor, setCustomColor } = useColorTheme();
   const { language, setLanguage, t } = useLanguage();
   const { data: institutions, isLoading: loadingInstitutions } = useInstitutions();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = (location.state as { returnTo?: string } | null)?.returnTo;
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState('');
+
+  // AI settings state
+  const [aiProvider, setAiProvider] = useState<'gemini' | 'openai'>(
+    () => (localStorage.getItem('ai_provider') || 'gemini') as 'gemini' | 'openai'
+  );
+  const [aiApiKey, setAiApiKey] = useState('');
+  const [showApiKey, setShowApiKey] = useState(false);
+  // Track the last-saved values to show/hide the save button
+  const [savedAiKey, setSavedAiKey] = useState('');
+  const [savedAiProvider, setSavedAiProvider] = useState<'gemini' | 'openai'>(
+    () => (localStorage.getItem('ai_provider') || 'gemini') as 'gemini' | 'openai'
+  );
+
+  useEffect(() => {
+    const key = localStorage.getItem('ai_api_key') || '';
+    setAiApiKey(key);
+    setSavedAiKey(key);
+  }, []);
+
+  const aiHasUnsavedChanges = aiApiKey !== savedAiKey || aiProvider !== savedAiProvider;
+
+  const handleSaveApiKey = () => {
+    localStorage.setItem('ai_api_key', aiApiKey);
+    localStorage.setItem('ai_provider', aiProvider);
+    setSavedAiKey(aiApiKey);
+    setSavedAiProvider(aiProvider);
+    toast.success('Chave API guardada');
+  };
 
   // Group institutions by type
   const institutionsByType = institutions?.reduce((acc, inst) => {
@@ -103,6 +134,12 @@ export default function Settings() {
   const handleSave = form.handleSubmit(async (data) => {
     setSaving(true);
 
+    // Always persist AI settings when saving — even if the dedicated AI "Guardar" button wasn't clicked
+    localStorage.setItem('ai_api_key', aiApiKey);
+    localStorage.setItem('ai_provider', aiProvider);
+    setSavedAiKey(aiApiKey);
+    setSavedAiProvider(aiProvider);
+
     const { error } = await updateProfile({
       first_name: data.firstName || null,
       last_name: data.lastName || null,
@@ -143,6 +180,15 @@ export default function Settings() {
   return (
     <DashboardLayout>
       <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
+        {returnTo && (
+          <button
+            onClick={() => navigate(returnTo)}
+            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors -mb-2"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Voltar às notas
+          </button>
+        )}
         <div>
           <h1 className="text-2xl font-bold text-foreground">{t('settings.title')}</h1>
           <p className="text-muted-foreground">{t('settings.subtitle')}</p>
@@ -400,40 +446,148 @@ export default function Settings() {
             <Label>{language === 'pt' ? 'Cor do tema' : 'Theme color'}</Label>
             <div className="relative flex items-center h-12 rounded-full bg-muted/50 p-1 overflow-hidden">
               {/* Sliding indicator */}
-              <div 
+              <div
                 className="absolute h-10 rounded-full bg-background shadow-md transition-all duration-300 ease-out"
                 style={{
                   width: `${100 / colorThemeOptions.length}%`,
                   left: `${(colorThemeOptions.findIndex(o => o.value === colorTheme) * 100) / colorThemeOptions.length}%`,
                 }}
               />
-              {colorThemeOptions.map((option) => (
-                <button
-                  key={option.value}
-                  onClick={() => setColorTheme(option.value)}
-                  className={cn(
-                    "relative z-10 flex-1 h-10 flex items-center justify-center gap-2 rounded-full transition-all duration-200",
-                    colorTheme === option.value 
-                      ? "text-foreground" 
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                  title={option.label}
-                >
-                  <span 
+              {colorThemeOptions.map((option) => {
+                const dotColor = option.value === 'custom' ? customColor : option.color;
+                return (
+                  <button
+                    key={option.value}
+                    onClick={() => setColorTheme(option.value)}
                     className={cn(
-                      "w-5 h-5 rounded-full border-2 transition-transform",
-                      colorTheme === option.value ? "scale-110 border-foreground/30" : "border-transparent"
+                      "relative z-10 flex-1 h-10 flex items-center justify-center gap-2 rounded-full transition-all duration-200",
+                      colorTheme === option.value
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
-                    style={{ backgroundColor: option.color }}
-                  />
-                  <span className={cn(
-                    "text-xs font-medium transition-opacity",
-                    colorTheme === option.value ? "opacity-100" : "opacity-0 hidden sm:block sm:opacity-60"
-                  )}>
-                    {option.label}
-                  </span>
+                    title={option.label}
+                  >
+                    <span
+                      className={cn(
+                        "w-5 h-5 rounded-full border-2 transition-transform shrink-0",
+                        colorTheme === option.value ? "scale-110 border-foreground/30" : "border-transparent"
+                      )}
+                      style={{ backgroundColor: dotColor }}
+                    />
+                    <span className={cn(
+                      "text-xs font-medium transition-opacity",
+                      colorTheme === option.value ? "opacity-100" : "opacity-0 hidden sm:block sm:opacity-60"
+                    )}>
+                      {option.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Custom color picker — shown only when custom theme is active */}
+            {colorTheme === 'custom' && (
+              <div className="pt-1 animate-fade-in">
+                <ColorPicker
+                  value={customColor}
+                  onChange={setCustomColor}
+                />
+              </div>
+            )}
+          </div>
+        </Card>
+
+        {/* AI Section */}
+        <Card className="p-6 shadow-sm border-border/50">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 rounded-lg bg-secondary">
+              <Bot className="h-5 w-5 text-foreground" />
+            </div>
+            <div>
+              <h2 className="font-semibold text-foreground">Inteligência Artificial</h2>
+              <p className="text-sm text-muted-foreground">Configura a geração de notas com IA</p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Fornecedor</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAiProvider('gemini')}
+                  className={cn(
+                    'flex items-center gap-3 p-3 rounded-lg border text-left transition-all',
+                    aiProvider === 'gemini'
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border bg-secondary/30 hover:border-primary/40'
+                  )}
+                >
+                  <div className="w-7 h-7 rounded-md bg-[#4285f4] flex items-center justify-center shrink-0">
+                    <span className="text-white text-xs font-bold">G</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground">Gemini Flash</p>
+                    <p className="text-xs text-muted-foreground">Gratuito</p>
+                  </div>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setAiProvider('openai')}
+                  className={cn(
+                    'flex items-center gap-3 p-3 rounded-lg border text-left transition-all',
+                    aiProvider === 'openai'
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border bg-secondary/30 hover:border-primary/40'
+                  )}
+                >
+                  <div className="w-7 h-7 rounded-md bg-[#10a37f] flex items-center justify-center shrink-0">
+                    <span className="text-white text-xs font-bold">AI</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground">GPT-4o</p>
+                    <p className="text-xs text-muted-foreground">OpenAI</p>
+                  </div>
+                </button>
+              </div>
+              <a
+                href={aiProvider === 'openai' ? 'https://platform.openai.com/api-keys' : 'https://aistudio.google.com/apikey'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1 text-xs text-primary hover:underline w-fit"
+              >
+                Obter chave {aiProvider === 'openai' ? 'OpenAI' : 'Gemini'} <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Chave API ({aiProvider === 'openai' ? 'OpenAI' : 'Gemini'})</Label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Input
+                    type={showApiKey ? 'text' : 'password'}
+                    value={aiApiKey}
+                    onChange={(e) => setAiApiKey(e.target.value)}
+                    placeholder={aiProvider === 'openai' ? 'sk-...' : 'AIza...'}
+                    className="pr-9 font-mono text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowApiKey(!showApiKey)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {aiHasUnsavedChanges && (
+                  <Button type="button" variant="outline" onClick={handleSaveApiKey}>
+                    Guardar
+                  </Button>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                A chave é guardada localmente no teu dispositivo e nunca é enviada para os nossos servidores.
+              </p>
             </div>
           </div>
         </Card>

@@ -37,10 +37,19 @@ export interface EventFormData {
   recurring: boolean;
 }
 
-export const timeSlots = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+// 30-minute slots from 08:00 to 23:30, then 00:00
+export const timeSlots = (() => {
+  const slots: string[] = [];
+  for (let h = 8; h < 24; h++) {
+    slots.push(`${String(h).padStart(2, '0')}:00`);
+    slots.push(`${String(h).padStart(2, '0')}:30`);
+  }
+  slots.push('00:00');
+  return slots;
+})();
 
 export const categoryColors: Record<EventCategory, { bg: string; border: string; badge: string }> = {
-  class: { bg: 'bg-event-class-bg', border: 'border-event-class', badge: 'bg-event-class text-white' },
+  class: { bg: 'bg-event-class-bg', border: 'border-event-class', badge: 'bg-event-class text-primary-foreground' },
   exam: { bg: 'bg-event-exam-bg', border: 'border-event-exam', badge: 'bg-event-exam text-white' },
   delivery: { bg: 'bg-event-delivery-bg', border: 'border-event-delivery', badge: 'bg-event-delivery text-white' },
   meeting: { bg: 'bg-event-meeting-bg', border: 'border-event-meeting', badge: 'bg-event-meeting text-white' },

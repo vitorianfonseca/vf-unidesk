@@ -47,9 +47,11 @@ export interface Note {
   folder_id?: string | null;
   title: string;
   content: Json | null;
+  content_type: string;
   is_favorite: boolean | null;
   created_at: string;
   updated_at: string;
+  deleted_at?: string | null;
 }
 
 export interface SubjectStats {

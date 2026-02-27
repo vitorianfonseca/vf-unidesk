@@ -10,12 +10,13 @@ import {
   GraduationCap,
   Settings,
   LogOut,
-  ChevronLeft,
-  ChevronRight,
+  ArrowLeft,
+  ArrowRight,
   Shield,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useRole } from "@/hooks/useRole";
 import { useAuth } from "@/hooks/useAuth";
@@ -29,6 +30,10 @@ interface AppSidebarProps {
   isMobile?: boolean;
   mobileOpen?: boolean;
   onMobileOpenChange?: (open: boolean) => void;
+  /** When provided, replaces nav items with custom content (e.g. notes sidebar) */
+  navContent?: React.ReactNode;
+  /** Back handler used instead of toggle when navContent is provided */
+  onBack?: () => void;
 }
 
 const MIN_WIDTH = 180;
@@ -43,6 +48,8 @@ export function AppSidebar({
   isMobile = false,
   mobileOpen = false,
   onMobileOpenChange,
+  navContent,
+  onBack,
 }: AppSidebarProps) {
   const location = useLocation();
   const { t } = useLanguage();
@@ -95,7 +102,7 @@ export function AppSidebar({
     <NavLink
       to={item.url}
       className={cn(
-        "group relative flex items-center py-3 text-sm font-medium rounded-xl transition-colors duration-150",
+        "group relative flex items-center py-3 text-[15px] font-medium rounded-xl transition-colors duration-150",
         !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
         isActive(item.url)
           ? "text-foreground bg-card shadow-sm border-l-[3px] border-primary"
@@ -106,7 +113,7 @@ export function AppSidebar({
     >
       <item.icon
         className={cn(
-          "h-[18px] w-[18px] flex-shrink-0 transition-colors duration-150",
+          "h-5 w-5 flex-shrink-0 transition-colors duration-150",
           !isMobile && collapsed && "mx-auto",
           isActive(item.url) ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
         )}
@@ -128,103 +135,113 @@ export function AppSidebar({
     <>
       {/* Logo and Toggle */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-sidebar-border">
-        {(isMobile || !collapsed) && (
+        {(isMobile || !collapsed || navContent) && (
           <span className="text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
             Unidesk
           </span>
         )}
         {!isMobile && (
-          <button
-            onClick={onToggle}
+          <Button
+            variant="ghost"
+            onClick={navContent ? onBack : onToggle}
             className={cn(
-              "p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-colors duration-150",
+              "h-8 w-8 p-0 text-muted-foreground hover:text-foreground",
               collapsed && "mx-auto"
             )}
           >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+            {navContent ? (
+              <ArrowLeft className="h-4 w-4" />
+            ) : collapsed ? (
+              <ArrowRight className="h-4 w-4" />
             ) : (
-              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+              <ArrowLeft className="h-4 w-4" />
             )}
-          </button>
+          </Button>
         )}
       </div>
 
-      {/* Main Navigation */}
-      <nav className="flex-1 px-3 py-6 overflow-y-auto">
-        {/* Dashboard */}
-        <NavLink
-          to="/"
-          className={cn(
-            "group relative flex items-center py-3 text-sm font-medium rounded-xl transition-colors duration-150 mb-6",
-            !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
-            isActive("/")
-              ? "text-foreground bg-card shadow-sm border-l-[3px] border-primary"
-              : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
-          )}
-          title={!isMobile && collapsed ? t('nav.dashboard') : undefined}
-        >
-          <LayoutDashboard
-            className={cn(
-              "h-[18px] w-[18px] flex-shrink-0 transition-colors duration-150",
-              !isMobile && collapsed && "mx-auto",
-              isActive("/") ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
-            )}
-            strokeWidth={1.5}
-          />
-          {(isMobile || !collapsed) && (
-            <span className="whitespace-nowrap">{t('nav.dashboard')}</span>
-          )}
-
-          {/* Active indicator dot */}
-          {isActive("/") && (isMobile || !collapsed) && (
-            <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary" />
-          )}
-        </NavLink>
-
-        {/* Academic Section */}
-        <div className="mb-8">
-          {(isMobile || !collapsed) && (
-            <p className="px-3 mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-              {t('nav.academic')}
-            </p>
-          )}
-          <div className="space-y-1">
-            {academicItems.map((item, index) => (
-              <NavItem key={item.title} item={item} index={index} />
-            ))}
-          </div>
+      {navContent ? (
+        /* Subject mode: show custom content (notes sidebar) */
+        <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+          {navContent}
         </div>
+      ) : (
+        <>
+          {/* Main Navigation */}
+          <nav className="flex-1 px-3 py-6 overflow-y-auto">
+            {/* Dashboard */}
+            <NavLink
+              to="/"
+              className={cn(
+                "group relative flex items-center py-3 text-[15px] font-medium rounded-xl transition-colors duration-150 mb-6",
+                !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
+                isActive("/")
+                  ? "text-foreground bg-card shadow-sm border-l-[3px] border-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+              )}
+              title={!isMobile && collapsed ? t('nav.dashboard') : undefined}
+            >
+              <LayoutDashboard
+                className={cn(
+                  "h-5 w-5 flex-shrink-0 transition-colors duration-150",
+                  !isMobile && collapsed && "mx-auto",
+                  isActive("/") ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
+                )}
+                strokeWidth={1.5}
+              />
+              {(isMobile || !collapsed) && (
+                <span className="whitespace-nowrap">{t('nav.dashboard')}</span>
+              )}
+              {isActive("/") && (isMobile || !collapsed) && (
+                <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-primary" />
+              )}
+            </NavLink>
 
-        {/* Settings Section */}
-        <div>
-          {(isMobile || !collapsed) && (
-            <p className="px-3 mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-              {t('nav.system')}
-            </p>
-          )}
-          <div className="space-y-1">
-            {settingsItems.map((item, index) => (
-              <NavItem key={item.title} item={item} index={index} />
-            ))}
+            {/* Academic Section */}
+            <div className="mb-8">
+              {(isMobile || !collapsed) && (
+                <p className="px-3 mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+                  {t('nav.academic')}
+                </p>
+              )}
+              <div className="space-y-1">
+                {academicItems.map((item, index) => (
+                  <NavItem key={item.title} item={item} index={index} />
+                ))}
+              </div>
+            </div>
+
+            {/* Settings Section */}
+            <div>
+              {(isMobile || !collapsed) && (
+                <p className="px-3 mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+                  {t('nav.system')}
+                </p>
+              )}
+              <div className="space-y-1">
+                {settingsItems.map((item, index) => (
+                  <NavItem key={item.title} item={item} index={index} />
+                ))}
+              </div>
+            </div>
+          </nav>
+
+          {/* Logout */}
+          <div className="p-3 border-t border-sidebar-border">
+            <button
+              onClick={signOut}
+              className={cn(
+                "group relative flex items-center py-3 text-[15px] font-medium text-muted-foreground hover:text-destructive transition-colors duration-150 w-full",
+                !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3"
+              )}
+              title={!isMobile && collapsed ? "Sair" : undefined}
+            >
+              <LogOut className={cn("h-[18px] w-[18px] flex-shrink-0", !isMobile && collapsed && "mx-auto")} strokeWidth={1.5} />
+              {(isMobile || !collapsed) && <span>Sair</span>}
+            </button>
           </div>
-        </div>
-      </nav>
-
-      {/* Logout */}
-      <div className="p-3 border-t border-sidebar-border">
-        <button
-          onClick={signOut}
-          className={cn(
-            "group relative flex items-center py-3 text-sm font-medium text-muted-foreground hover:text-destructive transition-colors duration-150 w-full",
-            !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3"
-          )}
-          title={!isMobile && collapsed ? "Sair" : undefined}
-        >
-          <LogOut className={cn("h-[18px] w-[18px] flex-shrink-0", !isMobile && collapsed && "mx-auto")} strokeWidth={1.5} />
-          {(isMobile || !collapsed) && <span>Sair</span>}
-        </button>
-      </div>
+        </>
+      )}
     </>
   );
 
@@ -243,7 +260,9 @@ export function AppSidebar({
   }
 
   // Desktop: Fixed sidebar
-  const sidebarWidth = collapsed ? 64 : width;
+  // When showing navContent (e.g. notes sidebar), never enter icon-only collapsed mode
+  const isEffectivelyCollapsed = navContent ? false : collapsed;
+  const sidebarWidth = isEffectivelyCollapsed ? 64 : width;
 
   return (
     <aside
@@ -253,7 +272,7 @@ export function AppSidebar({
       {sidebarContent}
 
       {/* Resize Handle */}
-      {!collapsed && (
+      {!isEffectivelyCollapsed && (
         <div
           className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-primary/40 transition-colors"
           onMouseDown={handleMouseDown}

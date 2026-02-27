@@ -63,7 +63,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         onMobileOpenChange={setMobileSidebarOpen}
       />
       <div
-        className="transition-all duration-300"
+        className="transition-[margin-left] duration-300"
         style={{ marginLeft: isMobile ? 0 : (sidebarCollapsed ? 64 : sidebarWidth) }}
       >
         <AppHeader onMenuClick={() => setMobileSidebarOpen(true)} />

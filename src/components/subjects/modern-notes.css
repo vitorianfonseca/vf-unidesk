@@ -1,6 +1,5 @@
 /* ============================================================
-   NOTION-FAITHFUL NOTES UI
-   Pixel-accurate recreation of Notion's sidebar + editor layout
+   NOTES UI — Modern, fluid sidebar with crisp typography
    ============================================================ */
 
 /* ============================================================
@@ -8,11 +7,10 @@
    ============================================================ */
 
 .notion-sidebar {
-  -webkit-font-smoothing: antialiased;
   background: hsl(var(--card));
 }
 
-/* Thin scrollbar like Notion */
+/* Thin scrollbar */
 .notion-sidebar-list::-webkit-scrollbar { width: 3px; }
 .notion-sidebar-list::-webkit-scrollbar-track { background: transparent; }
 .notion-sidebar-list::-webkit-scrollbar-thumb {
@@ -24,20 +22,20 @@
 }
 
 /* ============================================================
-   NOTION ITEM — the core row (note, folder)
-   Notion: 27px tall, 13px font, very subtle hover
+   NOTION ITEM — core row (note, folder)
    ============================================================ */
 
 .notion-item {
   display: flex;
   align-items: center;
   width: 100%;
-  height: 27px;           /* Notion uses exactly 27px */
+  height: 30px;
   padding: 0 4px 0 6px;
-  border-radius: 4px;
-  font-size: 13.5px;      /* Notion's sidebar font size */
+  border-radius: 6px;
+  font-size: 14px;
   font-weight: 400;
-  color: hsl(var(--foreground) / 0.65);
+  letter-spacing: -0.015em;
+  color: hsl(var(--foreground) / 0.75);
   cursor: pointer;
   user-select: none;
   position: relative;
@@ -45,37 +43,38 @@
   border: none;
   outline: none;
   line-height: 1;
-  gap: 2px;
-  margin-bottom: 1px;
+  gap: 4px;
+  margin-bottom: 4px;
   text-align: left;
-  /* Instant hover like Notion — no slow transition */
-  transition: background 60ms ease, color 60ms ease;
+  transition: background 80ms ease, color 80ms ease, transform 80ms ease;
+  animation: item-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .notion-item:hover {
-  background: hsl(var(--foreground) / 0.055);
-  color: hsl(var(--foreground));
+  background: hsl(var(--foreground) / 0.08);
+  color: hsl(var(--foreground) / 0.9);
 }
 
 .notion-item:active {
-  background: hsl(var(--foreground) / 0.08);
+  background: hsl(var(--foreground) / 0.09);
+  transform: scale(0.99);
 }
 
 .notion-item--selected {
-  background: hsl(var(--foreground) / 0.07) !important;
+  background: hsl(var(--foreground) / 0.05) !important;
   color: hsl(var(--foreground)) !important;
   font-weight: 500;
 }
 
 /* Drag-over drop target */
 .notion-item--drag-over {
-  background: hsl(var(--primary) / 0.08) !important;
-  outline: 1px solid hsl(var(--primary) / 0.25);
+  background: hsl(var(--primary) / 0.15) !important;
+  outline: 1px solid hsl(var(--primary) / 0.3);
   outline-offset: -1px;
 }
 
 /* ============================================================
-   CHEVRON — invisible by default, shows on hover (Notion)
+   CHEVRON
    ============================================================ */
 
 .notion-chevron {
@@ -84,7 +83,7 @@
   flex-shrink: 0;
   color: hsl(var(--foreground) / 0.3);
   opacity: 0;
-  transition: transform 150ms ease, opacity 100ms ease;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), opacity 100ms ease;
   padding: 1px;
 }
 
@@ -114,14 +113,18 @@
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  color: hsl(var(--foreground) / 0.4);
-  margin-right: 5px;
-  transition: color 60ms ease;
+  color: hsl(var(--foreground) / 0.55);
+  margin-right: 6px;
+  transition: color 80ms ease;
 }
 
 .notion-item:hover .notion-item-icon,
 .notion-item--selected .notion-item-icon {
-  color: hsl(var(--foreground) / 0.55);
+  color: hsl(var(--foreground) / 0.75);
+}
+
+.notion-item--selected .notion-item-icon {
+  color: hsl(var(--foreground) / 0.65);
 }
 
 /* ============================================================
@@ -134,8 +137,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
-  font-size: 13.5px;
-  letter-spacing: 0;
+  font-size: 14px;
+  letter-spacing: -0.01em;
 }
 
 /* ============================================================
@@ -143,29 +146,34 @@
    ============================================================ */
 
 .notion-item-actions {
-  display: none;
+  display: flex;
   align-items: center;
   gap: 1px;
   flex-shrink: 0;
   margin-left: 1px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease !important;
+  will-change: opacity;
 }
 
 .notion-item:hover .notion-item-actions {
-  display: flex;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .notion-action-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
   color: hsl(var(--foreground) / 0.4);
   background: transparent;
   border: none;
   cursor: pointer;
-  transition: background 60ms ease, color 60ms ease;
+  transition: background 80ms ease, color 80ms ease;
   flex-shrink: 0;
   outline: none;
 }
@@ -176,17 +184,33 @@
 }
 
 /* ============================================================
-   INDENT GUIDE — thin left line for children (Notion)
+   INDENT GUIDE
    ============================================================ */
+
+/* Animated folder children wrapper */
+.notion-folder-children {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.notion-folder-children.expanded {
+  grid-template-rows: 1fr;
+}
+
+.notion-folder-children-inner {
+  overflow: hidden;
+}
 
 .notion-indent-guide {
   margin-left: 12px;
   padding-left: 6px;
   border-left: 1.5px solid hsl(var(--foreground) / 0.07);
+  transition: border-color 120ms ease;
 }
 
 .notion-indent-guide:hover {
-  border-left-color: hsl(var(--foreground) / 0.15);
+  border-left-color: hsl(var(--foreground) / 0.18);
 }
 
 /* ============================================================
@@ -194,7 +218,7 @@
    ============================================================ */
 
 .modern-search-wrapper:focus-within .lucide-search {
-  color: hsl(var(--foreground) / 0.6) !important;
+  color: hsl(var(--foreground) / 0.55) !important;
   transition: color 150ms ease;
 }
 
@@ -203,29 +227,54 @@
    ============================================================ */
 
 @keyframes skeleton-pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.2; }
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.18; }
 }
 
 .modern-skeleton {
   animation: skeleton-pulse 1.6s ease-in-out infinite;
-  border-radius: 4px;
+  border-radius: 6px;
 }
-.modern-skeleton:nth-child(2) { animation-delay: 120ms; }
-.modern-skeleton:nth-child(3) { animation-delay: 240ms; }
-.modern-skeleton:nth-child(4) { animation-delay: 360ms; }
+.modern-skeleton:nth-child(2) { animation-delay: 100ms; }
+.modern-skeleton:nth-child(3) { animation-delay: 200ms; }
+.modern-skeleton:nth-child(4) { animation-delay: 300ms; }
 
 /* ============================================================
-   APPEAR ANIMATION
+   APPEAR ANIMATION — smooth staggered entrance
    ============================================================ */
 
-@keyframes notion-fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+@keyframes item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .modern-notes-appear {
-  animation: notion-fade-in 180ms ease;
+  animation: item-enter 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============================================================
+   TAB SWITCH ANIMATION
+   ============================================================ */
+
+@keyframes tab-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modern-tab-content {
+  animation: tab-enter 350ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ============================================================
@@ -240,7 +289,7 @@
 }
 
 .modern-resize-handle:hover {
-  background: hsl(var(--primary) / 0.3);
+  background: hsl(var(--primary) / 0.35);
 }
 
 /* ============================================================
@@ -252,7 +301,7 @@
 }
 
 /* ============================================================
-   EDITOR HEADER — clean top bar like Notion
+   EDITOR HEADER
    ============================================================ */
 
 .modern-editor-header {
@@ -261,9 +310,10 @@
 }
 
 .modern-editor-header input {
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   font-size: 15px;
   font-weight: 600;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* ============================================================
@@ -271,7 +321,7 @@
    ============================================================ */
 
 .modern-editor-content {
-  background: hsl(var(--background));
+  background: transparent;
 }
 
 .modern-editor-content::-webkit-scrollbar { width: 4px; }
@@ -301,15 +351,20 @@
 
 @keyframes gentle-float {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .modern-empty-editor {
-  animation: notion-fade-in 250ms ease;
+  animation: fade-up 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .modern-empty-editor-content {
-  animation: gentle-float 4s ease-in-out infinite;
+  animation: gentle-float 5s ease-in-out infinite;
 }
 
 /* ============================================================
@@ -317,15 +372,7 @@
    ============================================================ */
 
 .modern-mode-toggle {
-  transition: background 60ms ease;
-}
-
-/* ============================================================
-   SELECTED ITEM ACCENT BAR (left edge)
-   ============================================================ */
-
-.notion-item--selected {
-  position: relative;
+  transition: background 80ms ease;
 }
 
 /* ============================================================
@@ -340,6 +387,15 @@
   cursor: grabbing;
 }
 
+/* Reorder drop indicator line */
+.sidebar-drop-indicator {
+  height: 2px;
+  margin: 1px 4px;
+  border-radius: 1px;
+  background: hsl(var(--primary) / 0.6);
+  pointer-events: none;
+}
+
 /* ============================================================
    FOCUS STATES (accessibility)
    ============================================================ */
@@ -348,4 +404,269 @@
   outline: 2px solid hsl(var(--primary) / 0.5);
   outline-offset: 1px;
   border-radius: 4px;
+}
+
+/* ============================================================
+   RESOURCES SIDEBAR (shared styles)
+   ============================================================ */
+
+.modern-notes-sidebar {
+  -webkit-font-smoothing: antialiased;
+  background: hsl(var(--card));
+}
+
+.modern-notes-list::-webkit-scrollbar { width: 3px; }
+.modern-notes-list::-webkit-scrollbar-track { background: transparent; }
+.modern-notes-list::-webkit-scrollbar-thumb {
+  background: hsl(var(--foreground) / 0.1);
+  border-radius: 3px;
+}
+
+/* Tab bar scrollbar — horizontal, very thin */
+.notes-tabbar::-webkit-scrollbar { height: 0px; }
+.notes-tabbar::-webkit-scrollbar-track { background: transparent; }
+.notes-tabbar::-webkit-scrollbar-thumb { background: transparent; }
+
+/* ============================================================
+   FOLDER ITEM — floating card style
+   ============================================================ */
+
+.notion-item--folder {
+  background: hsl(var(--card));
+  border: none;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  margin-bottom: 10px;
+  height: 40px;
+  padding: 0 6px 0 8px;
+  transition: background 80ms ease;
+}
+
+.notion-item--folder:hover {
+  background: hsl(var(--foreground) / 0.07);
+}
+
+.notion-item--folder:active {
+  background: hsl(var(--foreground) / 0.10);
+}
+
+/* Folder name — section header */
+.notion-folder-title {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: hsl(var(--foreground) / 0.75) !important;
+  transition: color 100ms ease;
+}
+
+.notion-item--folder:hover .notion-folder-title {
+  color: hsl(var(--foreground) / 0.95) !important;
+}
+
+/* Folder icon */
+.notion-item--folder .notion-item-icon {
+  color: hsl(var(--foreground) / 0.55);
+}
+
+.notion-item--folder:hover .notion-item-icon {
+  color: hsl(var(--foreground) / 0.85);
+}
+
+/* ============================================================
+   NOTE ITEM
+   ============================================================ */
+
+/* Note title — normal weight, readable */
+.notion-item--note {
+  margin-bottom: 4px;
+}
+
+.notion-item--note .notion-item-title {
+  font-size: 14px;
+  font-weight: 400;
+  color: hsl(var(--foreground) / 0.9);
+}
+
+.notion-item--note:hover .notion-item-title {
+  color: hsl(var(--foreground));
+}
+
+/* Note icon */
+.notion-item--note .notion-item-icon {
+  color: hsl(var(--foreground) / 0.5);
+}
+
+.notion-item--note:hover .notion-item-icon {
+  color: hsl(var(--foreground) / 0.75);
+}
+
+/* Selected note */
+.notion-item--note.notion-item--selected .notion-item-title {
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+
+.notion-item--note.notion-item--selected .notion-item-icon {
+  color: hsl(var(--foreground) / 0.65);
+}
+
+/* ============================================================
+   SLASH COMMAND MENU
+   ============================================================ */
+
+.slash-menu {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 10px;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 16px 40px -4px rgb(0 0 0 / 0.14);
+  padding: 4px;
+  min-width: 220px;
+  max-width: 280px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.slash-menu::-webkit-scrollbar { width: 3px; }
+.slash-menu::-webkit-scrollbar-thumb { background: hsl(var(--foreground) / 0.1); border-radius: 3px; }
+
+.slash-menu-empty {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+  text-align: center;
+}
+
+.slash-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background 80ms ease;
+}
+
+.slash-menu-item:hover,
+.slash-menu-item--active {
+  background: hsl(var(--secondary) / 0.7);
+}
+
+.slash-menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: hsl(var(--secondary));
+  border: 1px solid hsl(var(--border) / 0.6);
+  color: hsl(var(--foreground) / 0.7);
+  shrink: 0;
+  flex-shrink: 0;
+}
+
+.slash-menu-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.slash-menu-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  line-height: 1.3;
+}
+
+.slash-menu-desc {
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+  line-height: 1.3;
+}
+
+/* ============================================================
+   SIMPLE EDITOR — embedded inside the notes card
+   ============================================================ */
+
+/* Wrapper: fills the card without fullscreen sizing */
+.simple-editor-embed {
+  width: 100%;
+  position: relative;
+}
+
+/* Remove centered max-width from standalone mode */
+.simple-editor-embed .simple-editor-content {
+  max-width: none;
+  margin: 0;
+  height: auto;
+}
+
+/* Match the card's px-10 (2.5rem) horizontal padding; generous top gap */
+.simple-editor-embed .simple-editor-content .tiptap.ProseMirror.simple-editor {
+  padding: 2rem 2.5rem 30vh;
+}
+
+/* Toolbar: app theme tokens + high z-index so content scrolls behind it */
+.simple-editor-embed .tiptap-toolbar[data-variant="fixed"] {
+  background: hsl(var(--card));
+  border-bottom-color: hsl(var(--border) / 0.5);
+  z-index: 50;
+}
+
+/* Placeholder style for the embedded editor */
+.simple-editor-embed .tiptap p.is-editor-empty:first-child::before,
+.simple-editor-embed .tiptap p.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: hsl(var(--foreground) / 0.25);
+  pointer-events: none;
+  height: 0;
+}
+
+/* Links — theme primary colour */
+.simple-editor-embed .tiptap a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: hsl(var(--primary) / 0.35);
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+.simple-editor-embed .tiptap a:hover {
+  text-decoration-color: hsl(var(--primary) / 0.7);
+}
+
+/* Blockquote — thin 2px theme-coloured line */
+.simple-editor-embed .tiptap.ProseMirror {
+  --blockquote-bg-color: hsl(var(--primary) / 0.65);
+}
+
+.simple-editor-embed .tiptap.ProseMirror blockquote::before,
+.simple-editor-embed .tiptap.ProseMirror blockquote.is-empty::before {
+  width: 2px !important;
+  border-radius: 2px;
+}
+
+/* Inline code — light gray bg, primary text with glow */
+.simple-editor-embed .tiptap.ProseMirror {
+  --tt-inline-code-text-color: hsl(var(--primary));
+  --tt-inline-code-bg-color: hsl(var(--muted));
+  --tt-inline-code-border-color: hsl(var(--border));
+}
+
+.simple-editor-embed .tiptap.ProseMirror code:not(pre code) {
+  font-weight: 600;
+  text-shadow: 0 0 10px hsl(var(--primary) / 0.5);
+}
+
+/* Highlight — theme colour swatch */
+:root {
+  --tt-color-highlight-primary: hsl(var(--primary) / 0.22);
+}
+.dark {
+  --tt-color-highlight-primary: hsl(var(--primary) / 0.32);
 }

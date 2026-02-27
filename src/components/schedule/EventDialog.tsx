@@ -1,25 +1,30 @@
+import React from "react";
 import { format } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
-import { Trash2 } from "lucide-react";
+import { Trash2, Clock, MapPin, AlignLeft, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EventFormData, EventCategory, ClassType, ScheduleEvent, timeSlots, dayKeys } from "./types";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { EventFormData, EventCategory, ClassType, ScheduleEvent, timeSlots, dayKeys, categoryColors } from "./types";
 
 interface EventDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingEvent: ScheduleEvent | null;
   eventForm: EventFormData;
-  setEventForm: (form: EventFormData) => void;
+  setEventForm: React.Dispatch<React.SetStateAction<EventFormData>>;
   selectedDate: Date;
   language: string;
   t: (key: string) => string;
   onSave: () => void;
   onDelete: (id: string) => void;
+  viewMode?: boolean;
+  onSwitchToEdit?: () => void;
 }
 
 export function EventDialog({
@@ -33,7 +38,82 @@ export function EventDialog({
   t,
   onSave,
   onDelete,
+  viewMode = false,
+  onSwitchToEdit,
 }: EventDialogProps) {
+  const categoryLabel = editingEvent
+    ? t(`schedule.category${editingEvent.category.charAt(0).toUpperCase() + editingEvent.category.slice(1)}`)
+    : '';
+
+  if (viewMode && editingEvent) {
+    const colors = categoryColors[editingEvent.category];
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <div className="flex items-center gap-2 mb-1">
+              <div
+                className="w-2.5 h-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: `hsl(var(--event-${editingEvent.category}-bg))` }}
+              />
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                {categoryLabel}
+              </span>
+              {editingEvent.classType && editingEvent.category === 'class' && (
+                <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1">
+                  {t(`schedule.${editingEvent.classType}`)}
+                </Badge>
+              )}
+            </div>
+            <DialogTitle className="text-lg leading-snug">{editingEvent.title}</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2">
+            <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+              <Clock className="h-4 w-4 shrink-0" />
+              <span>{editingEvent.startTime} – {editingEvent.endTime}</span>
+              {editingEvent.recurring && (
+                <Badge variant="outline" className="text-[10px] px-1.5 py-0 ml-auto">
+                  {language === 'pt' ? 'Recorrente' : 'Recurring'}
+                </Badge>
+              )}
+            </div>
+
+            {editingEvent.location && (
+              <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                <MapPin className="h-4 w-4 shrink-0" />
+                <span>{editingEvent.location}</span>
+              </div>
+            )}
+
+            {editingEvent.description && (
+              <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                <AlignLeft className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{editingEvent.description}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-2 pt-1 justify-between">
+            <Button variant="ghost" size="sm" onClick={() => onDelete(editingEvent.id)} className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5">
+              <Trash2 className="h-3.5 w-3.5" />
+              {t('schedule.delete')}
+            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+                {t('schedule.cancel')}
+              </Button>
+              <Button size="sm" onClick={onSwitchToEdit} className="gap-1.5">
+                <Pencil className="h-3.5 w-3.5" />
+                {language === 'pt' ? 'Editar' : 'Edit'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
@@ -47,7 +127,7 @@ export function EventDialog({
               <Input
                 placeholder={t('schedule.eventTitle')}
                 value={eventForm.title}
-                onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })}
+                onChange={(e) => setEventForm(prev => ({ ...prev, title: e.target.value }))}
               />
             </div>
             <div className="space-y-2">
@@ -55,14 +135,14 @@ export function EventDialog({
               <Input
                 placeholder="Ex: AM1"
                 value={eventForm.abbreviation}
-                onChange={(e) => setEventForm({ ...eventForm, abbreviation: e.target.value })}
+                onChange={(e) => setEventForm(prev => ({ ...prev, abbreviation: e.target.value }))}
               />
             </div>
           </div>
 
           <div className="space-y-2">
             <Label>{t('schedule.category')}</Label>
-            <Select value={eventForm.category} onValueChange={(v) => setEventForm({ ...eventForm, category: v as EventCategory })}>
+            <Select value={eventForm.category} onValueChange={(v) => setEventForm(prev => ({ ...prev, category: v as EventCategory }))}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -80,7 +160,7 @@ export function EventDialog({
           {eventForm.category === 'class' && (
             <div className="space-y-2">
               <Label>{t('schedule.type')}</Label>
-              <Select value={eventForm.classType} onValueChange={(v) => setEventForm({ ...eventForm, classType: v as ClassType })}>
+              <Select value={eventForm.classType} onValueChange={(v) => setEventForm(prev => ({ ...prev, classType: v as ClassType }))}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -98,7 +178,7 @@ export function EventDialog({
             <Input
               placeholder={language === 'pt' ? 'Ex: Anf. I, Sala 2.3' : 'Ex: Room 2.3'}
               value={eventForm.location}
-              onChange={(e) => setEventForm({ ...eventForm, location: e.target.value })}
+              onChange={(e) => setEventForm(prev => ({ ...prev, location: e.target.value }))}
             />
           </div>
 
@@ -107,14 +187,14 @@ export function EventDialog({
             <Input
               placeholder={language === 'pt' ? 'Descrição opcional' : 'Optional description'}
               value={eventForm.description}
-              onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })}
+              onChange={(e) => setEventForm(prev => ({ ...prev, description: e.target.value }))}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>{t('schedule.startTime')}</Label>
-              <Select value={eventForm.startTime} onValueChange={(v) => setEventForm({ ...eventForm, startTime: v })}>
+              <Select value={eventForm.startTime} onValueChange={(v) => setEventForm(prev => ({ ...prev, startTime: v }))}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -125,7 +205,7 @@ export function EventDialog({
             </div>
             <div className="space-y-2">
               <Label>{t('schedule.endTime')}</Label>
-              <Select value={eventForm.endTime} onValueChange={(v) => setEventForm({ ...eventForm, endTime: v })}>
+              <Select value={eventForm.endTime} onValueChange={(v) => setEventForm(prev => ({ ...prev, endTime: v }))}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -140,7 +220,7 @@ export function EventDialog({
             <Checkbox
               id="recurring"
               checked={eventForm.recurring}
-              onCheckedChange={(checked) => setEventForm({ ...eventForm, recurring: checked === true })}
+              onCheckedChange={(checked) => setEventForm(prev => ({ ...prev, recurring: checked === true }))}
             />
             <Label htmlFor="recurring" className="font-normal">{t('schedule.recurring')}</Label>
           </div>
@@ -148,7 +228,7 @@ export function EventDialog({
           {eventForm.recurring && (
             <div className="space-y-2">
               <Label>{t('schedule.dayOfWeek')}</Label>
-              <Select value={eventForm.day.toString()} onValueChange={(v) => setEventForm({ ...eventForm, day: parseInt(v) })}>
+              <Select value={eventForm.day.toString()} onValueChange={(v) => setEventForm(prev => ({ ...prev, day: parseInt(v) }))}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, MoreHorizontal, Edit, Pin, PinOff, Trash2 } from 'lucide-react';
+import { File, Sparkles, MoreHorizontal, Edit, Pin, PinOff, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,11 +10,11 @@ import {
 import { cn } from '@/lib/utils';
 
 interface NoteItemProps {
-  note: { id: string; title: string; isPinned?: boolean; folder_id?: string };
+  note: { id: string; title: string; isPinned?: boolean; folder_id?: string; content_type?: string };
   isSelected: boolean;
   onSelect: () => void;
   onTogglePin: (e: React.MouseEvent) => void;
-  onDelete: (e: React.MouseEvent) => void;
+  onDelete: (e?: React.MouseEvent) => void;
   onRename: () => void;
   isReadMode?: boolean;
   draggable?: boolean;
@@ -45,7 +45,7 @@ export const NoteItem = React.memo(function NoteItem({
     <div
       role="button"
       tabIndex={0}
-      className={cn('notion-item group', isSelected && 'notion-item--selected')}
+      className={cn('notion-item notion-item--note group', isSelected && 'notion-item--selected')}
       onClick={onSelect}
       onKeyDown={e => e.key === 'Enter' && onSelect()}
       draggable={draggable && !isReadMode}
@@ -55,8 +55,11 @@ export const NoteItem = React.memo(function NoteItem({
       {/* Chevron placeholder — keeps alignment with folders */}
       <span className="notion-chevron-placeholder" />
 
-      {/* File icon */}
-      <FileText className="notion-item-icon" />
+      {/* File icon — Sparkles for AI-generated HTML notes */}
+      {note.content_type === 'html'
+        ? <Sparkles className="notion-item-icon text-primary/70" />
+        : <File className="notion-item-icon" />
+      }
 
       {/* Title */}
       <span className="notion-item-title">
@@ -74,25 +77,25 @@ export const NoteItem = React.memo(function NoteItem({
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={e => e.stopPropagation()}>
               <button className="notion-action-btn" title="Mais opções">
-                <MoreHorizontal className="h-3.5 w-3.5" />
+                <MoreHorizontal className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuItem onClick={e => { e.stopPropagation(); onRename(); }}>
-                <Edit className="mr-2 h-3.5 w-3.5" />
+                <Edit className="mr-2 h-4 w-4" />
                 Renomear
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onTogglePin}>
                 {note.isPinned
-                  ? <><PinOff className="mr-2 h-3.5 w-3.5" />Desafixar</>
-                  : <><Pin className="mr-2 h-3.5 w-3.5" />Fixar</>}
+                  ? <><PinOff className="mr-2 h-4 w-4" />Desafixar</>
+                  : <><Pin className="mr-2 h-4 w-4" />Fixar</>}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={onDelete}
                 className="text-destructive focus:text-destructive"
               >
-                <Trash2 className="mr-2 h-3.5 w-3.5" />
+                <Trash2 className="mr-2 h-4 w-4" />
                 Eliminar
               </DropdownMenuItem>
             </DropdownMenuContent>

@@ -40,6 +40,7 @@ export const foldersService = {
         .from('notes')
         .select('*')
         .eq('subject_id', subjectId)
+        .is('deleted_at', null)
         .order('title');
 
       if (notesError) {

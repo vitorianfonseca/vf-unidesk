@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { Trash2, AlertTriangle } from 'lucide-react';
+import { useState, useCallback, useRef } from 'react';
+import { Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,35 +21,46 @@ interface ConfirmOptions {
 
 export function useConfirmDialog() {
   const [open, setOpen] = useState(false);
+  const actionRef = useRef<HTMLButtonElement>(null);
   const [options, setOptions] = useState<ConfirmOptions>({
     title: '',
     description: '',
   });
-  const [resolveRef, setResolveRef] = useState<((value: boolean) => void) | null>(null);
+  // Use a ref-like pattern: store resolve in a plain object to avoid
+  // stale closures caused by re-renders resetting the ref.
+  const [resolveRef, setResolveRef] = useState<{ fn: ((value: boolean) => void) | null }>({ fn: null });
 
   const confirm = useCallback((opts: ConfirmOptions): Promise<boolean> => {
     setOptions(opts);
     setOpen(true);
     return new Promise<boolean>((resolve) => {
-      setResolveRef(() => resolve);
+      // Wrap in an object so setState doesn't interpret it as an updater fn
+      setResolveRef({ fn: resolve });
     });
   }, []);
 
-  const handleConfirm = () => {
+  const handleConfirm = useCallback(() => {
     setOpen(false);
-    resolveRef?.(true);
-    setResolveRef(null);
-  };
+    resolveRef.fn?.(true);
+    setResolveRef({ fn: null });
+  }, [resolveRef]);
 
-  const handleCancel = () => {
+  const handleCancel = useCallback(() => {
     setOpen(false);
-    resolveRef?.(false);
-    setResolveRef(null);
-  };
+    resolveRef.fn?.(false);
+    setResolveRef({ fn: null });
+  }, [resolveRef]);
 
-  const ConfirmDialog = () => (
+  // Return JSX directly — NOT a component function.
+  // Returning a component function causes React to unmount/remount on every
+  // parent render (new function reference = new component type), which breaks
+  // Radix UI's open/close transition and focus management.
+  const confirmDialogJsx = (
     <AlertDialog open={open} onOpenChange={(v) => !v && handleCancel()}>
-      <AlertDialogContent className="max-w-sm rounded-2xl border-0 shadow-2xl p-0 overflow-hidden">
+      <AlertDialogContent
+        className="max-w-sm rounded-2xl border-0 shadow-2xl p-0 overflow-hidden"
+        onOpenAutoFocus={(e) => { e.preventDefault(); actionRef.current?.focus(); }}
+      >
         <div className="p-6 pb-5">
           {options.destructive && (
             <div className="w-10 h-10 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
@@ -74,6 +85,7 @@ export function useConfirmDialog() {
               {options.cancelLabel || 'Cancelar'}
             </AlertDialogCancel>
             <AlertDialogAction
+              ref={actionRef}
               onClick={handleConfirm}
               className={`flex-1 h-9 rounded-lg text-sm font-medium ${
                 options.destructive
@@ -89,5 +101,5 @@ export function useConfirmDialog() {
     </AlertDialog>
   );
 
-  return { confirm, ConfirmDialog };
+  return { confirm, confirmDialogJsx };
 }

@@ -1,6 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { FolderOpen, FolderPlus, Upload, MoreHorizontal, Trash2, File, ChevronRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { FolderOpen, FolderPlus, Upload, MoreHorizontal, Trash2, File, ChevronRight, Edit } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,6 +36,7 @@ interface ResourceFolderItemProps {
   onCreateSubfolder: (parentId: string) => void;
   onDeleteFolder: (folderId: string) => void;
   onDeleteFile: (fileId: string, parentFolderId: string | null) => void;
+  onRenameFile?: (fileId: string, currentName: string) => void;
   getFolderIcon: (iconId: string) => React.ComponentType<any>;
   getFolderColor: (colorId: string) => string;
   expandedFolders: Set<string>;
@@ -44,6 +44,7 @@ interface ResourceFolderItemProps {
   depth?: number;
   onMoveFile?: (fileId: string, targetFolderId: string | null) => void;
 }
+
 
 export const ResourceFolderItem = React.memo(function ResourceFolderItem({
   folder,
@@ -55,6 +56,7 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
   onCreateSubfolder,
   onDeleteFolder,
   onDeleteFile,
+  onRenameFile,
   getFolderIcon,
   getFolderColor,
   expandedFolders,
@@ -65,10 +67,6 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
   const [isDragOver, setIsDragOver] = useState(false);
   const FolderIcon = getFolderIcon(folder.icon || 'folder');
   const folderColorClass = getFolderColor(folder.color || 'default');
-
-  // Custom hex color support
-  const hasCustomColor = folder.color && folder.color.startsWith('#');
-  const iconStyle = hasCustomColor ? { color: folder.color } : undefined;
 
   // Animated expand/collapse
   const contentRef = useRef<HTMLDivElement>(null);
@@ -101,16 +99,25 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
   }, [expanded]);
 
   return (
-    <div className="mb-0.5" style={{ marginLeft: depth > 0 ? '12px' : 0 }}>
+    <div>
+      {/* Folder row */}
       <div
+        role="button"
         className={cn(
-          "w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[15px] transition-all duration-200 group cursor-pointer",
-          "hover:bg-secondary/60 hover:text-foreground active:scale-[0.99]",
-          expanded && "bg-secondary/30",
-          isDragOver && "bg-primary/10 ring-2 ring-primary/30 ring-inset scale-[1.02] modern-drag-over"
+          'notion-item notion-item--folder group',
+          isDragOver && 'notion-item--drag-over',
         )}
         onClick={onToggle}
         title={folder.name}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData('application/resource-folder-id', folder.id);
+          e.dataTransfer.effectAllowed = 'move';
+          (e.currentTarget as HTMLElement).style.opacity = '0.4';
+        }}
+        onDragEnd={(e) => {
+          (e.currentTarget as HTMLElement).style.opacity = '';
+        }}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes('application/resource-file-id')) {
             e.preventDefault();
@@ -125,9 +132,7 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
           }
         }}
         onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-            setIsDragOver(false);
-          }
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setIsDragOver(false);
         }}
         onDrop={(e) => {
           e.preventDefault();
@@ -140,56 +145,50 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
         }}
       >
         <ChevronRight
-          className={cn(
-            "h-3 w-3 shrink-0 text-muted-foreground/60 transition-transform duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:text-muted-foreground",
-            expanded && "rotate-90"
-          )}
+          className={cn('notion-chevron', expanded && 'notion-chevron--expanded')}
         />
-        <div className="h-4 w-4 flex items-center justify-center shrink-0 transition-transform duration-200">
-          {expanded ? (
-            <FolderOpen
-              className={cn("h-4 w-4 transition-all duration-200", !hasCustomColor && folderColorClass)}
-              style={iconStyle}
-            />
-          ) : (
-            <FolderIcon
-              className={cn("h-4 w-4 transition-all duration-200", !hasCustomColor && folderColorClass)}
-              style={iconStyle}
-            />
-          )}
-        </div>
-        <span className={cn("flex-1 truncate text-left transition-colors duration-150", expanded ? "text-foreground font-medium" : "text-muted-foreground")}>{folder.name}</span>
-        <div className="opacity-0 group-hover:opacity-100 flex items-center transition-opacity duration-150">
+        {expanded ? (
+          <FolderOpen
+            className={cn('notion-item-icon', folderColorClass)}
+          />
+        ) : (
+          <FolderIcon
+            className={cn('notion-item-icon', folderColorClass || 'text-foreground/45')}
+          />
+        )}
+        <span className="notion-item-title notion-folder-title">{folder.name}</span>
+        <div className="notion-item-actions">
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-              <Button variant="ghost" size="icon" className="h-6 w-6 transition-transform duration-150 hover:scale-110">
-                <MoreHorizontal className="h-3.5 w-3.5" />
-              </Button>
+              <button className="notion-action-btn" title="Mais opções">
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUpload(folder.id); }}>
-                <Upload className="mr-2 h-3.5 w-3.5" />
+                <Upload className="mr-2 h-4 w-4" />
                 Carregar ficheiro
               </DropdownMenuItem>
               <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onCreateSubfolder(folder.id); }}>
-                <FolderPlus className="mr-2 h-3.5 w-3.5" />
+                <FolderPlus className="mr-2 h-4 w-4" />
                 Nova subpasta
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDeleteFolder(folder.id); }} className="text-destructive">
-                <Trash2 className="mr-2 h-3.5 w-3.5" />
+              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDeleteFolder(folder.id); }} className="text-destructive focus:text-destructive">
+                <Trash2 className="mr-2 h-4 w-4" />
                 Eliminar
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
+
       {/* Animated content */}
       <div
         ref={contentRef}
         className={cn(
-          "ml-3 overflow-hidden transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]",
-          !expanded && !isAnimating && "hidden"
+          'notion-indent-guide overflow-hidden',
+          !expanded && !isAnimating && 'hidden',
         )}
         style={{
           maxHeight: contentHeight !== undefined ? `${contentHeight}px` : undefined,
@@ -210,6 +209,7 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
               onCreateSubfolder={onCreateSubfolder}
               onDeleteFolder={onDeleteFolder}
               onDeleteFile={onDeleteFile}
+              onRenameFile={onRenameFile}
               getFolderIcon={getFolderIcon}
               getFolderColor={getFolderColor}
               expandedFolders={expandedFolders}
@@ -222,10 +222,8 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
             <div
               key={file.id}
               className={cn(
-                "w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[15px] transition-all duration-200 group/file cursor-grab active:cursor-grabbing",
-                selectedResourceUrl === file.url
-                  ? "bg-primary/5 text-foreground shadow-subtle modern-note-selected"
-                  : "hover:bg-secondary/60 text-muted-foreground hover:text-foreground active:scale-[0.99]"
+                'notion-item notion-item--note group/file cursor-grab active:cursor-grabbing',
+                selectedResourceUrl === file.url && 'notion-item--selected',
               )}
               onClick={() => onResourceSelect(file)}
               title={file.name}
@@ -240,19 +238,33 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
                 (e.currentTarget as HTMLElement).classList.remove('opacity-50');
               }}
             >
-              <File className="h-4 w-4 shrink-0" />
-              <span className="truncate text-left flex-1">{file.name}</span>
-              <button
-                className="p-1 hover:bg-destructive/10 rounded-md transition-all duration-150 opacity-0 group-hover/file:opacity-100 hover:scale-110"
-                onClick={(e) => { e.stopPropagation(); onDeleteFile(file.id, folder.id); }}
-                title="Eliminar ficheiro"
-              >
-                <Trash2 className="h-3 w-3 text-destructive" />
-              </button>
+              <span className="notion-chevron-placeholder" />
+              <File className="notion-item-icon" />
+              <span className="notion-item-title">{file.name}</span>
+              <div className="notion-item-actions">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                    <button className="notion-action-btn" title="Mais opções">
+                      <MoreHorizontal className="h-4 w-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onRenameFile?.(file.id, file.name); }}>
+                      <Edit className="mr-2 h-4 w-4" />
+                      Renomear
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onDeleteFile(file.id, folder.id); }} className="text-destructive focus:text-destructive">
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Eliminar
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
           ))}
           {(!folder.files || folder.files.length === 0) && (!folder.subfolders || folder.subfolders.length === 0) && (
-            <div className="px-2 py-2 text-xs text-muted-foreground/70">
+            <div className="px-2 py-1.5 text-[12.5px] text-foreground/35">
               Pasta vazia
             </div>
           )}

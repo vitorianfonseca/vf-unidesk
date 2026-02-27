@@ -66,7 +66,7 @@ export default function Subjects() {
   const { language } = useLanguage();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { confirm, ConfirmDialog } = useConfirmDialog();
+  const { confirm, confirmDialogJsx } = useConfirmDialog();
   const { resolvedTheme } = useTheme();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -278,7 +278,7 @@ export default function Subjects() {
               return (
               <Card
                 key={subject.id}
-                className="p-4 cursor-pointer hover:shadow-lg transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-secondary/30 group animate-fade-in will-change-transform"
+                className="p-4 cursor-pointer group animate-fade-in transition-[box-shadow,background-color,border-color,transform] duration-200 ease-out hover:shadow-md hover:bg-muted hover:-translate-y-0.5"
                 style={{
                   animationDelay: `${index * 30}ms`,
                   animationFillMode: 'backwards',
@@ -506,7 +506,7 @@ export default function Subjects() {
           </DialogContent>
         </Dialog>
       </div>
-      <ConfirmDialog />
+      {confirmDialogJsx}
     </DashboardLayout>
   );
 }

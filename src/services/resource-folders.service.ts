@@ -36,7 +36,7 @@ export const resourceFoldersService = {
     if (filesError) throw filesError;
 
     const dbFolders = (folders || []) as DbResourceFolder[];
-    const dbFiles = (files || []) as DbResourceFile[];
+    const dbFiles = ((files || []) as DbResourceFile[]).filter(f => !f.deleted_at);
 
     // Build tree
     const buildTree = (parentId: string | null): ResourceFolder[] => {
@@ -157,6 +157,16 @@ export const resourceFoldersService = {
     return (data || []) as DbResourceFile[];
   },
 
+  // Rename a resource file
+  async renameFile(id: string, name: string): Promise<void> {
+    const { error } = await supabase
+      .from('resource_files')
+      .update({ name })
+      .eq('id', id);
+
+    if (error) throw error;
+  },
+
   // Move a resource file to a different folder
   async moveFile(id: string, targetFolderId: string | null): Promise<void> {
     const { error } = await supabase
@@ -167,8 +177,43 @@ export const resourceFoldersService = {
     if (error) throw error;
   },
 
-  // Delete a resource file
+  // Soft-delete a resource file (moves to trash)
   async deleteFile(id: string): Promise<void> {
+    const { error } = await supabase
+      .from('resource_files')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', id);
+
+    if (error) throw error;
+  },
+
+  // Get trashed resource files for a subject (deleted within the last 15 days)
+  async getTrashedFiles(subjectId: string): Promise<{ id: string; name: string; url: string; type: string; deleted_at: string }[]> {
+    const cutoff = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString();
+    const { data, error } = await supabase
+      .from('resource_files')
+      .select('id, name, url, file_type, deleted_at')
+      .eq('subject_id', subjectId)
+      .not('deleted_at', 'is', null)
+      .gte('deleted_at', cutoff)
+      .order('deleted_at', { ascending: false });
+
+    if (error) throw error;
+    return (data || []).map(f => ({ id: f.id, name: f.name, url: f.url, type: f.file_type, deleted_at: f.deleted_at! }));
+  },
+
+  // Restore a trashed resource file
+  async restoreFile(id: string): Promise<void> {
+    const { error } = await supabase
+      .from('resource_files')
+      .update({ deleted_at: null })
+      .eq('id', id);
+
+    if (error) throw error;
+  },
+
+  // Permanently delete a resource file (hard-delete)
+  async permanentDeleteFile(id: string): Promise<void> {
     const { error } = await supabase
       .from('resource_files')
       .delete()

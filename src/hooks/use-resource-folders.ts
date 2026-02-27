@@ -75,6 +75,18 @@ export const useCreateResourceFiles = () => {
   });
 };
 
+export const useRenameResourceFile = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, name, subjectId }: { id: string; name: string; subjectId: string }) =>
+      resourceFoldersService.renameFile(id, name),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['resource-folders', variables.subjectId] });
+    },
+  });
+};
+
 export const useMoveResourceFile = () => {
   const queryClient = useQueryClient();
 
@@ -110,6 +122,39 @@ export const useMigrateResources = () => {
     }) => resourceFoldersService.migrateFromLocalStorage(subjectId, folders, rootFiles),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['resource-folders', variables.subjectId] });
+    },
+  });
+};
+
+export const useTrashedResourceFiles = (subjectId: string) => {
+  return useQuery({
+    queryKey: ['resource-files', 'trash', subjectId],
+    queryFn: () => resourceFoldersService.getTrashedFiles(subjectId),
+    enabled: !!subjectId,
+  });
+};
+
+export const useRestoreResourceFile = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) =>
+      resourceFoldersService.restoreFile(id),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['resource-folders', variables.subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['resource-files', 'trash', variables.subjectId] });
+    },
+  });
+};
+
+export const usePermanentDeleteResourceFile = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) =>
+      resourceFoldersService.permanentDeleteFile(id),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['resource-files', 'trash', variables.subjectId] });
     },
   });
 };

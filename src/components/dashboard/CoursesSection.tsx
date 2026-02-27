@@ -25,7 +25,7 @@ export function CoursesSection() {
   const deleteSubject = useDeleteSubject();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { confirm, ConfirmDialog } = useConfirmDialog();
+  const { confirm, confirmDialogJsx } = useConfirmDialog();
 
   // Edit subject state
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
@@ -200,7 +200,7 @@ export function CoursesSection() {
           </div>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog />
+      {confirmDialogJsx}
     </section>
   );
 }

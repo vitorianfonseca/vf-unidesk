@@ -63,7 +63,7 @@ const Schedule = () => {
       return {
         id: event.id,
         title: event.title,
-        abbreviation: event.title.slice(0, 3).toUpperCase(),
+        abbreviation: event.abbreviation || event.title.slice(0, 3).toUpperCase(),
         description: event.description || undefined,
         location: event.location || undefined,
         category: (event.event_type as EventCategory) || 'other',
@@ -90,8 +90,9 @@ const Schedule = () => {
         const time = format(examDate, 'HH:mm');
         const [hours, minutes] = time.split(':').map(Number);
         const duration = exam.duration || 120; // Default 2 hours
-        const endHours = hours + Math.floor(duration / 60);
-        const endMinutes = minutes + (duration % 60);
+        const totalEndMinutes = minutes + (duration % 60);
+        const endHours = hours + Math.floor(duration / 60) + Math.floor(totalEndMinutes / 60);
+        const endMinutes = totalEndMinutes % 60;
 
         return {
           id: `synced-exam-${exam.id}`,
@@ -102,7 +103,7 @@ const Schedule = () => {
           category: 'exam' as EventCategory,
           date: examDate,
           startTime: time,
-          endTime: `${String(endHours).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`,
+          endTime: `${String(endHours).padStart(2, '0')}:${String(endMinutes).padStart(2, '0')}`,
           recurring: false,
           isSynced: true,
         };
@@ -144,6 +145,7 @@ const Schedule = () => {
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [isDayDetailOpen, setIsDayDetailOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<ScheduleEvent | null>(null);
+  const [isEventViewMode, setIsEventViewMode] = useState(false);
 
   // Form states
   const [eventForm, setEventForm] = useState<EventFormData>(defaultEventForm);
@@ -178,8 +180,8 @@ const Schedule = () => {
     setIsEventDialogOpen(true);
   };
 
-  // Open dialog for editing event
-  const openEditEvent = (evt: ScheduleEvent) => {
+  // Open event in view mode (on click from calendar)
+  const openViewEvent = (evt: ScheduleEvent) => {
     if (evt.isSynced) {
       if (evt.category === 'exam') {
         toast.info(language === 'pt' ? 'Para editar este exame, acede à página de Exames' : 'To edit this exam, go to the Exams page');
@@ -202,7 +204,13 @@ const Schedule = () => {
       day: evt.day ?? 0,
       recurring: evt.recurring || false,
     });
+    setIsEventViewMode(true);
     setIsEventDialogOpen(true);
+  };
+
+  // Switch from view mode to edit mode
+  const switchToEditMode = () => {
+    setIsEventViewMode(false);
   };
 
   // Save event (add or update) - now persists to database
@@ -230,6 +238,7 @@ const Schedule = () => {
 
     const eventData = {
       title: eventForm.title,
+      abbreviation: eventForm.abbreviation || null,
       description: eventForm.description || null,
       location: eventForm.location || null,
       event_type: eventForm.category as EventType,
@@ -421,7 +430,7 @@ const Schedule = () => {
           syncedEvents={syncedEvents}
           draggedEvent={draggedEvent}
           onCellClick={handleCellClick}
-          onEventClick={openEditEvent}
+          onEventClick={openViewEvent}
           onDragStart={handleEventDragStart}
           onDrop={handleEventDrop}
         />
@@ -442,10 +451,10 @@ const Schedule = () => {
       {/* Legend */}
       <div className="mt-4 flex flex-wrap gap-4">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded bg-schedule-class" />
+          <div className="w-3 h-3 rounded bg-primary" />
           <span className="text-sm text-muted-foreground">{language === 'pt' ? 'Aulas' : 'Classes'}</span>
         </div>
-        {(Object.keys(categoryColors) as EventCategory[]).map(cat => (
+        {(Object.keys(categoryColors) as EventCategory[]).filter(cat => cat !== 'class').map(cat => (
           <div key={cat} className="flex items-center gap-2">
             <div className={cn("w-3 h-3 rounded", `bg-event-${cat}`)} />
             <span className="text-sm text-muted-foreground">{t(`schedule.category${cat.charAt(0).toUpperCase() + cat.slice(1)}`)}</span>
@@ -456,7 +465,10 @@ const Schedule = () => {
       {/* Event Dialog */}
       <EventDialog
         open={isEventDialogOpen}
-        onOpenChange={setIsEventDialogOpen}
+        onOpenChange={(open) => {
+          setIsEventDialogOpen(open);
+          if (!open) setIsEventViewMode(false);
+        }}
         editingEvent={editingEvent}
         eventForm={eventForm}
         setEventForm={setEventForm}
@@ -465,6 +477,8 @@ const Schedule = () => {
         t={t}
         onSave={saveEvent}
         onDelete={deleteEvent}
+        viewMode={isEventViewMode}
+        onSwitchToEdit={switchToEditMode}
       />
 
       {/* Task Dialog */}
@@ -503,7 +517,7 @@ const Schedule = () => {
         syncedEvents={syncedEvents}
         tasks={tasks}
         language={language}
-        onEventClick={openEditEvent}
+        onEventClick={openViewEvent}
         onAddEventClick={() => openNewEventDialog()}
         onAddTaskClick={() => setIsTaskDialogOpen(true)}
         onToggleTask={toggleTask}

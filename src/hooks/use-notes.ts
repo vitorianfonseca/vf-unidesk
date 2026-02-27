@@ -80,14 +80,9 @@ export const useUpdateNoteContent = () => {
   return useMutation({
     mutationFn: ({ id, content }: { id: string; content: Json }) =>
       notesService.updateContent(id, content),
-    onSuccess: (_data, variables) => {
-      // Update the cache directly instead of refetching
-      queryClient.setQueryData(['notes', 'subject'], (old: Note[] | undefined) => {
-        if (!old) return old;
-        return old.map(note =>
-          note.id === variables.id ? { ...note, content: variables.content } : note
-        );
-      });
+    onSuccess: () => {
+      // Invalidate all subject note queries — setQueryData can't target without subjectId here
+      queryClient.invalidateQueries({ queryKey: ['notes', 'subject'] });
     },
   });
 };
@@ -135,5 +130,39 @@ export const useSearchNotes = (subjectId: string, query: string) => {
     queryKey: ['notes', 'search', subjectId, query],
     queryFn: () => notesService.search(subjectId, query),
     enabled: !!subjectId && query.length > 2,
+  });
+};
+
+export const useTrashedNotes = (subjectId: string) => {
+  return useQuery({
+    queryKey: ['notes', 'trash', subjectId],
+    queryFn: () => notesService.getTrashed(subjectId),
+    enabled: !!subjectId,
+  });
+};
+
+export const useRestoreNote = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) =>
+      notesService.restore(id),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['notes', 'subject', variables.subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['notes', 'trash', variables.subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['folders'] });
+    },
+  });
+};
+
+export const usePermanentDeleteNote = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) =>
+      notesService.permanentDelete(id),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['notes', 'trash', variables.subjectId] });
+    },
   });
 };

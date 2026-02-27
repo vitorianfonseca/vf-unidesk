@@ -17,7 +17,7 @@ interface FolderItemProps {
   selectedNoteId: string;
   onNoteSelect: (id: string) => void;
   onTogglePin: (id: string, e: React.MouseEvent) => void;
-  onDeleteNote: (id: string, e: React.MouseEvent) => void;
+  onDeleteNote: (id: string, e?: React.MouseEvent) => void;
   onRenameNote: (id: string, title: string) => void;
   onCreateNote: () => void;
   onCreateSubfolder: () => void;
@@ -30,6 +30,8 @@ interface FolderItemProps {
   toggleFolder: (id: string) => void;
   depth?: number;
   onMoveNote?: (noteId: string, targetFolderId: string | null) => void;
+  searchQuery?: string;
+  onFolderFocus?: (id: string) => void;
 }
 
 export const FolderItem = React.memo(function FolderItem({
@@ -52,10 +54,16 @@ export const FolderItem = React.memo(function FolderItem({
   toggleFolder,
   depth = 0,
   onMoveNote,
+  searchQuery = '',
+  onFolderFocus,
 }: FolderItemProps) {
   const [isDragOver, setIsDragOver] = useState(false);
-  const notes = folder.notes || [];
+  const allNotes = folder.notes || [];
+  const notes = searchQuery
+    ? allNotes.filter((n: any) => n.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    : allNotes;
   const subfolders = folder.children || folder.subfolders || [];
+  const isExpanded = expanded || (!!searchQuery && notes.length > 0);
   const FolderIcon = getFolderIcon(folder.icon || 'folder');
 
   const hasCustomColor = folder.color && folder.color.startsWith('#');
@@ -70,10 +78,19 @@ export const FolderItem = React.memo(function FolderItem({
       <div
         role="button"
         className={cn(
-          'notion-item group',
+          'notion-item notion-item--folder group',
           isDragOver && 'notion-item--drag-over',
         )}
-        onClick={onToggle}
+        onClick={() => { onToggle(); onFolderFocus?.(folder.id); }}
+        draggable={!isReadMode}
+        onDragStart={e => {
+          e.dataTransfer.setData('application/folder-id', folder.id);
+          e.dataTransfer.effectAllowed = 'move';
+          (e.currentTarget as HTMLElement).style.opacity = '0.4';
+        }}
+        onDragEnd={e => {
+          (e.currentTarget as HTMLElement).style.opacity = '';
+        }}
         onDragOver={e => {
           if (e.dataTransfer.types.includes('application/note-id')) {
             e.preventDefault();
@@ -104,13 +121,13 @@ export const FolderItem = React.memo(function FolderItem({
         <ChevronRight
           className={cn(
             'notion-chevron',
-            expanded && 'notion-chevron--expanded',
+            isExpanded && 'notion-chevron--expanded',
             !hasChildren && 'invisible',
           )}
         />
 
         {/* Folder icon */}
-        {expanded
+        {isExpanded
           ? (
             <FolderOpen
               className={cn('notion-item-icon', iconColorClass)}
@@ -124,7 +141,7 @@ export const FolderItem = React.memo(function FolderItem({
           )}
 
         {/* Name */}
-        <span className="notion-item-title">{folder.name}</span>
+        <span className="notion-item-title notion-folder-title">{folder.name}</span>
 
         {/* Hover actions */}
         {!isReadMode && (
@@ -135,28 +152,28 @@ export const FolderItem = React.memo(function FolderItem({
               title="Nova nota"
               onClick={e => { e.stopPropagation(); onCreateNote(); }}
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-4 w-4" />
             </button>
 
             {/* More options */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild onClick={e => e.stopPropagation()}>
                 <button className="notion-action-btn" title="Mais opções">
-                  <MoreHorizontal className="h-3.5 w-3.5" />
+                  <MoreHorizontal className="h-4 w-4" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem onClick={e => { e.stopPropagation(); onCreateNote(); }}>
-                  <Plus className="mr-2 h-3.5 w-3.5" />
+                  <Plus className="mr-2 h-4 w-4" />
                   Nova nota
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={e => { e.stopPropagation(); onCreateSubfolder(); }}>
-                  <FolderPlus className="mr-2 h-3.5 w-3.5" />
+                  <FolderPlus className="mr-2 h-4 w-4" />
                   Nova subpasta
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={e => { e.stopPropagation(); onRenameFolder(); }}>
-                  <Edit className="mr-2 h-3.5 w-3.5" />
+                  <Edit className="mr-2 h-4 w-4" />
                   Renomear
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -164,7 +181,7 @@ export const FolderItem = React.memo(function FolderItem({
                   onClick={e => { e.stopPropagation(); onDeleteFolder(); }}
                   className="text-destructive focus:text-destructive"
                 >
-                  <Trash2 className="mr-2 h-3.5 w-3.5" />
+                  <Trash2 className="mr-2 h-4 w-4" />
                   Eliminar pasta
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -173,45 +190,51 @@ export const FolderItem = React.memo(function FolderItem({
         )}
       </div>
 
-      {/* Children with Notion-style indent guide */}
-      {expanded && hasChildren && (
-        <div className="notion-indent-guide">
-          {subfolders.map((subfolder: any) => (
-            <FolderItem
-              key={subfolder.id}
-              folder={subfolder}
-              expanded={expandedFolders.has(subfolder.id)}
-              onToggle={() => toggleFolder(subfolder.id)}
-              selectedNoteId={selectedNoteId}
-              onNoteSelect={onNoteSelect}
-              onTogglePin={onTogglePin}
-              onDeleteNote={onDeleteNote}
-              onRenameNote={onRenameNote}
-              onCreateNote={onCreateNote}
-              onCreateSubfolder={onCreateSubfolder}
-              onRenameFolder={onRenameFolder}
-              onDeleteFolder={onDeleteFolder}
-              isReadMode={isReadMode}
-              getFolderIcon={getFolderIcon}
-              getFolderColor={getFolderColor}
-              expandedFolders={expandedFolders}
-              toggleFolder={toggleFolder}
-              depth={depth + 1}
-              onMoveNote={onMoveNote}
-            />
-          ))}
-          {notes.map((n: any) => (
-            <NoteItem
-              key={n.id}
-              note={n}
-              isSelected={selectedNoteId === n.id}
-              onSelect={() => onNoteSelect(n.id)}
-              onTogglePin={e => onTogglePin(n.id, e)}
-              onDelete={e => onDeleteNote(n.id, e)}
-              onRename={() => onRenameNote(n.id, n.title)}
-              isReadMode={isReadMode}
-            />
-          ))}
+      {/* Children with animated expand/collapse */}
+      {hasChildren && (
+        <div className={cn('notion-folder-children', isExpanded && 'expanded')}>
+          <div className="notion-folder-children-inner">
+            <div className="notion-indent-guide">
+              {subfolders.map((subfolder: any) => (
+                <FolderItem
+                  key={subfolder.id}
+                  folder={subfolder}
+                  expanded={expandedFolders.has(subfolder.id)}
+                  onToggle={() => toggleFolder(subfolder.id)}
+                  selectedNoteId={selectedNoteId}
+                  onNoteSelect={onNoteSelect}
+                  onTogglePin={onTogglePin}
+                  onDeleteNote={onDeleteNote}
+                  onRenameNote={onRenameNote}
+                  onCreateNote={onCreateNote}
+                  onCreateSubfolder={onCreateSubfolder}
+                  onRenameFolder={onRenameFolder}
+                  onDeleteFolder={onDeleteFolder}
+                  isReadMode={isReadMode}
+                  getFolderIcon={getFolderIcon}
+                  getFolderColor={getFolderColor}
+                  expandedFolders={expandedFolders}
+                  toggleFolder={toggleFolder}
+                  depth={depth + 1}
+                  onMoveNote={onMoveNote}
+                  searchQuery={searchQuery}
+                  onFolderFocus={onFolderFocus}
+                />
+              ))}
+              {notes.map((n: any) => (
+                <NoteItem
+                  key={n.id}
+                  note={n}
+                  isSelected={selectedNoteId === n.id}
+                  onSelect={() => onNoteSelect(n.id)}
+                  onTogglePin={e => onTogglePin(n.id, e)}
+                  onDelete={e => onDeleteNote(n.id, e)}
+                  onRename={() => onRenameNote(n.id, n.title)}
+                  isReadMode={isReadMode}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>

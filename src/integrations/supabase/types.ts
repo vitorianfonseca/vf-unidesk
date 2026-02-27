@@ -462,6 +462,7 @@ export type Database = {
           user_id: string
           subject_id: string | null
           title: string
+          abbreviation: string | null
           description: string | null
           event_type: Database["public"]["Enums"]["event_type"] | null
           start_time: string
@@ -477,6 +478,7 @@ export type Database = {
           user_id: string
           subject_id?: string | null
           title: string
+          abbreviation?: string | null
           description?: string | null
           event_type?: Database["public"]["Enums"]["event_type"] | null
           start_time: string
@@ -492,6 +494,7 @@ export type Database = {
           user_id?: string
           subject_id?: string | null
           title?: string
+          abbreviation?: string | null
           description?: string | null
           event_type?: Database["public"]["Enums"]["event_type"] | null
           start_time?: string
@@ -614,9 +617,11 @@ export type Database = {
           folder_id: string | null
           title: string
           content: Json | null
+          content_type: string
           is_favorite: boolean | null
           created_at: string
           updated_at: string
+          deleted_at: string | null
         }
         Insert: {
           id?: string
@@ -625,9 +630,11 @@ export type Database = {
           folder_id?: string | null
           title: string
           content?: Json | null
+          content_type?: string
           is_favorite?: boolean | null
           created_at?: string
           updated_at?: string
+          deleted_at?: string | null
         }
         Update: {
           id?: string
@@ -636,9 +643,11 @@ export type Database = {
           folder_id?: string | null
           title?: string
           content?: Json | null
+          content_type?: string
           is_favorite?: boolean | null
           created_at?: string
           updated_at?: string
+          deleted_at?: string | null
         }
         Relationships: [
           {
@@ -717,6 +726,7 @@ export type Database = {
           url: string
           file_type: string
           created_at: string
+          deleted_at: string | null
         }
         Insert: {
           id?: string
@@ -727,6 +737,7 @@ export type Database = {
           url: string
           file_type?: string
           created_at?: string
+          deleted_at?: string | null
         }
         Update: {
           id?: string
@@ -737,6 +748,7 @@ export type Database = {
           url?: string
           file_type?: string
           created_at?: string
+          deleted_at?: string | null
         }
         Relationships: [
           {

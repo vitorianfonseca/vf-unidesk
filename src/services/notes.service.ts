@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Note } from '@/types/subjects';
 import type { Json } from '@/integrations/supabase/types';
+import { logger } from '@/lib/logger';
 
 export const notesService = {
   // Get all notes for the current user
@@ -20,6 +21,7 @@ export const notesService = {
       .from('notes')
       .select('*')
       .eq('subject_id', subjectId)
+      .is('deleted_at', null)
       .order('title');
 
     if (error) {
@@ -35,6 +37,7 @@ export const notesService = {
       .from('notes')
       .select('*')
       .eq('folder_id', folderId)
+      .is('deleted_at', null)
       .order('title');
 
     if (error) throw error;
@@ -112,8 +115,47 @@ export const notesService = {
     }
   },
 
-  // Delete note
+  // Soft-delete note (moves to trash)
   async delete(id: string): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('User not authenticated');
+
+    const { error } = await supabase
+      .from('notes')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', id)
+      .eq('user_id', user.id);
+
+    if (error) throw error;
+  },
+
+  // Get trashed notes for a subject (deleted within the last 15 days)
+  async getTrashed(subjectId: string): Promise<Note[]> {
+    const cutoff = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString();
+    const { data, error } = await supabase
+      .from('notes')
+      .select('*')
+      .eq('subject_id', subjectId)
+      .not('deleted_at', 'is', null)
+      .gte('deleted_at', cutoff)
+      .order('deleted_at', { ascending: false });
+
+    if (error) throw error;
+    return data as Note[];
+  },
+
+  // Restore a trashed note
+  async restore(id: string): Promise<void> {
+    const { error } = await supabase
+      .from('notes')
+      .update({ deleted_at: null })
+      .eq('id', id);
+
+    if (error) throw error;
+  },
+
+  // Permanently delete a note (hard-delete)
+  async permanentDelete(id: string): Promise<void> {
     const { error } = await supabase
       .from('notes')
       .delete()
@@ -167,6 +209,27 @@ export const notesService = {
         callback
       )
       .subscribe();
+  },
+
+  // Create an AI-generated HTML note
+  async createHtmlNote(subjectId: string, title: string, html: string): Promise<Note> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('User not authenticated');
+
+    const { data, error } = await supabase
+      .from('notes')
+      .insert({
+        user_id: user.id,
+        subject_id: subjectId,
+        title,
+        content: { html } as unknown as Json,
+        content_type: 'html',
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data as Note;
   },
 
   // Search notes by title

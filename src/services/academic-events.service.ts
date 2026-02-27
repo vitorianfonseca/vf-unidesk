@@ -7,6 +7,7 @@ export interface AcademicEvent {
   user_id: string;
   subject_id: string | null;
   title: string;
+  abbreviation: string | null;
   description: string | null;
   event_type: EventType | null;
   start_time: string;

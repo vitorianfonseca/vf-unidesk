@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
-import { Plus, FolderPlus, FileText, Search, Sparkles, Eye, Pencil, ChevronLeft, Bot, PanelRightClose } from 'lucide-react';
+import { Plus, FolderPlus, FileText, Folder, Search, Sparkles, Bot, PanelRightClose, X, ChevronLeft, ChevronRight, WandSparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -9,10 +9,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { BlockNoteEditor } from '@/components/editor/BlockNoteEditor';
-import type { HeadingItem } from '@/components/editor/BlockNoteEditor';
+import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor';
+import type { HeadingItem } from '@/components/editor/RichEditor';
 import { NoteItem } from './NoteItem';
 import { FolderItem } from './FolderItem';
+import { HtmlNoteViewer } from './HtmlNoteViewer';
 import { AIPanel, SummaryGenerator, QuizGenerator, QuizPlayer, ExerciseGenerator } from '@/components/ai';
 import { cn } from '@/lib/utils';
 import type { Json } from '@/integrations/supabase/types';
@@ -22,6 +23,7 @@ interface LocalNote {
   id: string;
   title: string;
   content: Json;
+  content_type?: string;
   isPinned?: boolean;
   folder_id?: string;
 }
@@ -35,7 +37,7 @@ interface NotesTabProps {
   onNoteSelect: (id: string) => void;
   onCreateNote: (folderId?: string) => void;
   onTogglePin: (id: string, e: React.MouseEvent) => void;
-  onDeleteNote: (id: string, e: React.MouseEvent) => void;
+  onDeleteNote: (id: string, e?: React.MouseEvent) => void;
   onRenameNote: (id: string, title: string) => void;
   onUpdateNoteTitle: (id: string, title: string) => void;
   onUpdateNoteContent: (id: string, content: Json) => void;
@@ -52,6 +54,13 @@ interface NotesTabProps {
   getFolderIcon: (iconId: string) => React.ComponentType<any>;
   getFolderColor: (colorId: string) => string;
   subjectId?: string;
+  activeTab?: 'notas' | 'recursos' | 'avaliacoes';
+  onTabChange?: (tab: 'notas' | 'recursos' | 'avaliacoes') => void;
+  /** When true, the left sidebar panel is hidden (sidebar rendered externally) */
+  hideSidebar?: boolean;
+  onGenerateWithAi?: () => void;
+  /** Save HTML content to the note (persists content_type='html' to DB) */
+  onImportHtml?: (noteId: string, html: string) => void;
 }
 
 export function NotesTab({
@@ -65,7 +74,6 @@ export function NotesTab({
   onTogglePin,
   onDeleteNote,
   onRenameNote,
-  onUpdateNoteTitle,
   onUpdateNoteContent,
   onCreateFolder,
   onRenameFolder,
@@ -80,16 +88,88 @@ export function NotesTab({
   getFolderIcon,
   getFolderColor,
   subjectId,
+  activeTab = 'notas',
+  onTabChange,
+  hideSidebar = false,
+  onGenerateWithAi,
+  onImportHtml,
 }: NotesTabProps) {
-  const [editorReadMode, setEditorReadMode] = useState(isReadMode);
+  const editorReadMode = isReadMode;
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
+
+  // Toolbar portal — callback ref fires whenever the div mounts/unmounts,
+  // ensuring toolbarEl is always set even if selectedNote changes after mount.
+  const [toolbarEl, setToolbarEl] = useState<HTMLDivElement | null>(null);
+
+  // DEV: paste HTML and save it to the current note
+  const [devHtmlInputting, setDevHtmlInputting] = useState(false);
+  const [devHtmlDraft, setDevHtmlDraft] = useState('');
+
+  // TOC collapsed state
+  const [tocCollapsed, setTocCollapsed] = useState(false);
+
+  // Active heading for TOC highlight
+  const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
+  useEffect(() => {
+    const editorEl = document.querySelector('.simple-editor-embed .tiptap');
+    if (!editorEl || headings.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveHeadingId(entry.target.textContent?.trim() ?? null);
+            break;
+          }
+        }
+      },
+      { rootMargin: '-10% 0px -70% 0px', threshold: 0 }
+    );
+    editorEl.querySelectorAll('h1,h2,h3,h4').forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, [headings, selectedNote?.id]);
 
   // AI Panel state (collapsed by default)
   const [aiPanelCollapsed, setAiPanelCollapsed] = useState(true);
 
-  const scrollToHeading = (blockId: string) => {
-    const el = document.querySelector(`[data-id="${blockId}"]`);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // VS Code-style open tabs
+  const [openTabs, setOpenTabs] = useState<string[]>(selectedId ? [selectedId] : []);
+
+  // Add tab when a new note is selected
+  useEffect(() => {
+    if (selectedId && !openTabs.includes(selectedId)) {
+      setOpenTabs(prev => [...prev, selectedId]);
+    }
+  }, [selectedId]);
+
+  // Remove tabs for notes that no longer exist (deleted)
+  // Skip while loading — otherwise the empty [] wipes tabs before notes arrive
+  useEffect(() => {
+    if (isLoading) return;
+    setOpenTabs(prev => prev.filter(id => notes.some(n => n.id === id)));
+  }, [notes, isLoading]);
+
+  const closeTab = (tabId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newTabs = openTabs.filter(id => id !== tabId);
+    setOpenTabs(newTabs);
+    if (selectedId === tabId) {
+      if (newTabs.length > 0) {
+        const idx = openTabs.indexOf(tabId);
+        onNoteSelect(newTabs[Math.min(idx, newTabs.length - 1)]);
+      } else {
+        onNoteSelect('');
+      }
+    }
+  };
+
+  const scrollToHeading = (headingText: string) => {
+    const headings = document.querySelectorAll('.tiptap h1, .tiptap h2, .tiptap h3, .tiptap h4, .tiptap h5, .tiptap h6');
+    for (const h of headings) {
+      if (h.textContent === headingText) {
+        h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
   };
 
   // AI features state
@@ -107,7 +187,12 @@ export function NotesTab({
         ? JSON.parse(selectedNote.content)
         : selectedNote.content;
 
-      // Extract text from BlockNote JSON structure
+      // Tiptap format: { type: 'doc', content: [...] }
+      if (content && typeof content === 'object' && content.type === 'doc' && Array.isArray(content.content)) {
+        return extractTiptapText(content.content);
+      }
+
+      // BlockNote format (array of blocks)
       if (Array.isArray(content)) {
         return content.map((block: any) => {
           if (block.content) {
@@ -125,6 +210,14 @@ export function NotesTab({
     }
   };
 
+  const extractTiptapText = (nodes: any[]): string => {
+    return nodes.map(node => {
+      if (node.type === 'text') return node.text || '';
+      if (node.content) return extractTiptapText(node.content);
+      return '';
+    }).filter(Boolean).join('\n');
+  };
+
   const filteredNotes = notes.filter(n =>
     !searchQuery || n.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -133,9 +226,11 @@ export function NotesTab({
   const rootNotes = filteredNotes.filter(n => !n.isPinned && !n.folder_id);
 
   return (
+    <>
     <div className="flex h-full overflow-hidden">
     <PanelGroup direction="horizontal" className="flex-1 min-w-0">
-      {/* Notes Sidebar */}
+      {/* Notes Sidebar — hidden when rendered externally (e.g. inside AppSidebar) */}
+      {!hideSidebar && (<>
       <Panel
         defaultSize={17}
         minSize={13}
@@ -144,45 +239,85 @@ export function NotesTab({
       >
         <div className="h-full flex flex-col">
           {/* Sidebar header */}
-          <div className="flex items-center gap-1 px-2 h-[40px] shrink-0 border-b border-border/30">
-            {/* Search */}
-            <div className="relative flex-1 min-w-0 modern-search-wrapper">
-              <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-foreground/25 pointer-events-none" />
-              <Input
-                placeholder="Filtrar..."
-                className="pl-6 h-7 text-[13px] border-0 bg-transparent focus:bg-foreground/[0.04] focus:ring-0 rounded-[3px] placeholder:text-foreground/25 transition-colors duration-100"
-                value={searchQuery}
-                onChange={e => onSearchChange(e.target.value)}
-              />
+          <div className="shrink-0">
+            {/* Tab switcher — same h-9 height as editor tab bar */}
+            <div className="h-11 flex items-center px-2 border-b border-border/40 bg-card">
+              <div className="flex items-center flex-1 gap-1 p-1">
+                <button
+                  onClick={() => onTabChange?.('notas')}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded text-[14px] font-semibold transition-all duration-150",
+                    activeTab === 'notas'
+                      ? "bg-foreground/[0.07] text-foreground"
+                      : "text-foreground/40 hover:text-foreground/65 hover:bg-foreground/[0.04]"
+                  )}
+                >
+                  <FileText className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                  Notas
+                </button>
+                <button
+                  onClick={() => onTabChange?.('recursos')}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded text-[14px] font-semibold transition-all duration-150",
+                    activeTab === 'recursos'
+                      ? "bg-foreground/[0.07] text-foreground"
+                      : "text-foreground/40 hover:text-foreground/65 hover:bg-foreground/[0.04]"
+                  )}
+                >
+                  <Folder className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                  Recursos
+                </button>
+              </div>
             </div>
 
-            {/* New item dropdown */}
-            {!isReadMode && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    className="notion-action-btn w-5 h-5 shrink-0"
-                    title="Novo"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-40">
-                  <DropdownMenuItem onClick={() => onCreateNote()}>
-                    <FileText className="mr-2 h-3.5 w-3.5" />
-                    Nova nota
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onCreateFolder(null)}>
-                    <FolderPlus className="mr-2 h-3.5 w-3.5" />
-                    Nova pasta
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            {/* Search + new (only when on Notas tab) */}
+            {activeTab === 'notas' && (
+              <div className="flex items-center gap-1 px-2 py-1.5 border-b border-border/30">
+                <div className="relative flex-1 min-w-0 modern-search-wrapper">
+                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-foreground/25 pointer-events-none" />
+                  <Input
+                    placeholder="Filtrar..."
+                    className="pl-6 h-7 text-[13px] border-0 bg-transparent focus:bg-foreground/[0.04] focus:ring-0 rounded-[3px] placeholder:text-foreground/25 transition-colors duration-100"
+                    value={searchQuery}
+                    onChange={e => onSearchChange(e.target.value)}
+                  />
+                </div>
+                {!isReadMode && (
+                  <div className="flex items-center gap-1">
+                    {onGenerateWithAi && (
+                      <button
+                        className="notion-action-btn !w-9 !h-9 shrink-0 !text-primary/70 !bg-primary/[0.08] hover:!bg-primary/[0.15]"
+                        title="Gerar nota com IA"
+                        onClick={onGenerateWithAi}
+                      >
+                        <WandSparkles className="h-[18px] w-[18px]" />
+                      </button>
+                    )}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button className="notion-action-btn !w-9 !h-9 shrink-0 !text-foreground/70 !bg-foreground/[0.06] hover:!bg-foreground/[0.1]" title="Novo">
+                          <Plus className="h-[18px] w-[18px]" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuItem onClick={() => onCreateNote()}>
+                          <FileText className="mr-2 h-3.5 w-3.5" />
+                          Nova nota
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onCreateFolder(null)}>
+                          <FolderPlus className="mr-2 h-3.5 w-3.5" />
+                          Nova pasta
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
           {/* Notes tree */}
-          <div className="flex-1 overflow-y-auto overflow-x-hidden py-1 px-1.5 notion-sidebar-list">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden pt-3 pb-1 px-2 notion-sidebar-list">
             {isLoading ? (
               <div className="space-y-0.5 px-1 py-1">
                 {[1, 2, 3, 4].map(i => (
@@ -194,8 +329,8 @@ export function NotesTab({
                 {/* Empty state */}
                 {folderTree.length === 0 && notes.length === 0 && (
                   <div className="flex flex-col items-center justify-center py-8 px-3 text-center">
-                    <FileText className="h-7 w-7 text-foreground/15 mb-2" />
-                    <p className="text-[12.5px] text-foreground/35 mb-3">Nenhuma nota ainda</p>
+                    <FileText className="h-10 w-10 text-foreground/30 mb-3" />
+                    <p className="text-sm text-foreground/50 mb-3">Nenhuma nota ainda</p>
                     {!isReadMode && (
                       <div className="flex flex-col gap-0.5 w-full">
                         <button
@@ -285,130 +420,211 @@ export function NotesTab({
                   ))}
                 </div>
 
-                {/* Add note / folder at bottom */}
-                {!isReadMode && (notes.length > 0 || folderTree.length > 0) && (
-                  <div className="mt-1 pt-1 border-t border-foreground/[0.05]">
-                    <button
-                      onClick={() => onCreateNote()}
-                      className="notion-item text-foreground/35 hover:text-foreground/65 w-full"
-                    >
-                      <Plus className="notion-chevron-placeholder shrink-0 text-foreground/25" style={{ width: 16, height: 16 }} />
-                      <span className="text-[12.5px]">Nova nota</span>
-                    </button>
-                    <button
-                      onClick={() => onCreateFolder(null)}
-                      className="notion-item text-foreground/35 hover:text-foreground/65 w-full"
-                    >
-                      <FolderPlus className="notion-chevron-placeholder shrink-0 text-foreground/25" style={{ width: 16, height: 16 }} />
-                      <span className="text-[12.5px]">Nova pasta</span>
-                    </button>
-                  </div>
-                )}
               </div>
             )}
           </div>
         </div>
       </Panel>
-
       <PanelResizeHandle className="modern-resize-handle w-px cursor-col-resize relative" />
+      </>)}
 
       {/* Editor */}
       <Panel className="modern-editor-panel">
         <div className="h-full flex flex-col min-h-0">
+
+          {/* Tab bar — always visible when there are open tabs */}
+          <div className="flex items-stretch h-11 shrink-0 border-b border-border/50 bg-card">
+            {/* Scrollable tab list */}
+            <div className="flex items-stretch flex-1 overflow-x-auto min-w-0 notes-tabbar bg-card">
+              {openTabs.map(tabId => {
+                const note = notes.find(n => n.id === tabId);
+                if (!note) return null;
+                const isActive = tabId === selectedId;
+                return (
+                  <div
+                    key={tabId}
+                    role="button"
+                    onClick={() => onNoteSelect(tabId)}
+                    className={cn(
+                      "group flex items-center gap-1.5 px-3 border-r border-border/40 cursor-pointer shrink-0 max-w-[200px] min-w-0 relative",
+                      "text-[14px] font-semibold transition-colors duration-100 select-none",
+                      isActive
+                        ? "bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
+                        : "bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                    )}
+                  >
+                    <span className="truncate flex-1 min-w-0">{note.title || 'Sem título'}</span>
+                    <button
+                      onClick={(e) => closeTab(tabId, e)}
+                      className={cn(
+                        "shrink-0 rounded p-0.5 transition-all",
+                        isActive ? "opacity-50 hover:opacity-100" : "opacity-0 group-hover:opacity-100",
+                        "hover:bg-foreground/10 text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Clear separator + action buttons */}
+            <div className="flex items-center gap-0.5 px-2 border-l border-border shrink-0 bg-card">
+              {/* DEV: import HTML — saves to current note */}
+              <Button
+                onClick={() => setDevHtmlInputting(true)}
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-primary/70 hover:text-primary hover:bg-primary/10 shrink-0 text-[12px] font-mono rounded border border-primary/30"
+                title="[DEV] Importar HTML"
+              >
+                &lt;/&gt; HTML
+              </Button>
+              <Button
+                onClick={() => setAiPanelCollapsed(!aiPanelCollapsed)}
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-muted-foreground hover:text-foreground hover:bg-secondary/70 shrink-0 text-[14px] font-semibold rounded"
+                title={aiPanelCollapsed ? "Assistente IA" : "Fechar IA"}
+              >
+                {aiPanelCollapsed ? (
+                  <><Bot className="h-4 w-4 mr-1" strokeWidth={2.5} />IA</>
+                ) : (
+                  <><PanelRightClose className="h-4 w-4 mr-1" strokeWidth={2.5} />IA</>
+                )}
+              </Button>
+            </div>
+          </div>
+
           {selectedNote ? (
-            <>
-              {/* Editor Header — minimal, like Notion's top bar */}
-              <div className="modern-editor-header h-[44px] flex items-center gap-2 shrink-0 px-4">
-                <input
-                  type="text"
-                  value={selectedNote.title}
-                  onChange={(e) => !editorReadMode && onUpdateNoteTitle(selectedNote.id, e.target.value)}
-                  className={cn(
-                    "flex-1 text-[15px] font-semibold border-0 outline-none bg-transparent min-w-0",
-                    "text-foreground placeholder:text-foreground/25",
-                    "focus:outline-none",
-                    editorReadMode && "cursor-default"
-                  )}
-                  placeholder="Sem título"
-                  readOnly={editorReadMode}
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-muted/30">
+              {/* HTML note: render in iframe, no toolbar or TOC */}
+              {selectedNote.content_type === 'html' ? (
+                <HtmlNoteViewer
+                  html={(selectedNote.content as { html?: string } | null)?.html ?? ''}
                 />
+              ) : (
+              <>
+              {/* Toolbar host — outside scroll so content scrolls cleanly behind it */}
+              <div ref={setToolbarEl} className="shrink-0 bg-card border-b border-border/40" />
 
-                <Button
-                  onClick={() => setAiPanelCollapsed(!aiPanelCollapsed)}
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 px-2.5 text-muted-foreground hover:text-foreground hover:bg-secondary/70 shrink-0 text-xs rounded-md"
-                  title={aiPanelCollapsed ? "Assistente IA" : "Fechar IA"}
-                >
-                  {aiPanelCollapsed ? (
-                    <><Bot className="h-3.5 w-3.5 mr-1" />IA</>
-                  ) : (
-                    <><PanelRightClose className="h-3.5 w-3.5 mr-1" />IA</>
-                  )}
-                </Button>
-
-                <Button
-                  onClick={() => setEditorReadMode(!editorReadMode)}
-                  variant="ghost"
-                  size="sm"
-                  className="modern-mode-toggle h-7 px-2.5 text-muted-foreground hover:text-foreground hover:bg-secondary/70 shrink-0 text-xs rounded-md"
-                >
-                  {editorReadMode ? (
-                    <><Pencil className="h-3 w-3 mr-1" />Editar</>
-                  ) : (
-                    <><Eye className="h-3 w-3 mr-1" />Preview</>
-                  )}
-                </Button>
-              </div>
-              {/* Editor Content + TOC */}
+              {/* Editor + TOC row */}
               <div className="flex-1 min-h-0 flex overflow-hidden">
-                <div className="flex-1 overflow-y-auto modern-editor-content">
-                  <BlockNoteEditor
-                    key={selectedNote.id}
-                    initialContent={selectedNote.content}
-                    onChange={(content) => onUpdateNoteContent(selectedNote.id, content)}
-                    editable={!editorReadMode}
-                    onHeadingsChange={setHeadings}
-                  />
+                {/* Scrollable canvas */}
+                <div className="flex-1 overflow-y-auto modern-editor-content px-[7.5%] py-6">
+                  {/* Craft-style paper card */}
+                  <div className="w-full bg-background rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.06),0_6px_24px_rgba(0,0,0,0.08)] min-h-full pb-20 overflow-hidden">
+                    <SimpleEditor
+                      key={selectedNote.id}
+                      content={selectedNote.content}
+                      onChange={(content) => onUpdateNoteContent(selectedNote.id, content)}
+                      readOnly={editorReadMode}
+                      onHeadingsChange={setHeadings}
+                      toolbarPortalTarget={toolbarEl}
+                    />
+                  </div>
                 </div>
 
-                {/* Table of Contents — always visible when there are headings */}
+                {/* Table of Contents */}
                 {headings.length > 0 && (
-                  <div className="w-52 shrink-0 border-l border-border/40 overflow-y-auto notes-toc">
-                    <div className="px-4 py-3 border-b border-border/30">
-                      <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+                  <div className={cn(
+                    "shrink-0 border-l border-border/40 notes-toc bg-card flex flex-col overflow-hidden",
+                    "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                    tocCollapsed ? "w-8" : "w-52"
+                  )}>
+                    {/* Header */}
+                    <div className="shrink-0 px-2 py-3 border-b border-border/30 flex items-center gap-2 min-w-[2rem]">
+                      <button
+                        onClick={() => setTocCollapsed(!tocCollapsed)}
+                        className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground/40 hover:text-foreground/70"
+                        title={tocCollapsed ? "Mostrar índice" : "Esconder índice"}
+                      >
+                        {tocCollapsed
+                          ? <ChevronLeft className="h-3.5 w-3.5" />
+                          : <ChevronRight className="h-3.5 w-3.5" />}
+                      </button>
+                      <p className={cn(
+                        "text-[12px] font-semibold uppercase tracking-widest text-muted-foreground/50 flex-1 text-right whitespace-nowrap transition-opacity duration-200",
+                        tocCollapsed ? "opacity-0" : "opacity-100"
+                      )}>
                         Índice
                       </p>
                     </div>
-                    <nav className="p-3 space-y-0.5">
-                      {headings.map((h) => (
-                        <button
-                          key={h.id}
-                          onClick={() => scrollToHeading(h.id)}
-                          title={h.text}
-                          className={cn(
-                            "w-full text-left rounded-md py-1 px-2 transition-colors duration-100",
-                            "text-muted-foreground hover:text-foreground hover:bg-secondary/60",
-                            h.level === 1 && "text-[12px] font-medium",
-                            h.level === 2 && "text-[11px]",
-                            h.level === 3 && "text-[11px] opacity-75"
-                          )}
-                          style={{ paddingLeft: `${(h.level - 1) * 10 + 8}px` }}
-                        >
-                          <span className="truncate block">{h.text}</span>
-                        </button>
-                      ))}
+                    {/* Nav */}
+                    <nav className={cn(
+                      "p-3 space-y-0.5 overflow-y-auto flex-1 transition-opacity duration-200",
+                      tocCollapsed ? "opacity-0 pointer-events-none" : "opacity-100"
+                    )}>
+                      {headings.map((h) => {
+                        const isActive = activeHeadingId === h.id || activeHeadingId === h.text;
+                        return (
+                          <button
+                            key={h.id}
+                            onClick={() => scrollToHeading(h.id)}
+                            title={h.text}
+                            className={cn(
+                              "w-full text-left rounded-md py-1 px-2 transition-all duration-200",
+                              isActive
+                                ? "text-primary font-semibold bg-primary/8"
+                                : "text-muted-foreground hover:text-foreground hover:bg-secondary/60",
+                              h.level === 1 && "text-[15px]",
+                              h.level === 2 && "text-[14px]",
+                              h.level === 3 && "text-[13px] opacity-80"
+                            )}
+                            style={{ paddingLeft: `${(h.level - 1) * 10 + 8}px` }}
+                          >
+                            <span className="truncate block">{h.text}</span>
+                          </button>
+                        );
+                      })}
                     </nav>
                   </div>
                 )}
               </div>
-            </>
+              </>
+            )}
+            </div>
           ) : (
-            <div className="flex-1 flex items-center justify-center modern-empty-editor">
-              <div className="text-center modern-empty-editor-content">
-                <FileText className="h-9 w-9 text-foreground/12 mx-auto mb-3" />
-                <p className="text-[14px] font-medium text-foreground/30">Seleciona uma nota</p>
-                <p className="text-[13px] text-foreground/20 mt-1">ou cria uma nova</p>
+            <div className="flex-1 bg-muted/30 overflow-y-auto">
+              <div className="p-6">
+                <section className="relative rounded-2xl overflow-hidden">
+                  <div className="absolute inset-0">
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background: `
+                          radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%),
+                          radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%),
+                          linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)
+                        `
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
+                  </div>
+                  <div className="relative px-8 py-8">
+                    <p className="text-muted-foreground mb-1 text-sm">O teu espaço de apontamentos</p>
+                    <h2 className="text-2xl font-semibold text-foreground mb-3">Notas</h2>
+                    <p className="text-muted-foreground max-w-xl text-sm leading-relaxed mb-5">
+                      Cria notas com texto formatado, blocos de código, equações matemáticas e muito mais.
+                      Usa a IA integrada para resumir conteúdos, criar quizzes e gerar exercícios.
+                    </p>
+                    <div className="flex flex-wrap gap-2 mb-5">
+                      {['Texto rico & cabeçalhos', 'Código & equações', 'IA integrada', 'Organização em pastas'].map(feat => (
+                        <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-foreground/60 text-xs">
+                          <span className="w-1 h-1 rounded-full bg-primary/60 shrink-0" />
+                          {feat}
+                        </span>
+                      ))}
+                    </div>
+                    {!isReadMode && (
+                      <Button size="sm" onClick={() => onCreateNote()} className="h-8 px-4 text-[13px]">
+                        <Plus className="h-3.5 w-3.5 mr-1.5" />
+                        Nova nota
+                      </Button>
+                    )}
+                  </div>
+                </section>
               </div>
             </div>
           )}
@@ -483,5 +699,42 @@ export function NotesTab({
       </div>
     )}
     </div>
+
+    {/* DEV: modal para colar HTML e substituir o editor */}
+    {devHtmlInputting && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div className="bg-background rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden w-[600px] max-h-[70vh]">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
+            <span className="font-mono text-sm font-semibold text-primary/80">[DEV] Importar HTML para o editor</span>
+          </div>
+          <textarea
+            autoFocus
+            className="flex-1 resize-none font-mono text-xs p-4 outline-none bg-muted/20 min-h-[300px]"
+            placeholder="Cola o HTML aqui..."
+            value={devHtmlDraft}
+            onChange={e => setDevHtmlDraft(e.target.value)}
+          />
+          <div className="flex justify-end gap-2 px-4 py-3 border-t border-border shrink-0">
+            <Button size="sm" variant="ghost" onClick={() => { setDevHtmlInputting(false); setDevHtmlDraft(''); }}>
+              Cancelar
+            </Button>
+            <Button
+              size="sm"
+              disabled={!devHtmlDraft.trim() || !selectedNote}
+              onClick={() => {
+                if (selectedNote && onImportHtml) {
+                  onImportHtml(selectedNote.id, devHtmlDraft);
+                }
+                setDevHtmlInputting(false);
+                setDevHtmlDraft('');
+              }}
+            >
+              Guardar na nota
+            </Button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

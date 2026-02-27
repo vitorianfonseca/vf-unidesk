@@ -32,7 +32,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
   const updateGradeMutation = useUpdateGrade();
   const deleteGradeMutation = useDeleteGrade();
 
-  const { confirm, ConfirmDialog } = useConfirmDialog();
+  const { confirm, confirmDialogJsx } = useConfirmDialog();
   const [showGradeDialog, setShowGradeDialog] = useState(false);
   const [editingGrade, setEditingGrade] = useState<Grade | null>(null);
   const [gradeForm, setGradeForm] = useState({
@@ -288,7 +288,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
         )}
       </div>
 
-      <ConfirmDialog />
+      {confirmDialogJsx}
 
       {/* Grade dialog */}
       <Dialog open={showGradeDialog} onOpenChange={setShowGradeDialog}>
