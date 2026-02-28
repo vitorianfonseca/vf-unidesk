@@ -940,38 +940,6 @@ export default function SubjectDetail() {
           Recursos
         </button>
 
-        {/* Inline action icons — only when Notas tab is active */}
-        {activeTab === 'notas' && !isReadMode && (
-          <div className="flex items-center gap-0.5 pl-1">
-            <button
-              onClick={() => setShowAiDialog(true)}
-              className="h-6 w-6 flex items-center justify-center rounded text-primary/50 hover:text-primary hover:bg-primary/[0.08] transition-colors"
-              title="Gerar nota com IA"
-            >
-              <WandSparkles className="h-3.5 w-3.5" />
-            </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className="h-6 w-6 flex items-center justify-center rounded text-foreground/35 hover:text-foreground hover:bg-foreground/[0.06] transition-colors"
-                  title="Nova nota ou pasta"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuItem onClick={() => createNote()}>
-                  <FileText className="mr-2 h-3.5 w-3.5" />
-                  Nova nota
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => { setNewFolderParentId(null); setShowNewFolder(true); }}>
-                  <FolderPlus className="mr-2 h-3.5 w-3.5" />
-                  Nova pasta
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        )}
       </div>
 
       {/* Notes / folders tree */}
@@ -1258,6 +1226,27 @@ export default function SubjectDetail() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Notion-style bottom action bar — only on Notas tab */}
+      {activeTab === 'notas' && !isReadMode && (
+        <div className="shrink-0 border-t border-border/30 flex items-center">
+          <button
+            onClick={() => createNote()}
+            className="flex-1 flex items-center gap-2 px-4 py-2.5 text-[13px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" />
+            <span>Nova nota</span>
+          </button>
+          <div className="w-px h-4 bg-border/40 mx-0.5" />
+          <button
+            onClick={() => setShowAiDialog(true)}
+            title="Gerar nota com IA"
+            className="flex items-center justify-center w-10 h-10 text-muted-foreground/50 hover:text-primary hover:bg-primary/[0.06] transition-colors"
+          >
+            <WandSparkles className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 

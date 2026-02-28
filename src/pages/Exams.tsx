@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ExamMaterialSelector, saveExamMaterials, loadExamMaterials, deleteExamMaterials, type ExamMaterial } from '@/components/exams/ExamMaterialSelector';
 import { logger } from '@/lib/logger';
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 
 type ExamFormData = z.infer<typeof examSchema>;
 
@@ -54,6 +55,7 @@ export default function Exams() {
     },
   });
 
+  const { confirm, confirmDialogJsx } = useConfirmDialog();
   const [selectedMaterials, setSelectedMaterials] = useState<ExamMaterial[]>([]);
 
   // Helper to get subject info
@@ -165,6 +167,15 @@ export default function Exams() {
   };
 
   const deleteExam = async (id: string) => {
+    const confirmed = await confirm({
+      title: language === 'pt' ? 'Eliminar exame' : 'Delete exam',
+      description: language === 'pt'
+        ? 'Tens a certeza que queres eliminar este exame? Esta ação não pode ser revertida.'
+        : 'Are you sure you want to delete this exam? This action cannot be undone.',
+      confirmLabel: language === 'pt' ? 'Eliminar' : 'Delete',
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await deleteExamMutation.mutateAsync(id);
       // Also delete associated materials
@@ -413,6 +424,8 @@ export default function Exams() {
           )}
         </div>
       </div>
+
+      {confirmDialogJsx}
 
       {/* Add/Edit Exam Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

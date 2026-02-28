@@ -16,6 +16,7 @@ import { pt, enUS } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { logger } from '@/lib/logger';
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import {
   WeekView,
   MonthView,
@@ -32,6 +33,7 @@ import {
 
 const Schedule = () => {
   const { t, language } = useLanguage();
+  const { confirm, confirmDialogJsx } = useConfirmDialog();
   const { exams } = useExams();
   const { assignments } = useAssignments();
   const { subjects = [] } = useSubjects();
@@ -264,18 +266,29 @@ const Schedule = () => {
         await createEventMutation.mutateAsync(eventData);
         toast.success(language === 'pt' ? 'Evento adicionado' : 'Event added');
       }
+      // Only close dialog on success — keep it open on error so user can retry
+      setIsEventDialogOpen(false);
+      setEditingEvent(null);
+      resetForm();
     } catch (error) {
       logger.error('Error saving event', error);
       toast.error(language === 'pt' ? 'Erro ao guardar evento' : 'Error saving event');
     }
-
-    setIsEventDialogOpen(false);
-    setEditingEvent(null);
-    resetForm();
   };
 
   const deleteEvent = async (id: string) => {
+    const confirmed = await confirm({
+      title: language === 'pt' ? 'Remover evento' : 'Remove event',
+      description: language === 'pt'
+        ? 'Tens a certeza que queres remover este evento? Esta ação não pode ser revertida.'
+        : 'Are you sure you want to remove this event? This action cannot be undone.',
+      confirmLabel: language === 'pt' ? 'Remover' : 'Remove',
+      destructive: true,
+    });
+    if (!confirmed) return;
+
     const event = events.find(e => e.id === id);
+    setIsEventDialogOpen(false);
 
     if (event && (event as any).isPersisted) {
       // Delete from database
@@ -291,8 +304,6 @@ const Schedule = () => {
       setLocalEvents(localEvents.filter(e => e.id !== id));
       toast.success(language === 'pt' ? 'Evento removido' : 'Event removed');
     }
-
-    setIsEventDialogOpen(false);
   };
 
   // Task handlers
@@ -314,7 +325,16 @@ const Schedule = () => {
     setTasks(tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
   };
 
-  const deleteTask = (id: string) => {
+  const deleteTask = async (id: string) => {
+    const confirmed = await confirm({
+      title: language === 'pt' ? 'Remover tarefa' : 'Remove task',
+      description: language === 'pt'
+        ? 'Tens a certeza que queres remover esta tarefa?'
+        : 'Are you sure you want to remove this task?',
+      confirmLabel: language === 'pt' ? 'Remover' : 'Remove',
+      destructive: true,
+    });
+    if (!confirmed) return;
     setTasks(tasks.filter(t => t.id !== id));
   };
 
@@ -419,6 +439,7 @@ const Schedule = () => {
         </div>
       </div>
 
+
       {/* Week View */}
       {viewMode === 'week' && (
         <WeekView
@@ -463,6 +484,7 @@ const Schedule = () => {
       </div>
 
       {/* Event Dialog */}
+      {confirmDialogJsx}
       <EventDialog
         open={isEventDialogOpen}
         onOpenChange={(open) => {
@@ -479,6 +501,7 @@ const Schedule = () => {
         onDelete={deleteEvent}
         viewMode={isEventViewMode}
         onSwitchToEdit={switchToEditMode}
+        isSaving={createEventMutation.isPending || updateEventMutation.isPending}
       />
 
       {/* Task Dialog */}

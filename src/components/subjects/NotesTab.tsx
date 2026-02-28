@@ -277,15 +277,6 @@ export function NotesTab({
               </div>
               {activeTab === 'notas' && !isReadMode && (
                 <div className="flex items-center gap-0.5 pr-1">
-                  {onGenerateWithAi && (
-                    <button
-                      onClick={onGenerateWithAi}
-                      className="h-6 w-6 flex items-center justify-center rounded text-primary/50 hover:text-primary hover:bg-primary/[0.08] transition-colors"
-                      title="Gerar nota com IA"
-                    >
-                      <WandSparkles className="h-3.5 w-3.5" />
-                    </button>
-                  )}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button

@@ -1,7 +1,7 @@
 import React from "react";
 import { format } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
-import { Trash2, Clock, MapPin, AlignLeft, Pencil } from "lucide-react";
+import { Trash2, Clock, MapPin, AlignLeft, Pencil, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,7 @@ interface EventDialogProps {
   onDelete: (id: string) => void;
   viewMode?: boolean;
   onSwitchToEdit?: () => void;
+  isSaving?: boolean;
 }
 
 export function EventDialog({
@@ -40,6 +41,7 @@ export function EventDialog({
   onDelete,
   viewMode = false,
   onSwitchToEdit,
+  isSaving = false,
 }: EventDialogProps) {
   const categoryLabel = editingEvent
     ? t(`schedule.category${editingEvent.category.charAt(0).toUpperCase() + editingEvent.category.slice(1)}`)
@@ -258,7 +260,8 @@ export function EventDialog({
               <Button variant="outline" onClick={() => onOpenChange(false)}>
                 {t('schedule.cancel')}
               </Button>
-              <Button onClick={onSave}>
+              <Button onClick={onSave} disabled={isSaving}>
+                {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 {t('schedule.save')}
               </Button>
             </div>

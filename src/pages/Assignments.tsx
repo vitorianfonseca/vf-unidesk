@@ -22,6 +22,7 @@ import { pt, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 
 type AssignmentFormData = z.infer<typeof assignmentSchema>;
 
@@ -34,6 +35,7 @@ export default function Assignments() {
   const deleteAssignmentMutation = useDeleteAssignment();
   const updateStatusMutation = useUpdateAssignmentStatus();
 
+  const { confirm, confirmDialogJsx } = useConfirmDialog();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const [filter, setFilter] = useState<'all' | AssignmentStatus>('all');
@@ -159,6 +161,15 @@ export default function Assignments() {
   });
 
   const deleteAssignment = async (id: string) => {
+    const confirmed = await confirm({
+      title: language === 'pt' ? 'Eliminar trabalho' : 'Delete assignment',
+      description: language === 'pt'
+        ? 'Tens a certeza que queres eliminar este trabalho? Esta ação não pode ser revertida.'
+        : 'Are you sure you want to delete this assignment? This action cannot be undone.',
+      confirmLabel: language === 'pt' ? 'Eliminar' : 'Delete',
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await deleteAssignmentMutation.mutateAsync(id);
       toast.success(language === 'pt' ? 'Trabalho removido' : 'Assignment removed');
@@ -370,6 +381,8 @@ export default function Assignments() {
           )}
         </div>
       </div>
+
+      {confirmDialogJsx}
 
       {/* Add/Edit Assignment Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
