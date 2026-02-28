@@ -134,20 +134,15 @@ export function AppSidebar({
   const sidebarContent = (
     <>
       {/* Logo and Toggle */}
-      <div className="h-16 px-4 flex items-center justify-between border-b border-sidebar-border">
-        {(isMobile || !collapsed || navContent) && (
-          <span className="text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
-            Unidesk
-          </span>
-        )}
+      <div className={cn(
+        "h-16 px-4 flex items-center border-b border-sidebar-border",
+        (!isMobile && collapsed && !navContent) ? "justify-center" : "gap-2"
+      )}>
         {!isMobile && (
           <Button
             variant="ghost"
             onClick={navContent ? onBack : onToggle}
-            className={cn(
-              "h-8 w-8 p-0 text-muted-foreground hover:text-foreground",
-              collapsed && "mx-auto"
-            )}
+            className="h-8 w-8 p-0 shrink-0 text-muted-foreground hover:text-foreground"
           >
             {navContent ? (
               <ArrowLeft className="h-4 w-4" />
@@ -157,6 +152,11 @@ export function AppSidebar({
               <ArrowLeft className="h-4 w-4" />
             )}
           </Button>
+        )}
+        {(isMobile || !collapsed || navContent) && (
+          <span className="text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
+            Unidesk
+          </span>
         )}
       </div>
 

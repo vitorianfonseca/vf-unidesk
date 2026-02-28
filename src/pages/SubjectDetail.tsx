@@ -915,7 +915,7 @@ export default function SubjectDetail() {
   // Notes sidebar content rendered inside AppSidebar
   const notesSidebarContent = (
     <div className="flex flex-col h-full min-h-0">
-      {/* Tab switcher */}
+      {/* Tab switcher — action icons live inline on the right */}
       <div className="h-11 flex items-stretch px-2 border-b border-border/40 bg-card shrink-0">
         <button
           onClick={() => setActiveTab('notas')}
@@ -939,50 +939,40 @@ export default function SubjectDetail() {
         >
           Recursos
         </button>
-      </div>
 
-      {/* Search + new (notas only) */}
-      {activeTab === 'notas' && (
-        <div className="flex items-center gap-1 px-2 h-11 border-b border-border/30 shrink-0">
-          <div className="relative flex-1 min-w-0">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-foreground/25 pointer-events-none" />
-            <Input
-              placeholder="Pesquisar..."
-              className="pl-6 h-7 text-[13px] border-0 bg-transparent focus:bg-foreground/[0.04] focus:ring-0 rounded-[3px] placeholder:text-foreground/25 transition-colors duration-100"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-            />
+        {/* Inline action icons — only when Notas tab is active */}
+        {activeTab === 'notas' && !isReadMode && (
+          <div className="flex items-center gap-0.5 pl-1">
+            <button
+              onClick={() => setShowAiDialog(true)}
+              className="h-6 w-6 flex items-center justify-center rounded text-primary/50 hover:text-primary hover:bg-primary/[0.08] transition-colors"
+              title="Gerar nota com IA"
+            >
+              <WandSparkles className="h-3.5 w-3.5" />
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="h-6 w-6 flex items-center justify-center rounded text-foreground/35 hover:text-foreground hover:bg-foreground/[0.06] transition-colors"
+                  title="Nova nota ou pasta"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuItem onClick={() => createNote()}>
+                  <FileText className="mr-2 h-3.5 w-3.5" />
+                  Nova nota
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => { setNewFolderParentId(null); setShowNewFolder(true); }}>
+                  <FolderPlus className="mr-2 h-3.5 w-3.5" />
+                  Nova pasta
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-          {!isReadMode && (
-            <div className="flex items-center gap-1">
-              <button
-                className="notion-action-btn w-6 h-6 shrink-0 !text-primary/70 !bg-primary/[0.08] hover:!bg-primary/[0.15]"
-                title="Gerar nota com IA"
-                onClick={() => setShowAiDialog(true)}
-              >
-                <WandSparkles className="h-3.5 w-3.5" />
-              </button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="notion-action-btn w-6 h-6 shrink-0 !text-foreground/70 !bg-foreground/[0.06] hover:!bg-foreground/[0.1]">
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-40">
-                  <DropdownMenuItem onClick={() => createNote()}>
-                    <FileText className="mr-2 h-3.5 w-3.5" />
-                    Nova nota
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => { setNewFolderParentId(null); setShowNewFolder(true); }}>
-                    <FolderPlus className="mr-2 h-3.5 w-3.5" />
-                    Nova pasta
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Notes / folders tree */}
       {activeTab === 'notas' && (
@@ -1332,9 +1322,14 @@ export default function SubjectDetail() {
           </div>
         </div>
 
-        {/* Content area — all tabs kept mounted to avoid re-mount delay on switch */}
-        <div className="flex-1 min-h-0 overflow-hidden w-full">
-          <div className={activeTab === 'notas' ? 'h-full w-full' : 'hidden'}>
+        {/* Content area — all tabs kept mounted, animated with opacity + translate */}
+        <div className="relative flex-1 min-h-0 overflow-hidden w-full">
+          <div className={cn(
+            "absolute inset-0 overflow-hidden transition-[opacity,transform] duration-200 ease-out",
+            activeTab === 'notas'
+              ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
+              : 'opacity-0 translate-y-1 z-0 pointer-events-none'
+          )}>
             <NotesTab
               notes={notes}
               selectedNote={selectedNote}
@@ -1372,7 +1367,12 @@ export default function SubjectDetail() {
             />
           </div>
 
-          <div className={activeTab === 'recursos' ? 'h-full w-full' : 'hidden'}>
+          <div className={cn(
+            "absolute inset-0 overflow-hidden transition-[opacity,transform] duration-200 ease-out",
+            activeTab === 'recursos'
+              ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
+              : 'opacity-0 translate-y-1 z-0 pointer-events-none'
+          )}>
             <ResourcesTab
               resourceFolders={resourceFolders}
               rootResources={rootResources}
@@ -1398,11 +1398,21 @@ export default function SubjectDetail() {
             />
           </div>
 
-          <div className={activeTab === 'avaliacoes' ? 'h-full w-full' : 'hidden'}>
+          <div className={cn(
+            "absolute inset-0 overflow-hidden transition-[opacity,transform] duration-200 ease-out",
+            activeTab === 'avaliacoes'
+              ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
+              : 'opacity-0 translate-y-1 z-0 pointer-events-none'
+          )}>
             <GradesTab ref={gradesTabRef} subjectId={subjectId || ''} />
           </div>
 
-          <div className={activeTab === 'lixo' ? 'h-full w-full flex flex-col bg-muted/30' : 'hidden'}>
+          <div className={cn(
+            "absolute inset-0 flex flex-col bg-muted/30 transition-[opacity,transform] duration-200 ease-out",
+            activeTab === 'lixo'
+              ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
+              : 'opacity-0 translate-y-1 z-0 pointer-events-none'
+          )}>
             {previewTrashNote ? (
               <>
                 {/* Thin header */}

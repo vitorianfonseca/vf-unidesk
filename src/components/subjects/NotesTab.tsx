@@ -4,6 +4,13 @@ import { Plus, FolderPlus, FileText, Folder, Search, Sparkles, Bot, PanelRightCl
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -240,8 +247,8 @@ export function NotesTab({
         <div className="h-full flex flex-col">
           {/* Sidebar header */}
           <div className="shrink-0">
-            {/* Tab switcher — same h-9 height as editor tab bar */}
-            <div className="h-11 flex items-center px-2 border-b border-border/40 bg-card">
+            {/* Tab switcher — action icons inline on the right */}
+            <div className="h-11 flex items-stretch px-2 border-b border-border/40 bg-card">
               <div className="flex items-center flex-1 gap-1 p-1">
                 <button
                   onClick={() => onTabChange?.('notas')}
@@ -268,52 +275,40 @@ export function NotesTab({
                   Recursos
                 </button>
               </div>
-            </div>
-
-            {/* Search + new (only when on Notas tab) */}
-            {activeTab === 'notas' && (
-              <div className="flex items-center gap-1 px-2 py-1.5 border-b border-border/30">
-                <div className="relative flex-1 min-w-0 modern-search-wrapper">
-                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-foreground/25 pointer-events-none" />
-                  <Input
-                    placeholder="Filtrar..."
-                    className="pl-6 h-7 text-[13px] border-0 bg-transparent focus:bg-foreground/[0.04] focus:ring-0 rounded-[3px] placeholder:text-foreground/25 transition-colors duration-100"
-                    value={searchQuery}
-                    onChange={e => onSearchChange(e.target.value)}
-                  />
-                </div>
-                {!isReadMode && (
-                  <div className="flex items-center gap-1">
-                    {onGenerateWithAi && (
+              {activeTab === 'notas' && !isReadMode && (
+                <div className="flex items-center gap-0.5 pr-1">
+                  {onGenerateWithAi && (
+                    <button
+                      onClick={onGenerateWithAi}
+                      className="h-6 w-6 flex items-center justify-center rounded text-primary/50 hover:text-primary hover:bg-primary/[0.08] transition-colors"
+                      title="Gerar nota com IA"
+                    >
+                      <WandSparkles className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
                       <button
-                        className="notion-action-btn !w-10 !h-10 shrink-0 !text-primary/70 !bg-primary/[0.08] hover:!bg-primary/[0.15]"
-                        title="Gerar nota com IA"
-                        onClick={onGenerateWithAi}
+                        className="h-6 w-6 flex items-center justify-center rounded text-foreground/35 hover:text-foreground hover:bg-foreground/[0.06] transition-colors"
+                        title="Nova nota ou pasta"
                       >
-                        <WandSparkles className="h-5 w-5" />
+                        <Plus className="h-3.5 w-3.5" />
                       </button>
-                    )}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button className="notion-action-btn !w-10 !h-10 shrink-0 !text-foreground/70 !bg-foreground/[0.06] hover:!bg-foreground/[0.1]" title="Novo">
-                          <Plus className="h-5 w-5" />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-40">
-                        <DropdownMenuItem onClick={() => onCreateNote()}>
-                          <FileText className="mr-2 h-3.5 w-3.5" />
-                          Nova nota
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => onCreateFolder(null)}>
-                          <FolderPlus className="mr-2 h-3.5 w-3.5" />
-                          Nova pasta
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                )}
-              </div>
-            )}
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-40">
+                      <DropdownMenuItem onClick={() => onCreateNote()}>
+                        <FileText className="mr-2 h-3.5 w-3.5" />
+                        Nova nota
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => onCreateFolder(null)}>
+                        <FolderPlus className="mr-2 h-3.5 w-3.5" />
+                        Nova pasta
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Notes tree */}
@@ -328,24 +323,24 @@ export function NotesTab({
               <div className="modern-notes-appear">
                 {/* Empty state */}
                 {folderTree.length === 0 && notes.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-8 px-3 text-center">
-                    <FileText className="h-10 w-10 text-foreground/30 mb-3" />
-                    <p className="text-sm text-foreground/50 mb-3">Nenhuma nota ainda</p>
+                  <div className="flex flex-col items-center justify-center py-10 px-3 text-center">
+                    <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center mx-auto mb-4">
+                      <FileText className="h-7 w-7 text-muted-foreground/40" />
+                    </div>
+                    <p className="text-sm font-semibold text-foreground/70 mb-1">Sem notas ainda</p>
+                    <p className="text-xs text-muted-foreground mb-4 leading-relaxed">Cria a tua primeira nota ou gera uma com IA a partir dos teus PDFs.</p>
                     {!isReadMode && (
-                      <div className="flex flex-col gap-0.5 w-full">
-                        <button
-                          onClick={() => onCreateNote()}
-                          className="notion-item justify-center text-foreground/45 hover:text-foreground"
-                        >
-                          <Plus className="h-3 w-3 mr-1" />
-                          <span className="text-[12.5px]">Nova nota</span>
-                        </button>
+                      <div className="flex flex-col gap-2 w-full">
+                        <Button size="sm" onClick={() => onCreateNote()} className="w-full">
+                          <Plus className="h-3.5 w-3.5 mr-1.5" />
+                          Nova nota
+                        </Button>
                         <button
                           onClick={onSeedDemoData}
-                          className="notion-item justify-center text-foreground/30 hover:text-foreground/50"
+                          className="text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors flex items-center justify-center gap-1"
                         >
-                          <Sparkles className="h-3 w-3 mr-1" />
-                          <span className="text-[12px]">Dados de exemplo</span>
+                          <Sparkles className="h-3 w-3" />
+                          Dados de exemplo
                         </button>
                       </div>
                     )}
@@ -503,6 +498,8 @@ export function NotesTab({
               {selectedNote.content_type === 'html' ? (
                 <HtmlNoteViewer
                   html={(selectedNote.content as { html?: string } | null)?.html ?? ''}
+                  noteId={selectedNote.id}
+                  onUpdateHtml={(id, newHtml) => onUpdateNoteContent(id, { html: newHtml } as any)}
                 />
               ) : (
               <>
@@ -514,7 +511,7 @@ export function NotesTab({
                 {/* Scrollable canvas */}
                 <div className="flex-1 overflow-y-auto modern-editor-content px-[7.5%] py-6">
                   {/* Craft-style paper card */}
-                  <div className="w-full bg-background rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.06),0_6px_24px_rgba(0,0,0,0.08)] min-h-full pb-20 overflow-hidden">
+                  <div className="w-full bg-white dark:bg-card rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.06),0_6px_24px_rgba(0,0,0,0.08)] min-h-full pb-20 overflow-hidden">
                     <SimpleEditor
                       key={selectedNote.id}
                       content={selectedNote.content}
@@ -625,6 +622,53 @@ export function NotesTab({
                     )}
                   </div>
                 </section>
+
+                {/* AI Note Generation card */}
+                <section className="mt-3 relative rounded-2xl overflow-hidden border border-border/40">
+                  <div className="absolute inset-0">
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background: `
+                          radial-gradient(ellipse 120% 120% at 90% -10%, hsl(var(--primary) / 0.18), transparent 55%),
+                          linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)
+                        `
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-card/95 via-card/70 to-transparent" />
+                  </div>
+                  <div className="relative px-8 py-6">
+                    <p className="text-muted-foreground mb-1 text-sm">Geração automática a partir de documentos</p>
+                    <h3 className="text-lg font-semibold text-foreground mb-2">Notas com IA</h3>
+                    <p className="text-muted-foreground max-w-xl text-sm leading-relaxed mb-4">
+                      Carrega os teus slides ou PDFs e a IA cria notas de estudo estruturadas automaticamente —
+                      com índice, callouts de definições, exemplos detalhados e uma secção
+                      "Pontos para Exame". Escolhe entre modo <strong className="text-foreground/80 font-medium">Completo</strong> (100% do conteúdo, multi-pass),{' '}
+                      <strong className="text-foreground/80 font-medium">Detalhado</strong> ou{' '}
+                      <strong className="text-foreground/80 font-medium">Resumido</strong>.
+                    </p>
+                    <div className="flex flex-wrap gap-2 mb-5">
+                      {[
+                        'PDF → nota em segundos',
+                        'Completo · Detalhado · Resumido',
+                        'Gemini, OpenAI ou Claude',
+                        'Sidebar + índice automático',
+                        'Pontos para Exame',
+                      ].map(feat => (
+                        <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-foreground/60 text-xs">
+                          <span className="w-1 h-1 rounded-full bg-primary/60 shrink-0" />
+                          {feat}
+                        </span>
+                      ))}
+                    </div>
+                    {!isReadMode && onGenerateWithAi && (
+                      <Button size="sm" onClick={onGenerateWithAi} className="h-10 px-5 text-[0.9375rem]">
+                        <Sparkles className="h-4 w-4 mr-1.5" />
+                        Gerar nota com IA
+                      </Button>
+                    )}
+                  </div>
+                </section>
               </div>
             </div>
           )}
@@ -701,41 +745,38 @@ export function NotesTab({
     </div>
 
     {/* DEV: modal para colar HTML e substituir o editor */}
-    {devHtmlInputting && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-        <div className="bg-background rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden w-[600px] max-h-[70vh]">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
-            <span className="font-mono text-sm font-semibold text-primary/80">[DEV] Importar HTML para o editor</span>
-          </div>
-          <textarea
-            autoFocus
-            className="flex-1 resize-none text-[0.9375rem] p-6 outline-none bg-muted/40 border-y border-border min-h-[340px] leading-relaxed text-foreground/90"
-            style={{ fontFamily: "ui-monospace, 'SF Mono', 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace" }}
-            placeholder="Cola o HTML aqui..."
-            value={devHtmlDraft}
-            onChange={e => setDevHtmlDraft(e.target.value)}
-          />
-          <div className="flex justify-end gap-2 px-4 py-3 border-t border-border shrink-0">
-            <Button size="sm" variant="ghost" onClick={() => { setDevHtmlInputting(false); setDevHtmlDraft(''); }}>
-              Cancelar
-            </Button>
-            <Button
-              size="sm"
-              disabled={!devHtmlDraft.trim() || !selectedNote}
-              onClick={() => {
-                if (selectedNote && onImportHtml) {
-                  onImportHtml(selectedNote.id, devHtmlDraft);
-                }
-                setDevHtmlInputting(false);
-                setDevHtmlDraft('');
-              }}
-            >
-              Guardar na nota
-            </Button>
-          </div>
-        </div>
-      </div>
-    )}
+    <Dialog open={devHtmlInputting} onOpenChange={open => { if (!open) { setDevHtmlInputting(false); setDevHtmlDraft(''); } }}>
+      <DialogContent className="w-[600px] max-w-[95vw] flex flex-col max-h-[80vh] p-0 gap-0">
+        <DialogHeader className="px-5 py-4 border-b border-border/60 shrink-0">
+          <DialogTitle className="text-sm font-semibold">Importar HTML</DialogTitle>
+        </DialogHeader>
+        <textarea
+          autoFocus
+          className="flex-1 resize-none text-[0.875rem] p-5 outline-none bg-muted/30 min-h-[320px] leading-relaxed text-foreground/90 font-mono"
+          placeholder="Cola o HTML aqui..."
+          value={devHtmlDraft}
+          onChange={e => setDevHtmlDraft(e.target.value)}
+        />
+        <DialogFooter className="px-5 py-3 border-t border-border/60 shrink-0">
+          <Button size="sm" variant="ghost" onClick={() => { setDevHtmlInputting(false); setDevHtmlDraft(''); }}>
+            Cancelar
+          </Button>
+          <Button
+            size="sm"
+            disabled={!devHtmlDraft.trim() || !selectedNote}
+            onClick={() => {
+              if (selectedNote && onImportHtml) {
+                onImportHtml(selectedNote.id, devHtmlDraft);
+              }
+              setDevHtmlInputting(false);
+              setDevHtmlDraft('');
+            }}
+          >
+            Guardar na nota
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     </>
   );
 }

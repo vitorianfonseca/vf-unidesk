@@ -600,8 +600,10 @@
   position: relative;
 }
 
-/* Remove centered max-width from standalone mode */
+/* Remove centered max-width from standalone mode; override flex from SCSS to block so the
+   ProseMirror inside uses normal block width (not flex-item 0-width collapse) */
 .simple-editor-embed .simple-editor-content {
+  display: block;
   max-width: none;
   margin: 0;
   height: auto;
@@ -613,6 +615,7 @@
   max-width: 720px;
   margin: 0 auto;
   line-height: var(--leading-content, 1.65);
+  width: 100%;
 }
 
 /* Toolbar: app theme tokens + high z-index so content scrolls behind it */
