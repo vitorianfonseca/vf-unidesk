@@ -1241,14 +1241,14 @@ export default function SubjectDetail() {
             <div className="border-b border-border/20">
               <button
                 onClick={() => { createNote(); setShowAddMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-[13px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2 text-[14px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
               >
                 <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span>Nova nota</span>
               </button>
               <button
                 onClick={() => { setNewFolderParentId(null); setShowNewFolder(true); setShowAddMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-[13px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2 text-[14px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
               >
                 <FolderPlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span>Nova pasta</span>
@@ -1259,7 +1259,7 @@ export default function SubjectDetail() {
           <div className="flex items-center">
             <button
               onClick={() => setShowAddMenu(v => !v)}
-              className="flex-1 flex items-center gap-2 px-4 py-2.5 text-[13px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
+              className="flex-1 flex items-center gap-2 px-4 py-2.5 text-[14px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
             >
               <Plus className={cn("h-3.5 w-3.5 shrink-0 transition-transform duration-200", showAddMenu && "rotate-45")} />
               <span>Adicionar</span>
