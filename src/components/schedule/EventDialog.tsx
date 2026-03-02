@@ -102,7 +102,11 @@ export function EventDialog({
             )}
           </div>
 
-          <div className="flex gap-2 pt-1 justify-end">
+          <div className="flex gap-2 pt-1 justify-between">
+            <Button size="sm" variant="ghost" className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => { onDelete(editingEvent.id); onOpenChange(false); }}>
+              <Trash2 className="h-3.5 w-3.5" />
+              {language === 'pt' ? 'Eliminar' : 'Delete'}
+            </Button>
             <Button size="sm" onClick={onSwitchToEdit} className="gap-1.5">
               <Pencil className="h-3.5 w-3.5" />
               {language === 'pt' ? 'Editar' : 'Edit'}
