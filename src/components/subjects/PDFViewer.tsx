@@ -124,7 +124,7 @@ export function PDFViewer({ url, name }: PDFViewerProps) {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Toolbar */}
-      <div className="shrink-0 h-11 flex items-center gap-2 px-4 bg-white border-b border-border/30 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+      <div className="shrink-0 h-11 flex items-center gap-2 px-4 bg-card border-b border-border/30 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <span className="text-[13px] font-medium text-foreground flex-1 truncate min-w-0">{name}</span>
 
         <div className="flex items-center gap-1 shrink-0">
