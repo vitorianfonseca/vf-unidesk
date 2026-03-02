@@ -38,9 +38,9 @@ export function TasksPanel({
       <SheetTrigger asChild>
         <Button variant="outline" className="gap-2">
           <CheckSquare className="h-4 w-4" />
-          {t('schedule.openTasks')}
+          <span className="hidden sm:inline">{t('schedule.openTasks')}</span>
           {tasksForSelectedDate.length > 0 && (
-            <Badge variant="secondary" className="ml-1">{tasksForSelectedDate.length}</Badge>
+            <Badge variant="secondary" className="ml-0 sm:ml-1">{tasksForSelectedDate.length}</Badge>
           )}
         </Button>
       </SheetTrigger>

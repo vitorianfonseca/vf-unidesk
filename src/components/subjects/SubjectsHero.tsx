@@ -24,7 +24,7 @@ export function SubjectsHero() {
       </div>
 
       {/* Content */}
-      <div className="relative px-8 py-8">
+      <div className="relative px-4 sm:px-8 py-6 sm:py-8">
         <p className="text-muted-foreground mb-1 text-sm">
           {language === 'pt' ? 'A tua biblioteca de estudo' : 'Your study library'}
         </p>

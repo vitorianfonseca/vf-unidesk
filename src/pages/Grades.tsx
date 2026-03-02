@@ -141,7 +141,7 @@ export default function Grades() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
           <Card className="px-4 py-2.5 flex items-center">
             <div className="flex items-center gap-3 w-full">
               <div className="p-2 rounded-lg bg-secondary shrink-0">

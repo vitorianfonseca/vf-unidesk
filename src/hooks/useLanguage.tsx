@@ -125,6 +125,8 @@ const translations: Translations = {
   'schedule.wednesday': { pt: 'Quarta', en: 'Wednesday' },
   'schedule.thursday': { pt: 'Quinta', en: 'Thursday' },
   'schedule.friday': { pt: 'Sexta', en: 'Friday' },
+  'schedule.saturday': { pt: 'Sábado', en: 'Saturday' },
+  'schedule.sunday': { pt: 'Domingo', en: 'Sunday' },
   'schedule.theoretical': { pt: 'Teórica', en: 'Lecture' },
   'schedule.practical': { pt: 'Prática', en: 'Practical' },
   'schedule.lab': { pt: 'Laboratório', en: 'Lab' },

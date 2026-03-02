@@ -1,7 +1,7 @@
 import { DragEvent, useMemo } from "react";
 import { format, isToday, isSameDay } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
-import { GripVertical, BookOpen, FileText } from "lucide-react";
+import { GripVertical, BookOpen, FileText, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ interface WeekViewProps {
   onEventClick: (event: ScheduleEvent) => void;
   onDragStart: (e: DragEvent, event: ScheduleEvent) => void;
   onDrop: (dayIndex: number, time: string) => void;
+  isMobile?: boolean;
 }
 
 export function WeekView({
@@ -33,6 +34,7 @@ export function WeekView({
   onEventClick,
   onDragStart,
   onDrop,
+  isMobile = false,
 }: WeekViewProps) {
   // Pre-compute event positions for O(1) lookup instead of O(n) filtering
   const eventsByPosition = useMemo(() => {
@@ -82,12 +84,160 @@ export function WeekView({
     e.dataTransfer.dropEffect = 'move';
   };
 
+  // Determine selected day index within weekDays for mobile
+  const mobileDayIndex = useMemo(() => {
+    const idx = weekDays.findIndex(d => isSameDay(d, selectedDate));
+    return idx >= 0 ? idx : 0;
+  }, [weekDays, selectedDate]);
+
+  const handleMobilePrevDay = () => {
+    if (mobileDayIndex > 0) setSelectedDate(weekDays[mobileDayIndex - 1]);
+  };
+  const handleMobileNextDay = () => {
+    if (mobileDayIndex < weekDays.length - 1) setSelectedDate(weekDays[mobileDayIndex + 1]);
+  };
+
+  // ── MOBILE: single-day view ──────────────────────────────────────────────
+  if (isMobile) {
+    const dayIndex = mobileDayIndex;
+    const day = weekDays[dayIndex];
+
+    // Collect all events for this day across all time slots
+    const dayEvents: Array<{ time: string; events: ScheduleEvent[] }> = [];
+    timeSlots.forEach(time => {
+      const classes = getClassesStartsAt(dayIndex, time);
+      const events = getEventsStartingAt(dayIndex, time);
+      if (classes.length > 0 || events.length > 0) {
+        dayEvents.push({ time, events: [...classes, ...events] });
+      }
+    });
+
+    return (
+      <Card className="overflow-hidden flex flex-col">
+        {/* Day picker header */}
+        <div className="border-b border-border">
+          {/* Day navigation row */}
+          <div className="flex items-center justify-between px-3 py-2 border-b border-border/50">
+            <button
+              onClick={handleMobilePrevDay}
+              disabled={mobileDayIndex === 0}
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-30 transition-colors"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <div className="text-center">
+              <p className="text-sm font-semibold text-foreground">
+                {t(`schedule.${dayKeys[dayIndex]}`)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {format(day, 'dd MMM', { locale: language === 'pt' ? pt : enUS })}
+              </p>
+            </div>
+            <button
+              onClick={handleMobileNextDay}
+              disabled={mobileDayIndex === weekDays.length - 1}
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-30 transition-colors"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+          {/* Day chips */}
+          <div className="flex overflow-x-auto px-2 py-2 gap-1 scrollbar-none">
+            {weekDays.map((d, idx) => (
+              <button
+                key={idx}
+                onClick={() => setSelectedDate(d)}
+                className={cn(
+                  "flex flex-col items-center min-w-[44px] px-3 py-1.5 rounded-xl transition-colors shrink-0",
+                  isSameDay(d, selectedDate)
+                    ? "bg-primary text-primary-foreground"
+                    : isToday(d)
+                    ? "bg-secondary text-foreground font-semibold"
+                    : "text-muted-foreground hover:bg-secondary/80"
+                )}
+              >
+                <span className="text-[10px] font-medium uppercase tracking-wide">
+                  {t(`schedule.${dayKeys[idx]}`).slice(0, 3)}
+                </span>
+                <span className="text-sm font-semibold">
+                  {format(d, 'd')}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Event list for the selected day */}
+        <div className="overflow-y-auto" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+          {dayEvents.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+              <p className="text-sm">{language === 'pt' ? 'Sem eventos neste dia' : 'No events today'}</p>
+              <button
+                onClick={() => onCellClick(dayIndex, '09:00')}
+                className="mt-3 text-xs text-primary hover:underline"
+              >
+                + {language === 'pt' ? 'Adicionar evento' : 'Add event'}
+              </button>
+            </div>
+          ) : (
+            <div className="p-3 space-y-2">
+              {dayEvents.map(({ time, events }) =>
+                events.map((evt) => {
+                  const duration = getEventDuration(evt);
+                  const colors = categoryColors[evt.category];
+                  return (
+                    <div
+                      key={evt.id}
+                      onClick={() => onEventClick(evt)}
+                      className={cn(
+                        "flex items-start gap-3 p-3 rounded-xl border-l-2 cursor-pointer active:opacity-70 transition-opacity",
+                        colors.border
+                      )}
+                      style={{ backgroundColor: `hsl(var(--event-${evt.category}-bg) / 0.15)` }}
+                    >
+                      <div className="text-xs text-muted-foreground pt-0.5 w-10 shrink-0">
+                        {evt.startTime}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-sm truncate">{evt.title}</p>
+                        {evt.location && (
+                          <p className="text-xs text-muted-foreground truncate mt-0.5">{evt.location}</p>
+                        )}
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {evt.startTime} – {evt.endTime}
+                          {duration > 0 && ` · ${Math.round(duration * 60)}min`}
+                        </p>
+                      </div>
+                      {evt.isSynced && (
+                        <div className="shrink-0 mt-0.5">
+                          {evt.category === 'exam' && <BookOpen className="h-3.5 w-3.5 text-muted-foreground" />}
+                          {evt.category === 'delivery' && <FileText className="h-3.5 w-3.5 text-muted-foreground" />}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+              <button
+                onClick={() => onCellClick(dayIndex, '09:00')}
+                className="w-full py-3 text-sm text-muted-foreground hover:text-foreground border border-dashed border-border rounded-xl transition-colors"
+              >
+                + {language === 'pt' ? 'Adicionar evento' : 'Add event'}
+              </button>
+            </div>
+          )}
+        </div>
+      </Card>
+    );
+  }
+
+  // ── DESKTOP: full week grid ──────────────────────────────────────────────
   return (
     <Card className="overflow-hidden flex flex-col">
       <div className="overflow-auto" style={{ maxHeight: 'calc(100vh - 250px)' }}>
-        <div className="min-w-[800px]">
+        <div className="min-w-[900px]">
           {/* Header row with days — sticky so it stays visible while scrolling */}
-          <div className="grid grid-cols-[80px_repeat(5,1fr)] border-b border-border sticky top-0 z-20 bg-card">
+          <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border sticky top-0 z-20 bg-card">
             <div className="p-3 bg-muted/30" />
             {weekDays.map((day, index) => (
               <div
@@ -123,7 +273,7 @@ export function WeekView({
           {timeSlots.map((time) => {
             const isFullHour = time.endsWith(':00');
             return (
-            <div key={time} className={cn("grid grid-cols-[80px_repeat(5,1fr)]", isFullHour ? "border-b border-border" : "border-b border-border/30")}>
+            <div key={time} className={cn("grid grid-cols-[80px_repeat(7,1fr)]", isFullHour ? "border-b border-border" : "border-b border-border/30")}>
               <div className={cn("text-right pr-3 bg-muted/30 flex items-start justify-end pt-1", isFullHour ? "text-xs text-muted-foreground min-h-[30px]" : "min-h-[30px]")}>
                 {isFullHour ? time : <span className="text-xs text-muted-foreground/40">{time.slice(3)}</span>}
               </div>

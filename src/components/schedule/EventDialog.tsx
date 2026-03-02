@@ -120,7 +120,7 @@ export function EventDialog({
           <DialogTitle>{editingEvent ? t('schedule.editEvent') : t('schedule.addEvent')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 pt-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>{t('schedule.eventTitle')}</Label>
               <Input
@@ -190,7 +190,7 @@ export function EventDialog({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>{t('schedule.startTime')}</Label>
               <Select value={eventForm.startTime} onValueChange={(v) => setEventForm(prev => ({ ...prev, startTime: v }))}>

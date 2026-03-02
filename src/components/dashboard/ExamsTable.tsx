@@ -78,7 +78,7 @@ export function ExamsTable() {
         </a>
       </div>
 
-      <div className="rounded-xl border border-border/50 bg-card shadow-sm overflow-hidden">
+      <div className="rounded-xl border border-border/50 bg-card shadow-sm overflow-hidden overflow-x-auto">
         {displayExams.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 px-4">
             <GraduationCap className="h-12 w-12 text-muted-foreground/50 mb-4" />

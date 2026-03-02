@@ -5,6 +5,7 @@ import 'react-pdf/dist/Page/TextLayer.css';
 import { ZoomIn, ZoomOut, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
@@ -14,6 +15,7 @@ interface PDFViewerProps {
 }
 
 export function PDFViewer({ url, name }: PDFViewerProps) {
+  const isMobile = useIsMobile();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const pagesWrapperRef = useRef<HTMLDivElement>(null);
   const zoomInputRef = useRef<HTMLInputElement>(null);
@@ -213,8 +215,8 @@ export function PDFViewer({ url, name }: PDFViewerProps) {
           </Document>
         </div>
 
-        {/* Collapsible thumbnails panel */}
-        {numPages > 0 && (
+        {/* Collapsible thumbnails panel — desktop only */}
+        {!isMobile && numPages > 0 && (
           <div className={cn(
             "shrink-0 border-l border-border/40 bg-card flex flex-col overflow-hidden",
             "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",

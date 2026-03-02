@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
 import { Plus, FolderPlus, FileText, File, Sparkles, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/hooks/use-mobile';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -100,6 +101,7 @@ export function NotesTab({
   onImportHtml,
   subjectName,
 }: NotesTabProps) {
+  const isMobile = useIsMobile();
   const editorReadMode = isReadMode;
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
 
@@ -204,6 +206,179 @@ export function NotesTab({
       </div>
     );
   };
+
+  // ─── Mobile layout ──────────────────────────────────────────────────────────
+  if (isMobile) {
+    // Editor view — a note is selected
+    if (selectedNote) {
+      return (
+        <div className="flex flex-col h-full overflow-hidden">
+          {/* Mobile editor top bar */}
+          <div className="h-11 shrink-0 border-b border-border/40 bg-card flex items-center gap-2 px-3">
+            <button
+              onClick={() => onNoteSelect('')}
+              className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="text-sm font-semibold truncate flex-1">{selectedNote.title || 'Sem título'}</span>
+          </div>
+
+          {/* Editor content */}
+          {selectedNote.content_type === 'html' ? (
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <HtmlNoteViewer
+                html={(selectedNote.content as { html?: string } | null)?.html ?? ''}
+                noteId={selectedNote.id}
+                onUpdateHtml={(id, newHtml) => onUpdateNoteContent(id, { html: newHtml } as any)}
+              />
+            </div>
+          ) : (
+            <div className="flex-1 overflow-y-auto modern-editor-content">
+              <BlockEditor
+                key={selectedNote.id}
+                content={selectedNote.content}
+                onChange={content => onUpdateNoteContent(selectedNote.id, content)}
+                readOnly={editorReadMode}
+                onHeadingsChange={setHeadings}
+              />
+              {/* Sub-pages */}
+              {(() => {
+                const subPages = childNotesByParent.get(selectedNote.id) ?? [];
+                if (subPages.length === 0 && !onCreateSubPage) return null;
+                return (
+                  <div className="px-4 pb-10 pt-4 border-t border-border/30 mt-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/40 mb-3">Sub-páginas</p>
+                    <div className="space-y-0.5">
+                      {subPages.map(sp => (
+                        <button key={sp.id} onClick={() => onNoteSelect(sp.id)} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-secondary/70 transition-colors group">
+                          <File className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-foreground/60" />
+                          <span className="text-[14px] font-medium text-foreground/75 group-hover:text-foreground truncate">{sp.title || 'Sem título'}</span>
+                        </button>
+                      ))}
+                      {!editorReadMode && onCreateSubPage && (
+                        <button onClick={() => onCreateSubPage(selectedNote.id)} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-secondary/50 transition-colors group">
+                          <Plus className="h-4 w-4 shrink-0 text-muted-foreground/30 group-hover:text-muted-foreground" />
+                          <span className="text-[14px] text-muted-foreground/40 group-hover:text-muted-foreground">Nova sub-página</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // List view — no note selected, show the notes sidebar full-screen
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        {/* Sidebar header */}
+        <div className="h-11 flex items-stretch px-2 border-b border-border/40 bg-card shrink-0">
+          <div className="flex items-center flex-1 gap-1 p-1">
+            <button
+              onClick={() => onTabChange?.('notas')}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded text-[14px] font-semibold transition-all duration-150",
+                activeTab === 'notas'
+                  ? "bg-foreground/[0.07] text-foreground"
+                  : "text-foreground/40 hover:text-foreground/65 hover:bg-foreground/[0.04]"
+              )}
+            >
+              <FileText className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+              Páginas
+            </button>
+          </div>
+          {activeTab === 'notas' && !isReadMode && (
+            <div className="flex items-center gap-0.5 pr-1">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="h-6 w-6 flex items-center justify-center rounded text-foreground/35 hover:text-foreground hover:bg-foreground/[0.06] transition-colors" title="Nova nota ou pasta">
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                  <DropdownMenuItem onClick={() => onCreateNote()}>
+                    <FileText className="mr-2 h-3.5 w-3.5" />
+                    Nova nota
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onCreateFolder(null)}>
+                    <FolderPlus className="mr-2 h-3.5 w-3.5" />
+                    Nova pasta
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
+        </div>
+
+        {/* Notes tree */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-3 pb-1 px-2 notion-sidebar-list">
+          {isLoading ? (
+            <div className="space-y-0.5 px-1 py-1">
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="h-[27px] rounded-[4px] bg-foreground/[0.05] modern-skeleton" />
+              ))}
+            </div>
+          ) : (
+            <div className="modern-notes-appear">
+              {folderTree.length === 0 && notes.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-10 px-3 text-center">
+                  <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center mx-auto mb-4">
+                    <FileText className="h-7 w-7 text-muted-foreground/40" />
+                  </div>
+                  <p className="text-sm font-semibold text-foreground/70 mb-1">Sem notas ainda</p>
+                  <p className="text-xs text-muted-foreground mb-4 leading-relaxed">Cria a tua primeira nota ou gera uma com IA a partir dos teus PDFs.</p>
+                  {!isReadMode && (
+                    <div className="flex flex-col gap-2 w-full">
+                      <Button size="sm" onClick={() => onCreateNote()} className="w-full">
+                        <Plus className="h-3.5 w-3.5 mr-1.5" />
+                        Nova nota
+                      </Button>
+                      <button onClick={onSeedDemoData} className="text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors flex items-center justify-center gap-1">
+                        <Sparkles className="h-3 w-3" />
+                        Dados de exemplo
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {pinnedNotes.map(n => renderNote(n, 0))}
+              {folderTree.map(folder => (
+                <FolderItem
+                  key={folder.id}
+                  folder={folder}
+                  expanded={expandedFolders.has(folder.id)}
+                  onToggle={() => toggleFolder(folder.id)}
+                  selectedNoteId={selectedId}
+                  onNoteSelect={onNoteSelect}
+                  onTogglePin={onTogglePin}
+                  onDeleteNote={onDeleteNote}
+                  onRenameNote={onRenameNote}
+                  onCreateNote={() => onCreateNote(folder.id)}
+                  onCreateSubfolder={() => onCreateFolder(folder.id)}
+                  onRenameFolder={() => onRenameFolder(folder.id, folder.name)}
+                  onDeleteFolder={() => onDeleteFolder(folder.id)}
+                  isReadMode={isReadMode}
+                  getFolderIcon={getFolderIcon}
+                  getFolderColor={getFolderColor}
+                  expandedFolders={expandedFolders}
+                  toggleFolder={toggleFolder}
+                  onMoveNote={onMoveNote}
+                />
+              ))}
+              <div>
+                {rootNotes.map(n => renderNote(n, 0))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+  // ─── End mobile layout ───────────────────────────────────────────────────────
 
   return (
     <div className="flex h-full overflow-hidden">
@@ -535,7 +710,7 @@ export function NotesTab({
                       />
                       <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
                     </div>
-                    <div className="relative px-8 py-8">
+                    <div className="relative px-4 sm:px-8 py-6 sm:py-8">
                       <p className="text-muted-foreground mb-1 text-sm">O teu espaço de apontamentos</p>
                       <h2 className="text-2xl font-semibold text-foreground mb-3">Notas</h2>
                       <p className="text-muted-foreground max-w-xl text-sm leading-relaxed mb-5">

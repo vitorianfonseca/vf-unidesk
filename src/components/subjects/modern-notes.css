@@ -704,6 +704,15 @@
   line-height: 1.6;
 }
 
+@media (max-width: 768px) {
+  .bn-editor {
+    padding: 1.25rem 1rem 4rem 1rem;
+  }
+  .notion-page-title-wrapper {
+    padding: 1rem 1rem 0 1rem;
+  }
+}
+
 /* Compact block spacing — matches Notion density */
 .bn-editor .bn-block-outer {
   padding-top: 1px !important;

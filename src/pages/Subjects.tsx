@@ -243,7 +243,7 @@ export default function Subjects() {
       <SubjectsHero />
       <div className="space-y-4 animate-fade-in">
         {/* Info bar with count and actions */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{subjects?.length || 0}</span>
             <span>{language === 'pt' ? (subjects?.length === 1 ? 'cadeira' : 'cadeiras') : (subjects?.length === 1 ? 'subject' : 'subjects')}</span>
@@ -254,17 +254,17 @@ export default function Subjects() {
               </>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <div className="relative">
+          <div className="flex items-center gap-2 sm:ml-auto">
+            <div className="relative flex-1 sm:flex-none">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder={language === 'pt' ? 'Pesquisar...' : 'Search...'}
-                className="pl-9 w-64"
+                className="pl-9 w-full sm:w-56"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <Button onClick={() => setIsCreatingSubject(true)}>
+            <Button onClick={() => setIsCreatingSubject(true)} className="shrink-0">
               <Plus className="h-4 w-4 mr-2" />
               {language === 'pt' ? 'Nova Cadeira' : 'New Subject'}
             </Button>

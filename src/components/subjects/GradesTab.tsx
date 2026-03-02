@@ -306,7 +306,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
                 autoFocus
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <Label>Nota obtida *</Label>
                 <Input
@@ -330,7 +330,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <Label>Peso na média (%)</Label>
                 <Input

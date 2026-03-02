@@ -234,16 +234,16 @@ export default function Admin() {
     <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">
+            <h1 className="text-xl sm:text-2xl font-semibold text-foreground">
               {language === 'pt' ? 'Painel de Administração' : 'Admin Panel'}
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground text-sm">
               {language === 'pt' ? 'Gere utilizadores e visualiza dados' : 'Manage users and view data'}
             </p>
           </div>
-          <Badge variant="outline" className="gap-1.5">
+          <Badge variant="outline" className="gap-1.5 shrink-0">
             <Shield className="h-3.5 w-3.5" />
             Admin
           </Badge>
@@ -283,47 +283,47 @@ export default function Admin() {
 
         {/* Tabs */}
         <Tabs defaultValue="users" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="users" className="gap-2">
-              <Users className="h-4 w-4" />
-              {language === 'pt' ? 'Utilizadores' : 'Users'}
+          <TabsList className="flex w-full sm:w-auto">
+            <TabsTrigger value="users" className="gap-1.5 flex-1 sm:flex-none">
+              <Users className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">{language === 'pt' ? 'Utilizadores' : 'Users'}</span>
             </TabsTrigger>
-            <TabsTrigger value="bugs" className="gap-2">
-              <Bug className="h-4 w-4" />
-              Bug Reports
+            <TabsTrigger value="bugs" className="gap-1.5 flex-1 sm:flex-none">
+              <Bug className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">Bug Reports</span>
               {bugReports.filter(r => r.status === 'open').length > 0 && (
-                <span className="ml-1 bg-destructive text-destructive-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">
+                <span className="bg-destructive text-destructive-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">
                   {bugReports.filter(r => r.status === 'open').length}
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="data" className="gap-2">
-              <Database className="h-4 w-4" />
-              {language === 'pt' ? 'Dados' : 'Data'}
+            <TabsTrigger value="data" className="gap-1.5 flex-1 sm:flex-none">
+              <Database className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">{language === 'pt' ? 'Dados' : 'Data'}</span>
             </TabsTrigger>
-            <TabsTrigger value="analytics" className="gap-2">
-              <BarChart3 className="h-4 w-4" />
-              Analytics
+            <TabsTrigger value="analytics" className="gap-1.5 flex-1 sm:flex-none">
+              <BarChart3 className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">Analytics</span>
             </TabsTrigger>
           </TabsList>
 
           {/* Users Tab */}
           <TabsContent value="users">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="space-y-1">
                   <CardTitle>{language === 'pt' ? 'Gestão de Utilizadores' : 'User Management'}</CardTitle>
                   <CardDescription>
                     {language === 'pt' ? 'Ver e gerir todos os utilizadores registados' : 'View and manage all registered users'}
                   </CardDescription>
                 </div>
-                <Button variant="outline" size="sm" onClick={fetchUsers} disabled={loading}>
+                <Button variant="outline" size="sm" onClick={fetchUsers} disabled={loading} className="self-start sm:self-auto">
                   <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
                   {language === 'pt' ? 'Atualizar' : 'Refresh'}
                 </Button>
               </CardHeader>
               <CardContent>
-                <div className="rounded-lg border">
+                <div className="rounded-lg border overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -418,7 +418,7 @@ export default function Admin() {
           {/* Bug Reports Tab */}
           <TabsContent value="bugs">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="space-y-1">
                   <CardTitle className="flex items-center gap-2">
                     <Bug className="h-4 w-4" />
@@ -428,7 +428,7 @@ export default function Admin() {
                     {language === 'pt' ? 'Reports enviados pelos utilizadores durante o beta' : 'Reports submitted by users during beta'}
                   </CardDescription>
                 </div>
-                <Button variant="outline" size="sm" onClick={fetchBugReports} disabled={bugsLoading}>
+                <Button variant="outline" size="sm" onClick={fetchBugReports} disabled={bugsLoading} className="self-start sm:self-auto">
                   <RefreshCw className={`h-4 w-4 mr-2 ${bugsLoading ? 'animate-spin' : ''}`} />
                   {language === 'pt' ? 'Atualizar' : 'Refresh'}
                 </Button>

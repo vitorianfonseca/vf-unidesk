@@ -211,7 +211,7 @@ export default function Assignments() {
           <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%), radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%), linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)` }} />
           <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
         </div>
-        <div className="relative px-8 py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="relative px-4 sm:px-8 py-6 sm:py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <p className="text-muted-foreground mb-1 text-sm">{language === 'pt' ? 'As tuas entregas e prazos' : 'Your deliveries and deadlines'}</p>
             <h1 className="text-2xl font-semibold text-foreground mb-3">{language === 'pt' ? 'Trabalhos' : 'Assignments'}</h1>
@@ -346,7 +346,7 @@ export default function Assignments() {
                       </div>
 
                       {/* Actions */}
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
                         {assignment.status !== 'completed' && (
                           <>
                             {assignment.status === 'pending' && (
@@ -354,13 +354,17 @@ export default function Assignments() {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => updateStatus(assignment.id, 'in_progress')}
+                                className="hidden sm:flex"
                               >
                                 {language === 'pt' ? 'Iniciar' : 'Start'}
                               </Button>
                             )}
-                            <Button size="sm" variant="outline" onClick={() => markAsCompleted(assignment.id)}>
+                            <Button size="sm" variant="outline" onClick={() => markAsCompleted(assignment.id)} className="hidden sm:flex">
                               <Upload className="h-3.5 w-3.5 mr-1" />
                               {language === 'pt' ? 'Concluir' : 'Complete'}
+                            </Button>
+                            <Button size="icon" variant="ghost" onClick={() => markAsCompleted(assignment.id)} className="sm:hidden">
+                              <Upload className="h-4 w-4" />
                             </Button>
                           </>
                         )}
@@ -414,7 +418,7 @@ export default function Assignments() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Cadeira' : 'Subject'}</Label>
                 <Select

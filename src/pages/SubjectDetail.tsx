@@ -1086,6 +1086,24 @@ export default function SubjectDetail() {
         className="flex-1 flex flex-col overflow-hidden"
         style={{ marginLeft: isMobile ? 0 : sidebarWidth }}
       >
+        {/* Mobile top bar — hamburger + subject name */}
+        {isMobile && (
+          <div className="h-14 border-b border-border bg-card/80 backdrop-blur-sm flex items-center gap-3 px-4 shrink-0 sticky top-0 z-10">
+            <button
+              onClick={() => setMobileSidebarOpen(true)}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+            </button>
+            <h1 className="font-semibold text-sm truncate flex-1">{subject?.name || 'Cadeira'}</h1>
+            <button
+              onClick={() => navigate('/cadeiras')}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          </div>
+        )}
         {/* Content area — all tabs kept mounted, animated with opacity + translate */}
         <div className="relative flex-1 min-h-0 overflow-hidden w-full">
           <div className={cn(

@@ -1,5 +1,6 @@
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useExams } from "@/hooks/use-exams";
 import { useAssignments } from "@/hooks/use-assignments";
 import { useSubjects } from "@/hooks/use-subjects";
@@ -33,6 +34,7 @@ import {
 
 const Schedule = () => {
   const { t, language } = useLanguage();
+  const isMobile = useIsMobile();
   const { confirm, confirmDialogJsx } = useConfirmDialog();
   const { exams } = useExams();
   const { assignments } = useAssignments();
@@ -158,7 +160,7 @@ const Schedule = () => {
 
   const weekStart = startOfWeek(currentWeek, { weekStartsOn: 1 });
   const weekDays = useMemo(() =>
-    Array.from({ length: 5 }, (_, i) => addDays(weekStart, i)),
+    Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
     [weekStart]
   );
 
@@ -383,40 +385,40 @@ const Schedule = () => {
   return (
     <DashboardLayout>
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="mb-4 sm:mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-foreground">{t('schedule.title')}</h1>
-            <p className="text-muted-foreground mt-1">{t('schedule.subtitle')}</p>
+            <p className="text-muted-foreground mt-1 hidden sm:block">{t('schedule.subtitle')}</p>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {/* View Toggle */}
             <ToggleGroup type="single" value={viewMode} onValueChange={(v) => v && setViewMode(v as 'week' | 'month')}>
-              <ToggleGroupItem value="week" aria-label={t('schedule.weekView')} className="gap-1.5">
+              <ToggleGroupItem value="week" aria-label={t('schedule.weekView')} className="gap-1.5 px-2 sm:px-3">
                 <LayoutGrid className="h-4 w-4" />
-                {t('schedule.weekView')}
+                <span className="hidden sm:inline">{t('schedule.weekView')}</span>
               </ToggleGroupItem>
-              <ToggleGroupItem value="month" aria-label={t('schedule.monthView')} className="gap-1.5">
+              <ToggleGroupItem value="month" aria-label={t('schedule.monthView')} className="gap-1.5 px-2 sm:px-3">
                 <CalendarDays className="h-4 w-4" />
-                {t('schedule.monthView')}
+                <span className="hidden sm:inline">{t('schedule.monthView')}</span>
               </ToggleGroupItem>
             </ToggleGroup>
 
-            <div className="h-6 w-px bg-border mx-1" />
+            <div className="h-6 w-px bg-border mx-0.5" />
 
             {/* Navigation */}
             <Button variant="outline" size="icon" onClick={() => viewMode === 'week' ? setCurrentWeek(subWeeks(currentWeek, 1)) : setCurrentMonth(subMonths(currentMonth, 1))}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="outline" onClick={() => { setCurrentWeek(new Date()); setCurrentMonth(new Date()); setSelectedDate(new Date()); }} className="gap-2">
+            <Button variant="outline" onClick={() => { setCurrentWeek(new Date()); setCurrentMonth(new Date()); setSelectedDate(new Date()); }} className="gap-1.5 px-2 sm:px-3">
               <Calendar className="h-4 w-4" />
-              {t('schedule.today')}
+              <span className="hidden sm:inline">{t('schedule.today')}</span>
             </Button>
             <Button variant="outline" size="icon" onClick={() => viewMode === 'week' ? setCurrentWeek(addWeeks(currentWeek, 1)) : setCurrentMonth(addMonths(currentMonth, 1))}>
               <ChevronRight className="h-4 w-4" />
             </Button>
 
-            <div className="h-6 w-px bg-border mx-1" />
+            <div className="h-6 w-px bg-border mx-0.5" />
 
             {/* Tasks Panel */}
             <TasksPanel
@@ -454,6 +456,7 @@ const Schedule = () => {
           onEventClick={openViewEvent}
           onDragStart={handleEventDragStart}
           onDrop={handleEventDrop}
+          isMobile={isMobile}
         />
       )}
 

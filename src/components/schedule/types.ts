@@ -57,7 +57,7 @@ export const categoryColors: Record<EventCategory, { bg: string; border: string;
   other: { bg: 'bg-event-other-bg', border: 'border-event-other', badge: 'bg-event-other text-foreground' },
 };
 
-export const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'] as const;
+export const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
 
 export const defaultEventForm: EventFormData = {
   title: '',

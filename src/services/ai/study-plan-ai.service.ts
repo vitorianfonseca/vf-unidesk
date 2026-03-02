@@ -14,6 +14,7 @@ export interface StudySession {
   duration_hours: number;
   focus: string;
   type: 'study' | 'revision' | 'exercise';
+  pinned?: boolean;
 }
 
 export interface StudyWeek {
@@ -152,8 +153,16 @@ function buildSystemPrompt() {
 Respondes SEMPRE e EXCLUSIVAMENTE com JSON válido — sem texto extra, sem markdown, sem blocos de código.`;
 }
 
-function buildGeneratePrompt(ctx: Awaited<ReturnType<typeof buildContext>>) {
-  return `Data de hoje: ${ctx.today}${ctx.preferredTimeText ? `\n${ctx.preferredTimeText}` : ''}
+function buildGeneratePrompt(ctx: Awaited<ReturnType<typeof buildContext>>, pinnedSessions: StudySession[] = []) {
+  const pinnedSection = pinnedSessions.length > 0
+    ? `\n**SESSÕES FIXADAS PELO UTILIZADOR (incluir EXATAMENTE como estão, com "pinned": true):**\n${
+        pinnedSessions.map(s =>
+          `- ${s.subject_name} em ${s.date}: "${s.focus}" (${s.duration_hours}h, ${s.type})`
+        ).join('\n')
+      }\n`
+    : '';
+
+  return `Data de hoje: ${ctx.today}${ctx.preferredTimeText ? `\n${ctx.preferredTimeText}` : ''}${pinnedSection}
 
 **CADEIRAS, NOTAS E MATERIAIS:**
 ${ctx.subjectsText}
@@ -194,7 +203,8 @@ Formato de resposta (JSON puro, sem markdown):
           "date": "YYYY-MM-DD",
           "duration_hours": 2,
           "focus": "Tópico específico",
-          "type": "study"
+          "type": "study",
+          "pinned": false
         }
       ]
     }
@@ -233,11 +243,18 @@ function parseResponse(text: string, subjects: Awaited<ReturnType<typeof buildCo
   };
 }
 
-export async function generateStudyPlan(preferredTime?: string): Promise<StudyPlanData> {
+export async function generateStudyPlan(
+  preferredTime?: string,
+  options?: { existingPlan?: StudyPlanData; respectPinned?: boolean },
+): Promise<StudyPlanData> {
   const apiKey = getApiKey();
   if (!apiKey) {
     throw new Error('Chave API do Claude não configurada. Vai a Definições → IA para adicionar a tua chave Anthropic.');
   }
+
+  const pinnedSessions = (options?.respectPinned && options.existingPlan)
+    ? options.existingPlan.weeks.flatMap(w => w.sessions.filter(s => s.pinned))
+    : [];
 
   const ctx = await buildContext(preferredTime);
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
@@ -246,14 +263,33 @@ export async function generateStudyPlan(preferredTime?: string): Promise<StudyPl
     model: 'claude-sonnet-4-6',
     max_tokens: 4096,
     system: buildSystemPrompt(),
-    messages: [{ role: 'user', content: buildGeneratePrompt(ctx) }],
+    messages: [{ role: 'user', content: buildGeneratePrompt(ctx, pinnedSessions) }],
   });
 
   const text = message.content[0].type === 'text' ? message.content[0].text : '';
-  return parseResponse(text, ctx.subjects);
+  const result = parseResponse(text, ctx.subjects);
+
+  // Restore pinned flags that the AI might have dropped
+  if (pinnedSessions.length > 0) {
+    const pinnedKeys = new Set(pinnedSessions.map(s => `${s.subject_id}|${s.date}`));
+    result.weeks = result.weeks.map(w => ({
+      ...w,
+      sessions: w.sessions.map(s => ({
+        ...s,
+        pinned: pinnedKeys.has(`${s.subject_id}|${s.date}`) || s.pinned || undefined,
+      })),
+    }));
+  }
+
+  return result;
 }
 
-export async function revisePlan(existingPlan: StudyPlanData, change: string, preferredTime?: string): Promise<StudyPlanData> {
+export async function revisePlan(
+  existingPlan: StudyPlanData,
+  change: string,
+  preferredTime?: string,
+  respectPinned?: boolean,
+): Promise<StudyPlanData> {
   const apiKey = getApiKey();
   if (!apiKey) {
     throw new Error('Chave API do Claude não configurada. Vai a Definições → IA para adicionar a tua chave Anthropic.');
@@ -270,7 +306,11 @@ export async function revisePlan(existingPlan: StudyPlanData, change: string, pr
       }\n`
     : '';
 
-  const prompt = `Tens um plano de estudos existente e o utilizador quer fazer uma alteração.${preferredTimeNote}
+  const pinnedNote = respectPinned
+    ? '\n**IMPORTANTE:** As sessões com "pinned": true no plano estão fixadas pelo utilizador e NÃO podem ser movidas, alteradas ou removidas. Mantém-nas exatamente como estão no JSON de resposta.\n'
+    : '';
+
+  const prompt = `Tens um plano de estudos existente e o utilizador quer fazer uma alteração.${preferredTimeNote}${pinnedNote}
 PLANO ATUAL:
 ${JSON.stringify(existingPlan, null, 2)}
 
@@ -288,5 +328,22 @@ Responde com o JSON do plano revisto no mesmo formato (sem markdown, JSON puro).
   });
 
   const text = message.content[0].type === 'text' ? message.content[0].text : '';
-  return parseResponse(text, subjects);
+  const result = parseResponse(text, subjects);
+
+  // Restore pinned flags that the AI might have dropped
+  if (respectPinned) {
+    const pinnedSessions = existingPlan.weeks.flatMap(w => w.sessions.filter(s => s.pinned));
+    if (pinnedSessions.length > 0) {
+      const pinnedKeys = new Set(pinnedSessions.map(s => `${s.subject_id}|${s.date}`));
+      result.weeks = result.weeks.map(w => ({
+        ...w,
+        sessions: w.sessions.map(s => ({
+          ...s,
+          pinned: pinnedKeys.has(`${s.subject_id}|${s.date}`) || s.pinned || undefined,
+        })),
+      }));
+    }
+  }
+
+  return result;
 }

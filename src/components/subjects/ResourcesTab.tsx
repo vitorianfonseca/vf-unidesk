@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, File, X } from 'lucide-react';
+import { ChevronLeft, ExternalLink, File, FileImage, FileText, X } from 'lucide-react';
 import type { ResourceFile } from '@/services/resource-folders.service';
 import { PDFViewer } from './PDFViewer';
 import { cn } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
 import './modern-notes.css';
 
 interface ResourcesTabProps {
@@ -17,7 +18,8 @@ function isImage(type: string) {
   return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(type);
 }
 
-export function ResourcesTab({ resourceFiles, selectedFileId, onSelectFile, onUpload: _onUpload, subjectName }: ResourcesTabProps) {
+export function ResourcesTab({ resourceFiles, selectedFileId, onSelectFile, onUpload: _onUpload, subjectName: _subjectName }: ResourcesTabProps) {
+  const isMobile = useIsMobile();
   // VS Code-style open tabs
   const [openTabs, setOpenTabs] = useState<string[]>(selectedFileId ? [selectedFileId] : []);
 
@@ -48,18 +50,112 @@ export function ResourcesTab({ resourceFiles, selectedFileId, onSelectFile, onUp
 
   const file = resourceFiles.find(f => f.id === selectedFileId) ?? null;
 
+  // ─── Mobile: file list view (no file selected) ──────────────────────────────
+  if (isMobile && !file) {
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        {resourceFiles.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center py-10 px-6 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center mb-4">
+              <File className="h-7 w-7 text-muted-foreground/40" />
+            </div>
+            <p className="text-sm font-semibold text-foreground/70 mb-1">Sem recursos ainda</p>
+            <p className="text-xs text-muted-foreground leading-relaxed">Carrega ficheiros através do menu lateral.</p>
+          </div>
+        ) : (
+          <div className="flex-1 overflow-y-auto overflow-x-hidden pt-3 pb-4 px-3">
+            <div className="space-y-0.5 modern-notes-appear">
+              {resourceFiles.map(f => (
+                <button
+                  key={f.id}
+                  onClick={() => onSelectFile(f.id)}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-secondary/70 active:bg-secondary transition-colors group"
+                >
+                  {isImage(f.type)
+                    ? <FileImage className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-foreground/60" />
+                    : <FileText className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-foreground/60" />
+                  }
+                  <span className="text-[14px] font-medium text-foreground/75 group-hover:text-foreground truncate flex-1">
+                    {f.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ─── Mobile: file viewer (file selected) ─────────────────────────────────────
+  if (isMobile && file) {
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        {/* Back bar */}
+        <div className="h-11 shrink-0 border-b border-border/40 bg-card flex items-center gap-2 px-3">
+          <button
+            onClick={() => onSelectFile(null)}
+            className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <span className="text-sm font-semibold truncate flex-1">{file.name}</span>
+          <a
+            href={file.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground shrink-0"
+          >
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        </div>
+
+        {/* Viewer */}
+        {file.type === 'pdf' ? (
+          <div className="flex-1 min-h-0 overflow-hidden">
+            <PDFViewer url={file.url} name={file.name} />
+          </div>
+        ) : isImage(file.type) ? (
+          <div className="flex-1 overflow-auto flex items-center justify-center p-4 bg-muted/20">
+            <img
+              src={file.url}
+              alt={file.name}
+              className="max-w-full object-contain rounded-lg shadow-sm"
+            />
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center flex-1 gap-3 text-muted-foreground/50">
+            <File className="h-12 w-12" />
+            <p className="text-sm font-medium">Pré-visualização não disponível</p>
+            <a
+              href={file.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-4 py-2 text-[13px] font-medium rounded-lg border border-border hover:bg-foreground/[0.04] text-foreground transition-colors"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Abrir ficheiro
+            </a>
+          </div>
+        )}
+      </div>
+    );
+  }
+  // ─── End mobile layout ────────────────────────────────────────────────────────
+
+  // ─── Desktop layout ───────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Subject name header — identical to NotesTab */}
+      {/* Subject name header */}
       <div className="h-16 shrink-0 border-b border-border/40 bg-card flex items-center justify-center">
-        {subjectName && (
+        {_subjectName && (
           <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate px-4">
-            {subjectName}
+            {_subjectName}
           </span>
         )}
       </div>
 
-      {/* Tab bar — shown when at least one file is open */}
+      {/* Tab bar */}
       {openTabs.length > 0 && (
         <div className="flex items-stretch h-11 shrink-0 border-b border-border/50 bg-card overflow-x-auto notes-tabbar">
           {openTabs.map(tabId => {
@@ -114,7 +210,7 @@ export function ResourcesTab({ resourceFiles, selectedFileId, onSelectFile, onUp
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
               </div>
-              <div className="relative px-8 py-8">
+              <div className="relative px-4 sm:px-8 py-6 sm:py-8">
                 <p className="text-muted-foreground mb-1 text-sm">Os teus materiais de estudo</p>
                 <h2 className="text-2xl font-semibold text-foreground mb-3">Recursos</h2>
                 <p className="text-muted-foreground max-w-xl text-sm leading-relaxed mb-5">

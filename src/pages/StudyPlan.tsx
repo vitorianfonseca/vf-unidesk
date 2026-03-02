@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Loader2, RefreshCw, BookOpen, Pencil, X, Check, Trash2 } from 'lucide-react';
+import { Sparkles, Loader2, RefreshCw, BookOpen, Pencil, X, Check, Trash2, Pin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { generateStudyPlan, revisePlan } from '@/services/ai/study-plan-ai.service';
@@ -59,20 +59,48 @@ export default function StudyPlan() {
     return (localStorage.getItem('study_plan_preferred_time') as TimePreference) ?? 'any';
   });
 
+  const [respectPinned, setRespectPinned] = useState(() => {
+    return localStorage.getItem('study_plan_respect_pinned') !== '0';
+  });
+
   useEffect(() => {
     const saved = studyPlanService.load();
     if (saved) setPlan(saved);
   }, []);
+
+  const pinnedCount = plan?.weeks.flatMap(w => w.sessions).filter(s => s.pinned).length ?? 0;
 
   const handleTimeChange = (val: TimePreference) => {
     setPreferredTime(val);
     localStorage.setItem('study_plan_preferred_time', val);
   };
 
+  const handleRespectPinnedChange = (val: boolean) => {
+    setRespectPinned(val);
+    localStorage.setItem('study_plan_respect_pinned', val ? '1' : '0');
+  };
+
+  const handleTogglePin = (weekNumber: number, sessionIdx: number) => {
+    if (!plan) return;
+    const updated: StudyPlanData = {
+      ...plan,
+      weeks: plan.weeks.map(w =>
+        w.week_number !== weekNumber ? w : {
+          ...w,
+          sessions: w.sessions.map((s, i) =>
+            i !== sessionIdx ? s : { ...s, pinned: !s.pinned || undefined }
+          ),
+        }
+      ),
+    };
+    setPlan(updated);
+    studyPlanService.save(updated);
+  };
+
   const handleGenerate = async () => {
     setIsGenerating(true);
     try {
-      const newPlan = await generateStudyPlan(preferredTime);
+      const newPlan = await generateStudyPlan(preferredTime, { existingPlan: plan ?? undefined, respectPinned });
       setPlan(newPlan);
       studyPlanService.save(newPlan);
       toast.success('Plano de estudos gerado!');
@@ -88,7 +116,7 @@ export default function StudyPlan() {
     if (!reviseText.trim() || !plan) return;
     setIsRevising(true);
     try {
-      const revised = await revisePlan(plan, reviseText, preferredTime);
+      const revised = await revisePlan(plan, reviseText, preferredTime, respectPinned);
       setPlan(revised);
       studyPlanService.save(revised);
       setRevising(false);
@@ -159,8 +187,8 @@ export default function StudyPlan() {
           </div>
         </div>
 
-        {/* Time preference */}
-        <div className="flex items-center gap-3">
+        {/* Time preference + respect pinned toggle */}
+        <div className="flex items-center gap-3 flex-wrap">
           <span className="text-xs text-muted-foreground/60 shrink-0">Horário preferido</span>
           <div className="flex gap-1">
             {TIME_OPTIONS.map(opt => (
@@ -179,6 +207,28 @@ export default function StudyPlan() {
               </button>
             ))}
           </div>
+          {pinnedCount > 0 && (
+            <>
+              <span className="text-muted-foreground/30 text-xs hidden sm:block">·</span>
+              <button
+                onClick={() => handleRespectPinnedChange(!respectPinned)}
+                disabled={isGenerating || isRevising}
+                className={cn(
+                  'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs transition-colors disabled:opacity-40',
+                  respectPinned
+                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                    : 'bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground'
+                )}
+                title={respectPinned ? 'Sessões fixadas serão preservadas na próxima geração/revisão' : 'Sessões fixadas serão ignoradas'}
+              >
+                <Pin className="h-3 w-3" />
+                {respectPinned
+                  ? `${pinnedCount} fixada${pinnedCount !== 1 ? 's' : ''} ativa${pinnedCount !== 1 ? 's' : ''}`
+                  : 'fixadas ignoradas'
+                }
+              </button>
+            </>
+          )}
         </div>
 
         {/* Revise panel */}
@@ -236,7 +286,7 @@ export default function StudyPlan() {
               />
               <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
             </div>
-            <div className="relative px-8 py-10">
+            <div className="relative px-4 sm:px-8 py-8 sm:py-10">
               <p className="text-muted-foreground mb-1 text-sm">Estudo inteligente & personalizado</p>
               <h2 className="text-2xl font-semibold text-foreground mb-3">Plano de Estudos com IA</h2>
               <p className="text-muted-foreground max-w-xl text-sm leading-relaxed mb-5">
@@ -309,7 +359,7 @@ export default function StudyPlan() {
 
                 <div className="divide-y divide-border/30">
                   {week.sessions.map((session, idx) => (
-                    <div key={idx} className="flex items-start gap-3 px-5 py-3">
+                    <div key={idx} className="group flex items-start gap-3 px-5 py-3">
                       <div className="shrink-0 w-20 text-xs text-muted-foreground pt-0.5 text-right">
                         {formatDate(session.date)}
                       </div>
@@ -326,6 +376,18 @@ export default function StudyPlan() {
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{session.focus}</p>
                       </div>
+                      <button
+                        onClick={() => handleTogglePin(week.week_number, idx)}
+                        className={cn(
+                          'shrink-0 mt-0.5 p-0.5 rounded transition-colors',
+                          session.pinned
+                            ? 'text-amber-500 dark:text-amber-400'
+                            : 'text-transparent group-hover:text-muted-foreground/40 hover:!text-amber-400'
+                        )}
+                        title={session.pinned ? 'Desafixar sessão' : 'Fixar sessão'}
+                      >
+                        <Pin className="h-3.5 w-3.5" strokeWidth={session.pinned ? 2.5 : 1.5} />
+                      </button>
                     </div>
                   ))}
                 </div>

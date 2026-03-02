@@ -31,7 +31,7 @@ export function WelcomeHero() {
 
       {/* Content - all fades in together when loaded */}
       <div className={cn(
-        "relative px-8 py-10 transition-opacity duration-300",
+        "relative px-4 sm:px-8 py-8 sm:py-10 transition-opacity duration-300",
         loading ? "opacity-0" : "opacity-100"
       )}>
         <p className="text-muted-foreground mb-1">

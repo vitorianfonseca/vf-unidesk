@@ -138,7 +138,7 @@ export default function Auth() {
         <Card className="p-6 shadow-lg border-border/50">
           <form onSubmit={onSubmit} className="space-y-4">
             {!isLogin && (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="firstName">Nome</Label>
                   <div className="relative">

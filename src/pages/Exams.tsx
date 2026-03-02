@@ -217,7 +217,7 @@ export default function Exams() {
           <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%), radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%), linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)` }} />
           <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
         </div>
-        <div className="relative px-8 py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="relative px-4 sm:px-8 py-6 sm:py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <p className="text-muted-foreground mb-1 text-sm">{language === 'pt' ? 'O teu calendário de avaliações' : 'Your assessment calendar'}</p>
             <h1 className="text-2xl font-semibold text-foreground mb-3">{language === 'pt' ? 'Exames' : 'Exams'}</h1>
@@ -357,7 +357,7 @@ export default function Exams() {
                     {subject && (
                       <p className="text-sm text-muted-foreground">{subject.name}</p>
                     )}
-                    <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
+                    <div className="flex items-center flex-wrap gap-x-4 gap-y-1 mt-1 text-sm text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3.5 w-3.5" />
                         {format(examDate, 'PPP', { locale: language === 'pt' ? pt : enUS })}
@@ -382,12 +382,17 @@ export default function Exams() {
                   </div>
 
                   {/* Status & Actions */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1 shrink-0">
                     {getStatusBadge(exam)}
                     {!exam.is_completed && daysUntil >= 0 && (
-                      <Button variant="outline" size="sm" onClick={() => markAsCompleted(exam.id)}>
+                      <Button variant="outline" size="sm" onClick={() => markAsCompleted(exam.id)} className="hidden sm:flex">
                         <CheckCircle2 className="h-4 w-4 mr-1" />
                         {language === 'pt' ? 'Concluir' : 'Complete'}
+                      </Button>
+                    )}
+                    {!exam.is_completed && daysUntil >= 0 && (
+                      <Button variant="ghost" size="icon" onClick={() => markAsCompleted(exam.id)} className="sm:hidden">
+                        <CheckCircle2 className="h-4 w-4" />
                       </Button>
                     )}
                     <Button variant="ghost" size="icon" onClick={() => openEditExam(exam)}>
@@ -449,7 +454,7 @@ export default function Exams() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Cadeira' : 'Subject'}</Label>
                 <Select
@@ -492,7 +497,7 @@ export default function Exams() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Data' : 'Date'}</Label>
                 <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
@@ -540,7 +545,7 @@ export default function Exams() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Local' : 'Location'}</Label>
                 <Input

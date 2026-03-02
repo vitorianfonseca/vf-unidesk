@@ -77,7 +77,7 @@ export function AssignmentsTable() {
         </a>
       </div>
 
-      <div className="rounded-xl border border-border/50 bg-card shadow-sm overflow-hidden">
+      <div className="rounded-xl border border-border/50 bg-card shadow-sm overflow-hidden overflow-x-auto">
         {displayAssignments.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 px-4">
             <ClipboardList className="h-12 w-12 text-muted-foreground/50 mb-4" />
