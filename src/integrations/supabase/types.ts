@@ -737,6 +737,7 @@ export type Database = {
           name: string
           url: string
           file_type: string
+          position: number
           created_at: string
           deleted_at: string | null
         }
@@ -748,6 +749,7 @@ export type Database = {
           name: string
           url: string
           file_type?: string
+          position?: number
           created_at?: string
           deleted_at?: string | null
         }
@@ -759,6 +761,7 @@ export type Database = {
           name?: string
           url?: string
           file_type?: string
+          position?: number
           created_at?: string
           deleted_at?: string | null
         }

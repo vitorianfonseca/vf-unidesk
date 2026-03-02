@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 export interface ManualSubject {
   name: string;
   abbreviation: string;
-  code: string;
   id?: string;
 }
 
@@ -45,7 +44,6 @@ export function ManualSubjectsAdder({
     const subject: ManualSubject = {
       name: name.trim(),
       abbreviation: generateAbbreviation(name),
-      code: `UC${String(subjects.length + 1).padStart(4, '0')}`,
     };
 
     onSubjectsChange([...subjects, subject]);
@@ -82,7 +80,7 @@ export function ManualSubjectsAdder({
               key={idx}
               className={cn(
                 "flex items-center justify-between px-3 py-2 rounded-lg border bg-card transition-all",
-                savingId === s.code && "border-primary/50 bg-primary/5"
+                savingId === s.name && "border-primary/50 bg-primary/5"
               )}
             >
               <div className="flex items-center gap-3">
@@ -99,7 +97,7 @@ export function ManualSubjectsAdder({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {savingId === s.code ? (
+                {savingId === s.name ? (
                   <Loader2 className="h-4 w-4 animate-spin text-primary" />
                 ) : s.id ? (
                   <Check className="h-4 w-4 text-green-500" />

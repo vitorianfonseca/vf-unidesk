@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
-import { ZoomIn, ZoomOut, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -11,54 +10,131 @@ pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
 interface PDFViewerProps {
   url: string;
-  name: string;
+  pdfScale: number;
+  onScaleChange: (scale: number) => void;
+  zoomInputRef: React.RefObject<HTMLInputElement>;
 }
 
-export function PDFViewer({ url, name }: PDFViewerProps) {
+export function PDFViewer({ url, pdfScale, onScaleChange, zoomInputRef }: PDFViewerProps) {
   const isMobile = useIsMobile();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const pagesWrapperRef = useRef<HTMLDivElement>(null);
-  const zoomInputRef = useRef<HTMLInputElement>(null);
   const [containerWidth, setContainerWidth] = useState<number | undefined>(undefined);
   const resizeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [numPages, setNumPages] = useState<number>(0);
-  const [pdfScale, setPdfScale] = useState<number>(0.85);
-  const [zoomInputValue, setZoomInputValue] = useState<string>('85%');
   const [showThumbnails, setShowThumbnails] = useState(true);
 
-  // Refs for smooth pinch-zoom (avoids React re-render on every wheel event)
-  const committedScaleRef = useRef(0.85);
+  // ─── Pinch-zoom refs ──────────────────────────────────────────────────────
+  // CSS `zoom` on pagesWrapperRef is the committed zoom state (affects layout → scroll works).
+  // CSS `transform: scale(liveMultiplier)` is overlaid during gesture only (no layout effect).
+  // Pages always render at pageWidth = containerWidth — never re-rendered on zoom change.
+  // This avoids react-pdf's async canvas re-render cycle, eliminating scroll-to-top glitches.
+
+  const committedScaleRef = useRef(pdfScale);
   const liveMultiplierRef = useRef(1);
   const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Flag: clear CSS transform in useLayoutEffect after React re-renders pages at new width
-  const clearTransformAfterRenderRef = useRef(false);
+  const gestureOriginCapturedRef = useRef(false);
+  const gestureScrollTopRef = useRef<number | null>(null);
+  const gestureOldScaleRef = useRef<number | null>(null);
 
-  // Keep zoom input in sync with pdfScale
+  const onScaleChangeRef = useRef(onScaleChange);
+  onScaleChangeRef.current = onScaleChange;
+
+  // ─── Scroll restoration ────────────────────────────────────────────────────
+  // Save scroll fraction (scrollTop/scrollHeight) DURING render — before DOM updates —
+  // while scrollHeight still reflects the old CSS zoom. CSS zoom is a layout property
+  // so scrollHeight is correct as soon as the DOM mutation commits (no async re-renders).
+
+  const savedScrollFractionRef = useRef<number | null>(null);
+  const prevPdfScaleRef = useRef(pdfScale);
+  if (prevPdfScaleRef.current !== pdfScale) {
+    const el = scrollAreaRef.current;
+    if (el && el.scrollHeight > 0) {
+      // Use viewport CENTER as anchor point — feels natural for pinch-zoom.
+      // With transform-origin: top center, the center fraction is preserved during
+      // the CSS transform gesture, so commit restores to the same visual center.
+      savedScrollFractionRef.current = (el.scrollTop + el.clientHeight / 2) / el.scrollHeight;
+    }
+    prevPdfScaleRef.current = pdfScale;
+  }
+
+  const scrollSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Keep committedScaleRef in sync with external scale changes (buttons, input)
   useEffect(() => {
-    setZoomInputValue(`${Math.round(pdfScale * 100)}%`);
     committedScaleRef.current = pdfScale;
   }, [pdfScale]);
 
-  // After React re-renders pages at new pageWidth, clear the CSS transform (no visual glitch)
+  // After pdfScale prop changes: clear gesture transform + restore scroll.
   useLayoutEffect(() => {
-    if (clearTransformAfterRenderRef.current) {
-      clearTransformAfterRenderRef.current = false;
-      if (pagesWrapperRef.current) {
-        pagesWrapperRef.current.style.transform = '';
+    if (pagesWrapperRef.current) {
+      pagesWrapperRef.current.style.transform = '';
+      pagesWrapperRef.current.style.transformOrigin = '';
+    }
+    const el = scrollAreaRef.current;
+    if (el) {
+      if (gestureScrollTopRef.current !== null && gestureOldScaleRef.current !== null) {
+        // Gesture commit: restore using start-of-gesture scroll + exact scale ratio.
+        // Avoids scrollHeight measurement entirely — no rounding issues.
+        const S0 = gestureScrollTopRef.current;
+        const oldScale = gestureOldScaleRef.current;
+        el.scrollTop = (S0 + el.clientHeight / 2) * (pdfScale / oldScale) - el.clientHeight / 2;
+        gestureScrollTopRef.current = null;
+        gestureOldScaleRef.current = null;
+        savedScrollFractionRef.current = null;
+        suppressScrollSaveRef.current = false;
+      } else if (savedScrollFractionRef.current !== null) {
+        // Button / input zoom: fraction-based restoration
+        el.scrollTop = savedScrollFractionRef.current * el.scrollHeight - el.clientHeight / 2;
+        savedScrollFractionRef.current = null;
       }
+      if (scrollSaveTimerRef.current) {
+        clearTimeout(scrollSaveTimerRef.current);
+        scrollSaveTimerRef.current = null;
+      }
+    } else {
+      savedScrollFractionRef.current = null;
+      gestureScrollTopRef.current = null;
+      gestureOldScaleRef.current = null;
     }
   }, [pdfScale]);
 
-  // Reset state when PDF changes
+  // ─── URL change reset ──────────────────────────────────────────────────────
+  const suppressScrollSaveRef = useRef(false);
+
   useEffect(() => {
+    suppressScrollSaveRef.current = true;
     setNumPages(0);
-    setPdfScale(0.85);
     committedScaleRef.current = 0.85;
     liveMultiplierRef.current = 1;
-    if (pagesWrapperRef.current) pagesWrapperRef.current.style.transform = '';
+    gestureOriginCapturedRef.current = false;
+    gestureScrollTopRef.current = null;
+    gestureOldScaleRef.current = null;
+    if (pagesWrapperRef.current) {
+      pagesWrapperRef.current.style.transform = '';
+      pagesWrapperRef.current.style.transformOrigin = '';
+    }
+    savedScrollFractionRef.current = null;
   }, [url]);
 
-  // Smooth pinch-to-zoom: CSS transform during gesture, real re-render after
+  // ─── Scroll position persistence ──────────────────────────────────────────
+  useEffect(() => {
+    const el = scrollAreaRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      if (suppressScrollSaveRef.current) return;
+      if (scrollSaveTimerRef.current) clearTimeout(scrollSaveTimerRef.current);
+      scrollSaveTimerRef.current = setTimeout(() => {
+        sessionStorage.setItem(`pdf-scroll:${url}`, String(el.scrollTop));
+      }, 200);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => { el.removeEventListener('scroll', onScroll); };
+  }, [url]);
+
+  // ─── Pinch-to-zoom gesture ────────────────────────────────────────────────
+  // During gesture: CSS transform overlaid on top of CSS zoom (no layout change, no React render).
+  // On commit: clear transform + call onScaleChange → React re-render applies new CSS zoom.
   useEffect(() => {
     const el = scrollAreaRef.current;
     if (!el) return;
@@ -66,32 +142,60 @@ export function PDFViewer({ url, name }: PDFViewerProps) {
       if (!e.ctrlKey) return;
       e.preventDefault();
 
-      // Exponential zoom for natural trackpad feel
       const factor = Math.exp(-e.deltaY * 0.003);
       const maxMult = 5 / committedScaleRef.current;
       const minMult = 0.25 / committedScaleRef.current;
       liveMultiplierRef.current = Math.max(minMult, Math.min(maxMult, liveMultiplierRef.current * factor));
 
-      // Apply CSS transform immediately — zero React re-renders during gesture
+      // First event of gesture: save the scroll position and scale we started from.
+      // We suppress session-storage saves during the gesture since we're moving scrollTop.
+      if (!gestureOriginCapturedRef.current) {
+        gestureScrollTopRef.current = el.scrollTop;
+        gestureOldScaleRef.current = committedScaleRef.current;
+        suppressScrollSaveRef.current = true;
+        gestureOriginCapturedRef.current = true;
+      }
+
+      // Apply scale preview (layout-unaffected, no re-render)
       if (pagesWrapperRef.current) {
         pagesWrapperRef.current.style.transform = `scale(${liveMultiplierRef.current})`;
         pagesWrapperRef.current.style.transformOrigin = 'top center';
       }
 
-      // Update zoom display live via direct DOM — no React re-render needed
+      // Adjust scrollTop so the viewport CENTRE stays on the same document pixel.
+      // With scale(M) from top: content at element-y Y appears at layout-y Y*M.
+      // To keep element-y (S0+C/2) at the viewport centre: scrollTop = M*(S0+C/2) - C/2.
+      const S0 = gestureScrollTopRef.current!;
+      el.scrollTop = liveMultiplierRef.current * (S0 + el.clientHeight / 2) - el.clientHeight / 2;
+
+      // Live zoom input update via direct DOM
       if (zoomInputRef.current) {
         zoomInputRef.current.value = `${Math.round(committedScaleRef.current * liveMultiplierRef.current * 100)}%`;
       }
 
-      // Commit real scale after gesture ends (300ms debounce)
+      // Commit after gesture ends
       if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
       commitTimerRef.current = setTimeout(() => {
         const newScale = Math.min(5, Math.max(0.25, +(committedScaleRef.current * liveMultiplierRef.current).toFixed(2)));
+        gestureOriginCapturedRef.current = false;
         liveMultiplierRef.current = 1;
-        committedScaleRef.current = newScale;
-        // Don't clear transform here — useLayoutEffect clears it after pages re-render at new width
-        clearTransformAfterRenderRef.current = true;
-        setPdfScale(newScale);
+
+        if (newScale === committedScaleRef.current) {
+          // Clamped — restore pre-gesture position and clear transform without a re-render
+          if (pagesWrapperRef.current) {
+            pagesWrapperRef.current.style.transform = '';
+            pagesWrapperRef.current.style.transformOrigin = '';
+          }
+          if (gestureScrollTopRef.current !== null) el.scrollTop = gestureScrollTopRef.current;
+          gestureScrollTopRef.current = null;
+          gestureOldScaleRef.current = null;
+          suppressScrollSaveRef.current = false;
+        } else {
+          committedScaleRef.current = newScale;
+          // Trigger parent state update → new pdfScale prop → React re-render → CSS zoom updates
+          // useLayoutEffect clears transform + restores scroll using gestureScrollTopRef
+          onScaleChangeRef.current(newScale);
+        }
         commitTimerRef.current = null;
       }, 300);
     };
@@ -99,7 +203,7 @@ export function PDFViewer({ url, name }: PDFViewerProps) {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  // Observe scroll area size changes
+  // ─── Container width observer ──────────────────────────────────────────────
   useEffect(() => {
     const el = scrollAreaRef.current;
     if (!el) return;
@@ -119,64 +223,15 @@ export function PDFViewer({ url, name }: PDFViewerProps) {
     return () => observer.disconnect();
   }, []);
 
-  const pageWidth = containerWidth ? containerWidth * pdfScale : undefined;
+  // Pages always render at container width — pdfScale is applied purely via CSS zoom.
+  // This means no Page re-renders on zoom, eliminating the async canvas glitch entirely.
+  const pageWidth = containerWidth ?? undefined;
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Toolbar */}
-      <div className="shrink-0 h-11 flex items-center gap-2 px-4 bg-card border-b border-border/30 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-        <span className="text-[13px] font-medium text-foreground flex-1 truncate min-w-0">{name}</span>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setPdfScale(s => Math.max(0.25, +(s - 0.25).toFixed(2)))}>
-            <ZoomOut className="h-3.5 w-3.5" />
-          </Button>
-          <input
-            ref={zoomInputRef}
-            type="text"
-            className="text-[13px] text-muted-foreground min-w-[44px] text-center bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-border rounded px-1"
-            value={zoomInputValue}
-            onFocus={e => e.target.select()}
-            onChange={e => setZoomInputValue(e.target.value)}
-            onBlur={e => {
-              const raw = e.target.value.replace('%', '').trim();
-              const n = parseFloat(raw);
-              if (!isNaN(n) && n >= 10 && n <= 500) {
-                setPdfScale(+(n / 100).toFixed(2));
-              } else {
-                setZoomInputValue(`${Math.round(pdfScale * 100)}%`);
-              }
-            }}
-            onKeyDown={e => {
-              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-              if (e.key === 'Escape') {
-                setZoomInputValue(`${Math.round(pdfScale * 100)}%`);
-                (e.target as HTMLInputElement).blur();
-              }
-            }}
-          />
-          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setPdfScale(s => Math.min(5, +(s + 0.25).toFixed(2)))}>
-            <ZoomIn className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-
-        <div className="w-px h-4 bg-border mx-1 shrink-0" />
-
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Abrir em nova aba"
-          className="p-1.5 rounded-md hover:bg-foreground/[0.07] text-muted-foreground hover:text-foreground transition-colors shrink-0"
-        >
-          <ExternalLink className="h-3.5 w-3.5" />
-        </a>
-      </div>
-
-      {/* Content: PDF scroll area + thumbnail panel */}
       <div className="flex-1 min-h-0 flex overflow-hidden bg-[#f0f0f0] dark:bg-muted/30">
         {/* Scrollable PDF area */}
-        <div ref={scrollAreaRef} className="flex-1 overflow-auto min-w-0">
+        <div ref={scrollAreaRef} className="flex-1 overflow-auto min-w-0" style={{ overflowAnchor: 'none' }}>
           <Document
             file={url}
             onLoadSuccess={({ numPages: n }) => {
@@ -184,6 +239,14 @@ export function PDFViewer({ url, name }: PDFViewerProps) {
               if (scrollAreaRef.current) {
                 setContainerWidth(scrollAreaRef.current.clientWidth - 48);
               }
+              const saved = sessionStorage.getItem(`pdf-scroll:${url}`);
+              setTimeout(() => {
+                if (saved) {
+                  const top = parseFloat(saved);
+                  if (scrollAreaRef.current) scrollAreaRef.current.scrollTop = top;
+                }
+                suppressScrollSaveRef.current = false;
+              }, 400);
             }}
             loading={<p className="text-muted-foreground text-center py-8 text-sm">A carregar PDF…</p>}
             error={
@@ -193,7 +256,16 @@ export function PDFViewer({ url, name }: PDFViewerProps) {
               </div>
             }
           >
-            <div ref={pagesWrapperRef} className="flex flex-col items-center gap-6 py-6 px-6">
+            {/*
+              CSS zoom is the committed zoom level — affects layout so scrollHeight is correct.
+              CSS transform (set imperatively during gesture) is overlaid for live preview.
+              willChange: 'transform' keeps the wrapper on its own compositor layer.
+            */}
+            <div
+              ref={pagesWrapperRef}
+              style={{ zoom: pdfScale, willChange: 'transform' }}
+              className="flex flex-col items-center gap-6 py-6 px-6"
+            >
               {Array.from({ length: numPages }, (_, i) => (
                 <div
                   key={i}

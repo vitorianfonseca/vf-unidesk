@@ -18,6 +18,7 @@ interface BlockEditorProps {
   onChange: (content: Json) => void;
   readOnly?: boolean;
   onHeadingsChange?: (headings: HeadingItem[]) => void;
+  uploadFile?: (file: File) => Promise<string>;
 }
 
 // ─── Minimal TipTap JSON type (for converting legacy content) ─────────────────
@@ -136,7 +137,7 @@ function extractHeadingsFromBlocks(blocks: Block[]): HeadingItem[] {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function BlockEditor({ content, onChange, readOnly = false, onHeadingsChange }: BlockEditorProps) {
+export function BlockEditor({ content, onChange, readOnly = false, onHeadingsChange, uploadFile }: BlockEditorProps) {
   const { resolvedTheme } = useTheme();
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -147,7 +148,7 @@ export function BlockEditor({ content, onChange, readOnly = false, onHeadingsCha
 
   const initialContent = useMemo(() => normalizeToBlocks(content), []);
 
-  const editor = useCreateBlockNote({ initialContent });
+  const editor = useCreateBlockNote({ initialContent, uploadFile });
 
   // Extract headings on mount
   useEffect(() => {

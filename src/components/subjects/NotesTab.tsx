@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
-import { Plus, FolderPlus, FileText, File, Sparkles, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Plus, FolderPlus, FileText, File, Sparkles, ChevronLeft, ChevronRight, X, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { BlockEditor } from '@/components/editor/BlockEditor';
@@ -16,6 +17,7 @@ import { FolderItem } from './FolderItem';
 import { HtmlNoteViewer } from './HtmlNoteViewer';
 import { cn } from '@/lib/utils';
 import type { Json } from '@/integrations/supabase/types';
+import { supabase } from '@/integrations/supabase/client';
 import './modern-notes.css';
 
 interface LocalNote {
@@ -63,6 +65,8 @@ interface NotesTabProps {
   hideSidebar?: boolean;
   /** Save HTML content to the note (persists content_type='html' to DB) */
   onImportHtml?: (noteId: string, html: string) => void;
+  /** Import an HTML file as a new note */
+  onImportHtmlFile?: (html: string) => void;
   subjectName?: string;
 }
 
@@ -99,11 +103,37 @@ export function NotesTab({
   onTabChange,
   hideSidebar = false,
   onImportHtml,
+  onImportHtmlFile,
   subjectName,
 }: NotesTabProps) {
   const isMobile = useIsMobile();
   const editorReadMode = isReadMode;
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
+
+  // Upload handler for inline images in the editor.
+  // Uploads to the subject-files bucket and returns a public URL.
+  // The subject-files bucket must have public read access enabled in Supabase.
+  const uploadNoteImage = useCallback(async (file: File): Promise<string> => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Not authenticated');
+    const path = `${user.id}/note-images/${subjectId ?? 'general'}/${Date.now()}_${file.name}`;
+    const { error } = await supabase.storage.from('subject-files').upload(path, file, { upsert: false });
+    if (error) throw error;
+    return supabase.storage.from('subject-files').getPublicUrl(path).data.publicUrl;
+  }, [subjectId]);
+  const htmlInputRef = useRef<HTMLInputElement>(null);
+
+  const handleHtmlFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const html = ev.target?.result as string;
+      if (html) onImportHtmlFile?.(html);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   // VS Code-style open tabs
   const [openTabs, setOpenTabs] = useState<string[]>(selectedId ? [selectedId] : []);
@@ -241,6 +271,7 @@ export function NotesTab({
                 onChange={content => onUpdateNoteContent(selectedNote.id, content)}
                 readOnly={editorReadMode}
                 onHeadingsChange={setHeadings}
+                uploadFile={uploadNoteImage}
               />
               {/* Sub-pages */}
               {(() => {
@@ -299,7 +330,7 @@ export function NotesTab({
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuItem onClick={() => onCreateNote()}>
                     <FileText className="mr-2 h-3.5 w-3.5" />
                     Nova nota
@@ -308,6 +339,13 @@ export function NotesTab({
                     <FolderPlus className="mr-2 h-3.5 w-3.5" />
                     Nova pasta
                   </DropdownMenuItem>
+                  {onImportHtmlFile && (<>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => htmlInputRef.current?.click()}>
+                      <Upload className="mr-2 h-3.5 w-3.5" />
+                      Importar HTML
+                    </DropdownMenuItem>
+                  </>)}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -382,6 +420,14 @@ export function NotesTab({
 
   return (
     <div className="flex h-full overflow-hidden">
+      {/* Hidden HTML file importer */}
+      <input
+        ref={htmlInputRef}
+        type="file"
+        accept=".html,.htm"
+        className="hidden"
+        onChange={handleHtmlFileChange}
+      />
       <PanelGroup direction="horizontal" className="flex-1 min-w-0">
         {/* Notes Sidebar — hidden when rendered externally (e.g. inside AppSidebar) */}
         {!hideSidebar && (<>
@@ -429,6 +475,13 @@ export function NotesTab({
                           <FolderPlus className="mr-2 h-3.5 w-3.5" />
                           Nova pasta
                         </DropdownMenuItem>
+                        {onImportHtmlFile && (<>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => htmlInputRef.current?.click()}>
+                            <Upload className="mr-2 h-3.5 w-3.5" />
+                            Importar HTML
+                          </DropdownMenuItem>
+                        </>)}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -644,7 +697,7 @@ export function NotesTab({
                     <div className="shrink-0 px-2 py-3 border-b border-border/30 flex items-center gap-2 min-w-[2rem]">
                       <button
                         onClick={() => setTocCollapsed(!tocCollapsed)}
-                        className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground/40 hover:text-foreground/70"
+                        className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground/60 hover:text-foreground/80"
                         title={tocCollapsed ? "Mostrar índice" : "Esconder índice"}
                       >
                         {tocCollapsed
@@ -652,7 +705,7 @@ export function NotesTab({
                           : <ChevronRight className="h-3.5 w-3.5" />}
                       </button>
                       <p className={cn(
-                        "text-[12px] font-semibold uppercase tracking-widest text-muted-foreground/50 flex-1 text-right whitespace-nowrap transition-opacity duration-200",
+                        "text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/70 flex-1 text-right whitespace-nowrap transition-opacity duration-200",
                         tocCollapsed ? "opacity-0" : "opacity-100"
                       )}>
                         Índice
@@ -664,7 +717,7 @@ export function NotesTab({
                       tocCollapsed ? "opacity-0 pointer-events-none" : "opacity-100"
                     )}>
                       {headings.length === 0 ? (
-                        <p className="text-[13px] text-muted-foreground/55 text-center pt-4 leading-relaxed">
+                        <p className="text-[13px] text-muted-foreground/75 text-center pt-4 leading-relaxed">
                           Adiciona cabeçalhos<br />para ver o índice
                         </p>
                       ) : headings.map((h) => {
@@ -678,7 +731,7 @@ export function NotesTab({
                               "w-full text-left rounded-md py-1 px-2 transition-all duration-200",
                               isActive
                                 ? "text-primary font-semibold"
-                                : "text-muted-foreground hover:text-foreground hover:bg-secondary/60",
+                                : "text-foreground/70 hover:text-foreground hover:bg-secondary/60",
                               h.level === 1 && "text-[15px]",
                               h.level === 2 && "text-[14px]",
                               h.level === 3 && "text-[13px] opacity-80"

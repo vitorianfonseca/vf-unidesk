@@ -78,7 +78,6 @@ export default function Subjects() {
   const [newSubjectData, setNewSubjectData] = useState({
     name: '',
     abbreviation: '',
-    code: '',
     professor: '',
     color: null as string | null,
   });
@@ -148,7 +147,6 @@ export default function Subjects() {
       setNewSubjectData({
         name: '',
         abbreviation: '',
-        code: '',
         professor: '',
         color: null,
       });
@@ -380,15 +378,6 @@ export default function Subjects() {
                   value={newSubjectData.abbreviation}
                   onChange={(e) => setNewSubjectData({ ...newSubjectData, abbreviation: e.target.value })}
                   placeholder="Ex: AM1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="subject-code">Código</Label>
-                <Input
-                  id="subject-code"
-                  value={newSubjectData.code}
-                  onChange={(e) => setNewSubjectData({ ...newSubjectData, code: e.target.value })}
-                  placeholder="Ex: MAT101"
                 />
               </div>
               <div>

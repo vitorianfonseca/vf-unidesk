@@ -786,6 +786,12 @@
   caret-color: hsl(var(--primary));
 }
 
+/* Placeholder — make it more visible */
+.bn-editor .bn-block-content[data-is-empty-and-focused="true"] .bn-inline-content::before,
+.bn-editor .ProseMirror p.is-editor-empty:first-child::before {
+  color: hsl(var(--muted-foreground) / 0.6) !important;
+}
+
 /* Checklist — checkbox + text on the same line */
 .bn-editor .bn-block-content[data-content-type="checkListItem"] {
   display: flex !important;

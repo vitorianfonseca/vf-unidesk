@@ -31,9 +31,11 @@ export function CourseCard({ name, code, professor, room, delay = 0, onEdit, onD
         <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center flex-shrink-0">
           <span className="text-muted-foreground text-sm font-bold">{code.slice(0, 2)}</span>
         </div>
-        <h3 className="font-semibold text-foreground leading-snug flex-1">
-          {name} <span className="text-muted-foreground font-normal">— {code}</span>
-        </h3>
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold text-foreground leading-snug line-clamp-2">
+            {name}
+          </h3>
+        </div>
         {(onEdit || onDelete) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={(e) => e.preventDefault()}>

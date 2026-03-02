@@ -33,7 +33,7 @@ export default function Onboarding() {
 
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
-  const [savingSubjectCode, setSavingSubjectCode] = useState<string | null>(null);
+  const [savingSubjectName, setSavingSubjectName] = useState<string | null>(null);
   const [manualSubjects, setManualSubjects] = useState<ManualSubject[]>([]);
 
   // React Hook Form with Zod validation
@@ -171,18 +171,17 @@ export default function Onboarding() {
           if (subject.id) continue; // Já foi guardada
 
           try {
-            setSavingSubjectCode(subject.code);
+            setSavingSubjectName(subject.name);
             await createSubjectMutation.mutateAsync({
               name: subject.name,
               abbreviation: subject.abbreviation,
-              code: subject.code,
               academic_year: data.academicYear || null,
               semester: data.currentSemester ? parseInt(data.currentSemester) : null,
             });
             savedCount++;
             // Update the subject with saved status
             setManualSubjects(prev =>
-              prev.map(s => s.code === subject.code ? { ...s, id: 'saved' } : s)
+              prev.map(s => s.name === subject.name ? { ...s, id: 'saved' } : s)
             );
           } catch (err) {
             logger.error('Erro ao criar cadeira manual', { subject: subject.name, error: err });
@@ -195,14 +194,14 @@ export default function Onboarding() {
         toast.success('Perfil configurado com sucesso!');
       }
 
-      setSavingSubjectCode(null);
+      setSavingSubjectName(null);
       window.location.href = '/';
     } catch (err) {
       toast.error('Erro ao guardar informações');
       logger.error('Erro ao guardar informações', err);
     } finally {
       setSaving(false);
-      setSavingSubjectCode(null);
+      setSavingSubjectName(null);
     }
   });
 
@@ -397,10 +396,7 @@ export default function Onboarding() {
                     ) : (
                       cursos?.map((curso) => (
                         <SelectItem key={curso.id} value={curso.id}>
-                          <div className="flex items-center gap-2">
-                            {curso.code && <span className="font-medium">{curso.code}</span>}
-                            <span>{curso.name}</span>
-                          </div>
+                          {curso.name}
                         </SelectItem>
                       ))
                     )}
@@ -522,7 +518,7 @@ export default function Onboarding() {
                 subjects={manualSubjects}
                 onSubjectsChange={setManualSubjects}
                 loading={saving}
-                savingId={savingSubjectCode}
+                savingId={savingSubjectName}
               />
 
               {manualSubjects.length === 0 && (

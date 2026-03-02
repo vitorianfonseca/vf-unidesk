@@ -131,7 +131,7 @@ export function CoursesSection() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {displaySubjects.map((subject, index) => (
             <a key={subject.id} href={`/cadeiras/${subject.slug}`} style={{ textDecoration: 'none' }}>
               <CourseCard
