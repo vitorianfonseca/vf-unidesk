@@ -201,7 +201,7 @@ export async function createSubjectsForUser(
 
   const usedSlugs = new Set<string>();
   const subjectsToCreate = coursePlans.map(plan => {
-    let base = slugify(plan.subject_name);
+    const base = slugify(plan.subject_name);
     let slug = base;
     let counter = 2;
     while (usedSlugs.has(slug)) slug = `${base}-${counter++}`;

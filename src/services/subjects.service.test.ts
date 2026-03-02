@@ -189,18 +189,32 @@ describe('subjectsService', () => {
         error: null,
       } as any);
 
+      // First call: uniqueSlug check — no existing slug found
+      const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null });
+      const mockSlugChain = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        neq: vi.fn().mockReturnThis(),
+        maybeSingle: mockMaybeSingle,
+      };
+
+      // Second call: actual insert
       const mockSingle = vi.fn().mockResolvedValue({ data: createdSubject, error: null });
-      const mockSelect = vi.fn().mockReturnValue({ single: mockSingle });
-      const mockInsert = vi.fn().mockReturnValue({ select: mockSelect });
-      vi.mocked(supabase.from).mockReturnValue({
-        insert: mockInsert,
-      } as any);
+      const mockInsertSelect = vi.fn().mockReturnValue({ single: mockSingle });
+      const mockInsert = vi.fn().mockReturnValue({ select: mockInsertSelect });
+      const mockInsertChain = { insert: mockInsert };
+
+      vi.mocked(supabase.from)
+        .mockReturnValueOnce(mockSlugChain as any)
+        .mockReturnValueOnce(mockInsertChain as any);
 
       const result = await subjectsService.create(newSubject);
 
       expect(supabase.auth.getUser).toHaveBeenCalled();
       expect(supabase.from).toHaveBeenCalledWith('subjects');
-      expect(mockInsert).toHaveBeenCalledWith([{ ...newSubject, user_id: 'user-1' }]);
+      expect(mockInsert).toHaveBeenCalledWith([
+        expect.objectContaining({ ...newSubject, user_id: 'user-1', slug: expect.any(String) }),
+      ]);
       expect(result).toEqual(createdSubject);
     });
 
