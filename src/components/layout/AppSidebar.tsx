@@ -108,7 +108,7 @@ export function AppSidebar({
     <NavLink
       to={item.url}
       className={cn(
-        "group relative flex items-center py-2.5 text-[13px] rounded-xl transition-colors duration-150",
+        "group relative flex items-center py-2.5 text-[15px] rounded-xl transition-colors duration-150",
         !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
         isActive(item.url)
           ? "font-semibold text-foreground bg-card shadow-sm border-l-[3px] border-[var(--color-active-indicator)]"
@@ -189,7 +189,7 @@ export function AppSidebar({
             <NavLink
               to="/"
               className={cn(
-                "group relative flex items-center py-2.5 text-[13px] rounded-xl transition-colors duration-150 mb-6",
+                "group relative flex items-center py-2.5 text-[15px] rounded-xl transition-colors duration-150 mb-6",
                 !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
                 isActive("/")
                   ? "font-semibold text-foreground bg-card shadow-sm border-l-[3px] border-[var(--color-active-indicator)]"
@@ -247,7 +247,7 @@ export function AppSidebar({
             <button
               onClick={signOut}
               className={cn(
-                "group relative flex items-center py-2.5 text-[13px] font-medium text-muted-foreground hover:text-destructive transition-colors duration-150 w-full",
+                "group relative flex items-center py-2.5 text-[15px] font-medium text-muted-foreground hover:text-destructive transition-colors duration-150 w-full",
                 !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3"
               )}
               title={!isMobile && collapsed ? "Sair" : undefined}
