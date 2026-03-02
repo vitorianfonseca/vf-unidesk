@@ -59,6 +59,7 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState('');
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const formInitializedRef = useRef(false);
 
   // AI settings state (Claude only)
   const [aiApiKey, setAiApiKey] = useState('');
@@ -108,9 +109,10 @@ export default function Settings() {
     },
   });
 
-  // Update form when profile loads
+  // Update form when profile loads — only once to avoid form.reset() → watch → auto-save → fetchProfile → form.reset() loop
   useEffect(() => {
-    if (profile) {
+    if (profile && !formInitializedRef.current) {
+      formInitializedRef.current = true;
       setAvatarUrl(profile.avatar_url || '');
       form.reset({
         firstName: profile.first_name || '',
