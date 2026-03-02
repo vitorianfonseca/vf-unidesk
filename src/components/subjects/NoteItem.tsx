@@ -1,5 +1,5 @@
 import React from 'react';
-import { File, Sparkles, MoreHorizontal, Edit, Pin, PinOff, Trash2 } from 'lucide-react';
+import { File, Sparkles, MoreHorizontal, Edit, Pin, PinOff, Trash2, ChevronRight, FilePlus } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +16,10 @@ interface NoteItemProps {
   onTogglePin: (e: React.MouseEvent) => void;
   onDelete: (e?: React.MouseEvent) => void;
   onRename: () => void;
+  hasChildren?: boolean;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
+  onCreateSubPage?: () => void;
   isReadMode?: boolean;
   draggable?: boolean;
 }
@@ -27,6 +31,10 @@ export const NoteItem = React.memo(function NoteItem({
   onTogglePin,
   onDelete,
   onRename,
+  hasChildren = false,
+  isExpanded = false,
+  onToggleExpand,
+  onCreateSubPage,
   isReadMode = false,
   draggable = true,
 }: NoteItemProps) {
@@ -52,8 +60,18 @@ export const NoteItem = React.memo(function NoteItem({
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      {/* Chevron placeholder — keeps alignment with folders */}
-      <span className="notion-chevron-placeholder" />
+      {/* Expand arrow — shown if has sub-pages, placeholder otherwise */}
+      {hasChildren ? (
+        <button
+          className="notion-chevron shrink-0"
+          onClick={e => { e.stopPropagation(); onToggleExpand?.(); }}
+          title={isExpanded ? 'Recolher' : 'Expandir'}
+        >
+          <ChevronRight className={cn('h-3 w-3 transition-transform duration-150', isExpanded && 'rotate-90')} />
+        </button>
+      ) : (
+        <span className="notion-chevron-placeholder" />
+      )}
 
       {/* File icon — Sparkles for AI-generated HTML notes */}
       {note.content_type === 'html'
@@ -81,6 +99,12 @@ export const NoteItem = React.memo(function NoteItem({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
+              {onCreateSubPage && (
+                <DropdownMenuItem onClick={e => { e.stopPropagation(); onCreateSubPage(); }}>
+                  <FilePlus className="mr-2 h-4 w-4" />
+                  Nova sub-página
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={e => { e.stopPropagation(); onRename(); }}>
                 <Edit className="mr-2 h-4 w-4" />
                 Renomear

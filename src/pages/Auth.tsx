@@ -53,6 +53,8 @@ export default function Auth() {
         if (error) {
           if (error.message.includes('Invalid login credentials')) {
             toast.error('Email ou password incorretos');
+          } else if (error.message.toLowerCase().includes('email not confirmed')) {
+            toast.error('Confirma o teu email antes de entrar. Verifica a tua caixa de correio (e o spam).', { duration: 6000 });
           } else {
             toast.error(error.message);
           }
@@ -62,13 +64,19 @@ export default function Auth() {
         }
       } else {
         const signupData = data as SignupFormData;
-        const { error } = await signUp(signupData.email, signupData.password, signupData.firstName, signupData.lastName);
+        const { error, session, isDuplicateEmail } = await signUp(signupData.email, signupData.password, signupData.firstName, signupData.lastName);
         if (error) {
           if (error.message.includes('already registered')) {
             toast.error('Este email já está registado');
           } else {
             toast.error(error.message);
           }
+        } else if (isDuplicateEmail) {
+          toast.error('Já existe uma conta com este email. Tenta entrar ou recupera a tua password.', { duration: 6000 });
+        } else if (!session) {
+          // Email confirmation required — session only starts after the user clicks the link
+          toast.success('Conta criada! Verifica o teu email e clica no link de confirmação antes de entrar.', { duration: 8000 });
+          setIsLogin(true);
         } else {
           toast.success('Conta criada com sucesso!');
           navigate('/onboarding');

@@ -34,11 +34,15 @@ interface AppSidebarProps {
   navContent?: React.ReactNode;
   /** Back handler used instead of toggle when navContent is provided */
   onBack?: () => void;
+  /** When navContent is provided, show this title instead of "Unidesk" */
+  pageTitle?: string;
+  /** Extra content shown on the right side of the header (e.g. save indicator) */
+  headerRight?: React.ReactNode;
 }
 
-const MIN_WIDTH = 180;
-const MAX_WIDTH = 280;
-const DEFAULT_WIDTH = 200;
+const MIN_WIDTH = 200;
+const MAX_WIDTH = 300;
+const DEFAULT_WIDTH = 220;
 
 export function AppSidebar({
   collapsed,
@@ -50,6 +54,8 @@ export function AppSidebar({
   onMobileOpenChange,
   navContent,
   onBack,
+  pageTitle,
+  headerRight,
 }: AppSidebarProps) {
   const location = useLocation();
   const { t } = useLanguage();
@@ -102,7 +108,7 @@ export function AppSidebar({
     <NavLink
       to={item.url}
       className={cn(
-        "group relative flex items-center py-3 text-[15px] rounded-xl transition-colors duration-150",
+        "group relative flex items-center py-2.5 text-[13px] rounded-xl transition-colors duration-150",
         !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
         isActive(item.url)
           ? "font-semibold text-foreground bg-card shadow-sm border-l-[3px] border-[var(--color-active-indicator)]"
@@ -113,7 +119,7 @@ export function AppSidebar({
     >
       <item.icon
         className={cn(
-          "h-5 w-5 flex-shrink-0 transition-colors duration-150",
+          "h-4 w-4 flex-shrink-0 transition-colors duration-150",
           !isMobile && collapsed && "mx-auto",
           isActive(item.url) ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
         )}
@@ -135,28 +141,38 @@ export function AppSidebar({
     <>
       {/* Logo and Toggle */}
       <div className={cn(
-        "h-16 px-4 flex items-center border-b border-sidebar-border",
-        (!isMobile && collapsed && !navContent) ? "justify-center" : "gap-2"
+        "h-16 border-b border-sidebar-border flex items-center",
+        (!isMobile && collapsed && !navContent) ? "justify-center px-2" : "pl-4 pr-2"
       )}>
-        {!isMobile && (
+        {(!isMobile && collapsed && !navContent) ? (
+          /* Collapsed icon-only: expand button centered */
           <Button
             variant="ghost"
-            onClick={navContent ? onBack : onToggle}
+            onClick={onToggle}
             className="h-8 w-8 p-0 shrink-0 text-muted-foreground hover:text-foreground"
           >
-            {navContent ? (
-              <ArrowLeft className="h-4 w-4" />
-            ) : collapsed ? (
-              <ArrowRight className="h-4 w-4" />
-            ) : (
-              <ArrowLeft className="h-4 w-4" />
-            )}
+            <ArrowRight className="h-4 w-4" />
           </Button>
-        )}
-        {(isMobile || !collapsed || navContent) && (
-          <span className="text-xl font-bold tracking-tight text-foreground whitespace-nowrap">
-            Unidesk
-          </span>
+        ) : (
+          /* Expanded or navContent: [Name] [flex] [headerRight?] [arrow] */
+          <>
+            <span className="text-[18px] font-semibold tracking-tight text-foreground whitespace-nowrap">
+              Unidesk
+            </span>
+            <div className="flex-1" />
+            {navContent && headerRight && (
+              <div className="shrink-0 mr-1">{headerRight}</div>
+            )}
+            {!isMobile && (
+              <Button
+                variant="ghost"
+                onClick={navContent ? onBack : onToggle}
+                className="h-8 w-8 p-0 shrink-0 text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            )}
+          </>
         )}
       </div>
 
@@ -173,7 +189,7 @@ export function AppSidebar({
             <NavLink
               to="/"
               className={cn(
-                "group relative flex items-center py-3 text-[15px] rounded-xl transition-colors duration-150 mb-6",
+                "group relative flex items-center py-2.5 text-[13px] rounded-xl transition-colors duration-150 mb-6",
                 !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
                 isActive("/")
                   ? "font-semibold text-foreground bg-card shadow-sm border-l-[3px] border-[var(--color-active-indicator)]"
@@ -183,7 +199,7 @@ export function AppSidebar({
             >
               <LayoutDashboard
                 className={cn(
-                  "h-5 w-5 flex-shrink-0 transition-colors duration-150",
+                  "h-4 w-4 flex-shrink-0 transition-colors duration-150",
                   !isMobile && collapsed && "mx-auto",
                   isActive("/") ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
                 )}
@@ -200,7 +216,7 @@ export function AppSidebar({
             {/* Academic Section */}
             <div className="mb-8">
               {(isMobile || !collapsed) && (
-                <p className="px-3 mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+                <p className="px-3 mb-3 text-ui-xs font-semibold uppercase tracking-[0.07em] text-muted-foreground/70">
                   {t('nav.academic')}
                 </p>
               )}
@@ -214,7 +230,7 @@ export function AppSidebar({
             {/* Settings Section */}
             <div>
               {(isMobile || !collapsed) && (
-                <p className="px-3 mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+                <p className="px-3 mb-3 text-ui-xs font-semibold uppercase tracking-[0.07em] text-muted-foreground/70">
                   {t('nav.system')}
                 </p>
               )}
@@ -231,12 +247,12 @@ export function AppSidebar({
             <button
               onClick={signOut}
               className={cn(
-                "group relative flex items-center py-3 text-[15px] font-medium text-muted-foreground hover:text-destructive transition-colors duration-150 w-full",
+                "group relative flex items-center py-2.5 text-[13px] font-medium text-muted-foreground hover:text-destructive transition-colors duration-150 w-full",
                 !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3"
               )}
               title={!isMobile && collapsed ? "Sair" : undefined}
             >
-              <LogOut className={cn("h-[18px] w-[18px] flex-shrink-0", !isMobile && collapsed && "mx-auto")} strokeWidth={1.5} />
+              <LogOut className={cn("h-4 w-4 flex-shrink-0", !isMobile && collapsed && "mx-auto")} strokeWidth={1.5} />
               {(isMobile || !collapsed) && <span>Sair</span>}
             </button>
           </div>

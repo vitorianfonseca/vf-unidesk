@@ -17,12 +17,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
-import { Calendar, Clock, Plus, AlertTriangle, CheckCircle2, BookOpen, Trash2, Pencil, Loader2, FileText, Folder } from 'lucide-react';
+import { Calendar, Clock, Plus, AlertTriangle, CheckCircle2, BookOpen, Trash2, Pencil, Loader2 } from 'lucide-react';
 import { format, differenceInDays, parseISO } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { ExamMaterialSelector, saveExamMaterials, loadExamMaterials, deleteExamMaterials, type ExamMaterial } from '@/components/exams/ExamMaterialSelector';
 import { logger } from '@/lib/logger';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 
@@ -56,7 +55,6 @@ export default function Exams() {
   });
 
   const { confirm, confirmDialogJsx } = useConfirmDialog();
-  const [selectedMaterials, setSelectedMaterials] = useState<ExamMaterial[]>([]);
 
   // Helper to get subject info
   const getSubject = (subjectId: string | null) => {
@@ -108,7 +106,6 @@ export default function Exams() {
       notes: '',
       duration: 120,
     });
-    setSelectedMaterials([]);
     setIsDialogOpen(true);
   };
 
@@ -125,8 +122,6 @@ export default function Exams() {
       notes: exam.notes || '',
       duration: exam.duration || 120,
     });
-    // Load associated materials
-    setSelectedMaterials(loadExamMaterials(exam.id));
     setIsDialogOpen(true);
   };
 
@@ -147,15 +142,9 @@ export default function Exams() {
     try {
       if (editingExam) {
         await updateExamMutation.mutateAsync({ id: editingExam.id, updates: examData });
-        // Save associated materials
-        saveExamMaterials(editingExam.id, selectedMaterials);
         toast.success(language === 'pt' ? 'Exame atualizado' : 'Exam updated');
       } else {
-        const newExam = await createExamMutation.mutateAsync(examData);
-        // Save associated materials for new exam
-        if (newExam?.id) {
-          saveExamMaterials(newExam.id, selectedMaterials);
-        }
+        await createExamMutation.mutateAsync(examData);
         toast.success(language === 'pt' ? 'Exame adicionado' : 'Exam added');
       }
       setIsDialogOpen(false);
@@ -178,8 +167,6 @@ export default function Exams() {
     if (!confirmed) return;
     try {
       await deleteExamMutation.mutateAsync(id);
-      // Also delete associated materials
-      deleteExamMaterials(id);
       toast.success(language === 'pt' ? 'Exame removido' : 'Exam removed');
     } catch (error) {
       logger.error('Error deleting exam', error);
@@ -209,22 +196,29 @@ export default function Exams() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-fade-in">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Hero */}
+      <section className="relative rounded-2xl overflow-hidden mb-6 animate-fade-in" style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}>
+        <div className="absolute inset-0">
+          <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%), radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%), linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)` }} />
+          <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
+        </div>
+        <div className="relative px-8 py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">
-              {language === 'pt' ? 'Exames' : 'Exams'}
-            </h1>
-            <p className="text-muted-foreground">
-              {language === 'pt' ? 'Gestão de exames e épocas de avaliação' : 'Manage exams and evaluation periods'}
+            <p className="text-muted-foreground mb-1 text-sm">{language === 'pt' ? 'O teu calendário de avaliações' : 'Your assessment calendar'}</p>
+            <h1 className="text-2xl font-semibold text-foreground mb-3">{language === 'pt' ? 'Exames' : 'Exams'}</h1>
+            <p className="text-muted-foreground max-w-xl text-sm leading-relaxed">
+              {language === 'pt'
+                ? 'Regista os teus exames, acompanha as datas e associa materiais de estudo para te preparares melhor.'
+                : 'Record your exams, track dates and link study materials to prepare better.'}
             </p>
           </div>
-          <Button onClick={openNewExam}>
+          <Button onClick={openNewExam} className="shrink-0">
             <Plus className="h-4 w-4 mr-2" />
             {language === 'pt' ? 'Adicionar Exame' : 'Add Exam'}
           </Button>
         </div>
+      </section>
+      <div className="space-y-6 animate-fade-in">
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -361,25 +355,6 @@ export default function Exams() {
                         <span className="hidden sm:inline">{exam.room}</span>
                       )}
                     </div>
-                    {/* Show associated materials count */}
-                    {(() => {
-                      const materials = loadExamMaterials(exam.id);
-                      if (materials.length > 0) {
-                        const files = materials.filter(m => m.type === 'file').length;
-                        const folders = materials.filter(m => m.type === 'folder').length;
-                        return (
-                          <div className="flex items-center gap-2 mt-1.5 text-xs text-muted-foreground">
-                            <BookOpen className="h-3.5 w-3.5" />
-                            <span>
-                              {folders > 0 && `${folders} ${language === 'pt' ? 'pasta' : 'folder'}${folders > 1 ? 's' : ''}`}
-                              {folders > 0 && files > 0 && ', '}
-                              {files > 0 && `${files} ${language === 'pt' ? 'ficheiro' : 'file'}${files > 1 ? 's' : ''}`}
-                            </span>
-                          </div>
-                        );
-                      }
-                      return null;
-                    })()}
                   </div>
 
                   {/* Status & Actions */}
@@ -552,30 +527,6 @@ export default function Exams() {
               )}
             </div>
 
-            {/* Material selector - only show when subject is selected */}
-            {formHook.watch('subject_id') && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label>{language === 'pt' ? 'Matéria do Exame' : 'Exam Material'}</Label>
-                  {selectedMaterials.length > 0 && (
-                    <span className="text-xs text-muted-foreground">
-                      {selectedMaterials.length} {language === 'pt' ? 'selecionados' : 'selected'}
-                    </span>
-                  )}
-                </div>
-                <ExamMaterialSelector
-                  subjectId={formHook.watch('subject_id')}
-                  selectedMaterials={selectedMaterials}
-                  onSelectionChange={setSelectedMaterials}
-                  language={language}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {language === 'pt'
-                    ? 'Seleciona os recursos da cadeira que vão sair no exame'
-                    : 'Select the subject resources that will be on the exam'}
-                </p>
-              </div>
-            )}
 
             <div className="flex gap-2 justify-end pt-4">
               <Button type="button" variant="ghost" onClick={() => setIsDialogOpen(false)}>

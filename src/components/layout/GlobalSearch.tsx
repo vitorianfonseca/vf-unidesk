@@ -5,7 +5,6 @@ import {
   BookOpen,
   Calendar,
   ClipboardList,
-  File,
   FileText,
   GraduationCap,
   LayoutDashboard,
@@ -26,7 +25,6 @@ import { useSubjects } from "@/hooks/use-subjects";
 import { useUpcomingExams } from "@/hooks/use-exams";
 import { usePendingAssignments } from "@/hooks/use-assignments";
 import { notesService } from "@/services/notes.service";
-import { resourceFoldersService } from "@/services/resource-folders.service";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
 
@@ -59,16 +57,9 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
     enabled: open,
   });
 
-  const { data: allFiles } = useQuery({
-    queryKey: ["resource-files", "all"],
-    queryFn: () => resourceFoldersService.getAllFiles(),
-    enabled: open,
-  });
-
-  // Build a subject name lookup for display
-  const subjectMap = new Map(
-    (subjects ?? []).map((s) => [s.id, s.name])
-  );
+  // Build lookup maps keyed by subject id
+  const subjectNameMap = new Map((subjects ?? []).map((s) => [s.id, s.name]));
+  const subjectSlugMap = new Map((subjects ?? []).map((s) => [s.id, s.slug]));
 
   // Cmd+K / Ctrl+K keyboard shortcut
   useEffect(() => {
@@ -89,7 +80,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Pesquisar cadeiras, notas, ficheiros, exames..." />
+      <CommandInput placeholder="Pesquisar cadeiras, notas, exames..." />
       <CommandList>
         <CommandEmpty>Sem resultados.</CommandEmpty>
 
@@ -116,7 +107,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
                 <CommandItem
                   key={subject.id}
                   value={subject.name}
-                  onSelect={() => handleSelect(`/cadeiras/${subject.id}`)}
+                  onSelect={() => handleSelect(`/cadeiras/${subject.slug}`)}
                 >
                   <BookOpen className="mr-2 h-4 w-4" />
                   <span>{subject.name}</span>
@@ -142,41 +133,19 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
                   value={`${note.title} nota`}
                   onSelect={() =>
                     handleSelect(
-                      note.subject_id
-                        ? `/cadeiras/${note.subject_id}`
+                      note.subject_id && subjectSlugMap.get(note.subject_id)
+                        ? `/cadeiras/${subjectSlugMap.get(note.subject_id)}`
                         : "/cadeiras"
                     )
                   }
                 >
                   <NotebookPen className="mr-2 h-4 w-4" />
                   <span>{note.title}</span>
-                  {note.subject_id && subjectMap.get(note.subject_id) && (
+                  {note.subject_id && subjectNameMap.get(note.subject_id) && (
                     <span className="ml-auto text-xs text-muted-foreground">
-                      {subjectMap.get(note.subject_id)}
+                      {subjectNameMap.get(note.subject_id)}
                     </span>
                   )}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </>
-        )}
-
-        {/* Resource Files */}
-        {allFiles && allFiles.length > 0 && (
-          <>
-            <CommandSeparator />
-            <CommandGroup heading="Ficheiros">
-              {allFiles.map((file) => (
-                <CommandItem
-                  key={file.id}
-                  value={`${file.name} ficheiro`}
-                  onSelect={() => {
-                    onOpenChange(false);
-                    window.open(file.url, "_blank");
-                  }}
-                >
-                  <File className="mr-2 h-4 w-4" />
-                  <span>{file.name}</span>
                 </CommandItem>
               ))}
             </CommandGroup>

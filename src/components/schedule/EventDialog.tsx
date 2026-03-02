@@ -43,15 +43,21 @@ export function EventDialog({
   onSwitchToEdit,
   isSaving = false,
 }: EventDialogProps) {
+  // Freeze viewMode during close animation to prevent flash of edit form
+  const [stableViewMode, setStableViewMode] = React.useState(viewMode);
+  React.useEffect(() => {
+    if (open) setStableViewMode(viewMode);
+  }, [open, viewMode]);
+
   const categoryLabel = editingEvent
     ? t(`schedule.category${editingEvent.category.charAt(0).toUpperCase() + editingEvent.category.slice(1)}`)
     : '';
 
-  if (viewMode && editingEvent) {
+  if (stableViewMode && editingEvent) {
     const colors = categoryColors[editingEvent.category];
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm" onInteractOutside={() => {}}>
           <DialogHeader>
             <div className="flex items-center gap-2 mb-1">
               <div
@@ -96,20 +102,11 @@ export function EventDialog({
             )}
           </div>
 
-          <div className="flex gap-2 pt-1 justify-between">
-            <Button variant="ghost" size="sm" onClick={() => onDelete(editingEvent.id)} className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5">
-              <Trash2 className="h-3.5 w-3.5" />
-              {t('schedule.delete')}
+          <div className="flex gap-2 pt-1 justify-end">
+            <Button size="sm" onClick={onSwitchToEdit} className="gap-1.5">
+              <Pencil className="h-3.5 w-3.5" />
+              {language === 'pt' ? 'Editar' : 'Edit'}
             </Button>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-                {t('schedule.cancel')}
-              </Button>
-              <Button size="sm" onClick={onSwitchToEdit} className="gap-1.5">
-                <Pencil className="h-3.5 w-3.5" />
-                {language === 'pt' ? 'Editar' : 'Edit'}
-              </Button>
-            </div>
           </div>
         </DialogContent>
       </Dialog>

@@ -192,16 +192,32 @@ export async function createSubjectsForUser(
     return;
   }
 
-  const subjectsToCreate = coursePlans.map(plan => ({
-    user_id: userId,
-    name: plan.subject_name,
-    abbreviation: plan.subject_code || plan.subject_name.substring(0, 4).toUpperCase(),
-    code: plan.subject_code,
-    credits: plan.credits,
-    semester: plan.semester,
-    academic_year: `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`,
-    color: getColorForSubject(plan.subject_name),
-  }));
+  const slugify = (name: string) => name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'cadeira';
+
+  const usedSlugs = new Set<string>();
+  const subjectsToCreate = coursePlans.map(plan => {
+    let base = slugify(plan.subject_name);
+    let slug = base;
+    let counter = 2;
+    while (usedSlugs.has(slug)) slug = `${base}-${counter++}`;
+    usedSlugs.add(slug);
+    return {
+      user_id: userId,
+      name: plan.subject_name,
+      slug,
+      abbreviation: plan.subject_code || plan.subject_name.substring(0, 4).toUpperCase(),
+      code: plan.subject_code,
+      credits: plan.credits,
+      semester: plan.semester,
+      academic_year: `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`,
+      color: getColorForSubject(plan.subject_name),
+    };
+  });
 
   const { error } = await supabase
     .from('subjects')

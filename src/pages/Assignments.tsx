@@ -205,22 +205,29 @@ export default function Assignments() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-fade-in">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Hero */}
+      <section className="relative rounded-2xl overflow-hidden mb-6 animate-fade-in" style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}>
+        <div className="absolute inset-0">
+          <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%), radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%), linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)` }} />
+          <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
+        </div>
+        <div className="relative px-8 py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">
-              {language === 'pt' ? 'Trabalhos' : 'Assignments'}
-            </h1>
-            <p className="text-muted-foreground">
-              {language === 'pt' ? 'Gestão de trabalhos e entregas' : 'Manage assignments and deliveries'}
+            <p className="text-muted-foreground mb-1 text-sm">{language === 'pt' ? 'As tuas entregas e prazos' : 'Your deliveries and deadlines'}</p>
+            <h1 className="text-2xl font-semibold text-foreground mb-3">{language === 'pt' ? 'Trabalhos' : 'Assignments'}</h1>
+            <p className="text-muted-foreground max-w-xl text-sm leading-relaxed">
+              {language === 'pt'
+                ? 'Gere os teus trabalhos e entregas, acompanha os prazos e mantém o controlo do que está por fazer.'
+                : 'Manage your assignments and deliveries, track deadlines and keep control of what is left to do.'}
             </p>
           </div>
-          <Button onClick={openNewAssignment}>
+          <Button onClick={openNewAssignment} className="shrink-0">
             <Plus className="h-4 w-4 mr-2" />
             {language === 'pt' ? 'Novo Trabalho' : 'New Assignment'}
           </Button>
         </div>
+      </section>
+      <div className="space-y-6 animate-fade-in">
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -373,7 +380,7 @@ export default function Assignments() {
 
           {filteredAssignments.length === 0 && (
             <Card className="p-8 text-center">
-              <FileText className="h-12 w-12 mx-auto text-gray-700 mb-4" />
+              <FileText className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
               <p className="text-muted-foreground">
                 {language === 'pt' ? 'Nenhum trabalho encontrado' : 'No assignments found'}
               </p>

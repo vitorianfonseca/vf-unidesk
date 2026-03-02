@@ -133,7 +133,7 @@ export function CoursesSection() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {displaySubjects.map((subject, index) => (
-            <a key={subject.id} href={`/cadeiras/${subject.id}`} style={{ textDecoration: 'none' }}>
+            <a key={subject.id} href={`/cadeiras/${subject.slug}`} style={{ textDecoration: 'none' }}>
               <CourseCard
                 name={subject.name}
                 code={subject.abbreviation || subject.name.substring(0, 3).toUpperCase()}

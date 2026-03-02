@@ -336,7 +336,7 @@ export default function Onboarding() {
                               <SelectItem key={inst.id} value={inst.id}>
                                 <div className="flex items-center gap-2">
                                   <span className="font-medium">{inst.abbreviation}</span>
-                                  <span className="text-muted-foreground">- {inst.name}</span>
+                                  <span className="opacity-60">– {inst.name}</span>
                                 </div>
                               </SelectItem>
                             ))}
@@ -534,41 +534,52 @@ export default function Onboarding() {
           )}
 
           {/* Navigation */}
-          <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
-            <div>
-              {step > 1 ? (
-                <Button variant="ghost" onClick={handleBack}>
-                  <ChevronLeft className="h-4 w-4 mr-1" />
-                  Voltar
-                </Button>
-              ) : (
-                <Button variant="ghost" onClick={handleSkip} disabled={saving}>
-                  Saltar
-                </Button>
-              )}
+          <div className="mt-8 pt-6 border-t border-border space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                {step > 1 ? (
+                  <Button variant="ghost" onClick={handleBack}>
+                    <ChevronLeft className="h-4 w-4 mr-1" />
+                    Voltar
+                  </Button>
+                ) : (
+                  <div />
+                )}
+              </div>
+
+              <div>
+                {step < totalSteps ? (
+                  <Button onClick={handleNext}>
+                    Seguinte
+                    <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                ) : (
+                  <Button onClick={handleComplete} disabled={saving}>
+                    {saving ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        A guardar...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4 mr-2" />
+                        Começar
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
             </div>
 
-            <div>
-              {step < totalSteps ? (
-                <Button onClick={handleNext}>
-                  Seguinte
-                  <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
-              ) : (
-                <Button onClick={handleComplete} disabled={saving}>
-                  {saving ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      A guardar...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4 mr-2" />
-                      Começar
-                    </>
-                  )}
-                </Button>
-              )}
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={handleSkip}
+                disabled={saving}
+                className="text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+              >
+                Saltar configuração
+              </button>
             </div>
           </div>
         </Card>

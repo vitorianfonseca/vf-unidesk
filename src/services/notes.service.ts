@@ -243,4 +243,17 @@ export const notesService = {
     if (error) throw error;
     return data as Note[];
   },
+
+  // Set or clear the parent note (for sub-page hierarchy)
+  async setParent(id: string, parentId: string | null): Promise<Note> {
+    const { data, error } = await supabase
+      .from('notes')
+      .update({ parent_id: parentId })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data as Note;
+  },
 };

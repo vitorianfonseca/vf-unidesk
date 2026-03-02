@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -8,12 +8,11 @@ import { Label } from '@/components/ui/label';
 // Tabs replaced with custom underline-style buttons
 import type { Json } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
-import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Search, Sparkles, Upload, File, Trash2, RotateCcw, X, WandSparkles } from 'lucide-react';
+import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Search, Sparkles, Upload, File, FileImage, Trash2, RotateCcw, X } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { useSubject } from '@/hooks/use-subjects';
+import { useSubject, useSubjectBySlug } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent, useTrashedNotes, useRestoreNote, usePermanentDeleteNote } from '@/hooks/use-notes';
 import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder } from '@/hooks/use-folders';
-import { useResourceFolders, useCreateResourceFolder, useDeleteResourceFolder, useCreateResourceFiles, useDeleteResourceFile, useMigrateResources, useMoveResourceFile, useRenameResourceFile, useTrashedResourceFiles, useRestoreResourceFile, usePermanentDeleteResourceFile } from '@/hooks/use-resource-folders';
 import { cn } from '@/lib/utils';
 import { seedDemoDataForSubject } from '@/utils/seed-demo-data';
 import { toast } from 'sonner';
@@ -23,14 +22,13 @@ import { NoteItem } from '@/components/subjects/NoteItem';
 import { FolderItem } from '@/components/subjects/FolderItem';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { NotesTab } from '@/components/subjects/NotesTab';
-import { ResourcesTab } from '@/components/subjects/ResourcesTab';
-import { AiNoteGeneratorDialog, type SimpleResourceFile } from '@/components/subjects/AiNoteGeneratorDialog';
-import { GradesTab, type GradesTabRef } from '@/components/subjects/GradesTab';
-import { ResourceFolderItem, type ResourceFile, type ResourceFolder } from '@/components/subjects/ResourceFolderItem';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { logger } from '@/lib/logger';
 import type { Note } from '@/types/subjects';
-import { SimpleEditor } from '@/components/tiptap-templates/simple/simple-editor';
+import { BlockEditor } from '@/components/editor/BlockEditor';
+import { ResourcesTab } from '@/components/subjects/ResourcesTab';
+import { useResourceFiles, useCreateResourceFiles, useDeleteResourceFile } from '@/hooks/use-resource-folders';
+import type { ResourceFile } from '@/services/resource-folders.service';
 
 // Folder icons and colors
 const FOLDER_ICONS = [
@@ -62,14 +60,30 @@ type LocalNote = {
   content_type?: string;
   isPinned?: boolean;
   folder_id?: string;
+  parent_id?: string | null;
 };
+
+function getResourceIcon(type: string) {
+  switch (type) {
+    case 'jpg': case 'jpeg': case 'png': case 'gif': case 'webp': case 'svg':
+      return <FileImage className="notion-item-icon" />;
+    default:
+      return <FileText className="notion-item-icon" />;
+  }
+}
 
 export default function SubjectDetail() {
   const navigate = useNavigate();
 
-  const { id: subjectId } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const queryClient = useQueryClient();
-  const { data: subject, isLoading: subjectLoading } = useSubject(subjectId || '');
+  // Support both slug and UUID in the URL (UUID used before migration is applied)
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(slug || '');
+  const { data: subjectBySlug, isLoading: slugLoading } = useSubjectBySlug(isUuid ? '' : (slug || ''));
+  const { data: subjectById, isLoading: idLoading } = useSubject(isUuid ? (slug || '') : '');
+  const subject = subjectBySlug ?? subjectById;
+  const subjectLoading = isUuid ? idLoading : slugLoading;
+  const subjectId = subject?.id;
 
   // App sidebar state (persisted)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("sidebarCollapsed") === "true");
@@ -123,6 +137,13 @@ export default function SubjectDetail() {
     }
     return new Set();
   });
+  const [expandedNotes, setExpandedNotes] = useState<Set<string>>(() => {
+    const saved = localStorage.getItem(`expandedNotes-${subjectId}`);
+    if (saved) {
+      try { return new Set(JSON.parse(saved)); } catch { return new Set(); }
+    }
+    return new Set();
+  });
   const [showNewNote, setShowNewNote] = useState(false);
   const [newNoteTitle, setNewNoteTitle] = useState('');
   const [newNoteFolderId, setNewNoteFolderId] = useState<string | undefined>(undefined);
@@ -130,8 +151,6 @@ export default function SubjectDetail() {
   const [renameNoteTitle, setRenameNoteTitle] = useState('');
   const [renameFolderId, setRenameFolderId] = useState<string | null>(null);
   const [renameFolderName, setRenameFolderName] = useState('');
-  const [renameFileId, setRenameFileId] = useState<string | null>(null);
-  const [renameFileName, setRenameFileName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   // Refs for Delete keyboard shortcut
@@ -141,9 +160,9 @@ export default function SubjectDetail() {
   const deleteFolderRef = useRef<(id: string) => void>(() => {});
 
   // Tab state
-  const [activeTab, setActiveTab] = useState<'notas' | 'recursos' | 'avaliacoes' | 'lixo'>(() => {
+  const [activeTab, setActiveTab] = useState<'notas' | 'recursos' | 'lixo'>(() => {
     const saved = localStorage.getItem(`subject-tab-${subjectId}`);
-    if (saved === 'recursos' || saved === 'avaliacoes' || saved === 'lixo') return saved;
+    if (saved === 'recursos' || saved === 'lixo') return saved;
     return 'notas';
   });
 
@@ -157,9 +176,6 @@ export default function SubjectDetail() {
         } else if (e.key === '2') {
           e.preventDefault();
           setActiveTab('recursos');
-        } else if (e.key === '3') {
-          e.preventDefault();
-          setActiveTab('avaliacoes');
         }
       }
     };
@@ -198,7 +214,7 @@ export default function SubjectDetail() {
   activeTabRef.current = activeTab;
 
   useEffect(() => {
-    const TABS = ['notas', 'recursos', 'avaliacoes'] as const;
+    const TABS = ['notas', 'recursos'] as const;
     const THRESHOLD = 55;
     let accX = 0;
     let cooldown = false;
@@ -230,55 +246,57 @@ export default function SubjectDetail() {
     return () => window.removeEventListener('wheel', handleWheel);
   }, []);
 
-  // Grades tab ref
-  const gradesTabRef = useRef<GradesTabRef>(null);
-
   // Confirm dialog
   const { confirm, confirmDialogJsx } = useConfirmDialog();
 
 
-  // Resources state (from Supabase)
-  const { data: resourceData, isLoading: resourcesLoading } = useResourceFolders(subjectId || '');
-  const createResourceFolderMutation = useCreateResourceFolder();
-  const deleteResourceFolderMutation = useDeleteResourceFolder();
-  const createResourceFilesMutation = useCreateResourceFiles();
-  const deleteResourceFileMutation = useDeleteResourceFile();
-  const moveResourceFileMutation = useMoveResourceFile();
-  const renameResourceFileMutation = useRenameResourceFile();
-  const migrateResourcesMutation = useMigrateResources();
   const { data: trashedNotes = [] } = useTrashedNotes(subjectId || '');
-  const { data: trashedFiles = [] } = useTrashedResourceFiles(subjectId || '');
   const [previewTrashNote, setPreviewTrashNote] = useState<Note | null>(null);
   const restoreNoteMutation = useRestoreNote();
   const permanentDeleteNoteMutation = usePermanentDeleteNote();
-  const restoreFileMutation = useRestoreResourceFile();
-  const permanentDeleteFileMutation = usePermanentDeleteResourceFile();
 
-  const resourceFolders = resourceData?.folders ?? [];
-  const rootResources = resourceData?.rootFiles ?? [];
-  const [selectedResource, setSelectedResource] = useState<ResourceFile | null>(null);
-  const hasRestoredResource = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploadTargetFolder, setUploadTargetFolder] = useState<string | null>(null);
-  const [showMultiUpload, setShowMultiUpload] = useState(false);
-  const [showAiDialog, setShowAiDialog] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
-  const [showNewResourceFolder, setShowNewResourceFolder] = useState(false);
-  const [newResourceFolderName, setNewResourceFolderName] = useState('');
-  const [newResourceFolderParentId, setNewResourceFolderParentId] = useState<string | null>(null);
-  const [newResourceFolderIcon, setNewResourceFolderIcon] = useState('folder');
-  const [newResourceFolderColor, setNewResourceFolderColor] = useState('default');
-  const [expandedResourceFolders, setExpandedResourceFolders] = useState<Set<string>>(() => {
-    const saved = localStorage.getItem(`expandedResourceFolders-${subjectId}`);
-    if (saved) { try { return new Set(JSON.parse(saved)); } catch { return new Set(); } }
-    return new Set();
-  });
-  const [resourceSearchQuery, setResourceSearchQuery] = useState('');
+  const [showAddResourceMenu, setShowAddResourceMenu] = useState(false);
+
+  // Resources state
+  const { data: resourceFiles = [], isLoading: resourcesLoading } = useResourceFiles(subjectId || '');
+  const createResourceFiles = useCreateResourceFiles();
+  const deleteResourceFile = useDeleteResourceFile();
+  const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
+  const [showResourceUpload, setShowResourceUpload] = useState(false);
+
+  const handleResourceUploadComplete = async (uploaded: { name: string; url: string; type: string }[]) => {
+    try {
+      await createResourceFiles.mutateAsync({
+        subjectId: subjectId || '',
+        files: uploaded.map(f => ({ subject_id: subjectId || '', name: f.name, url: f.url, file_type: f.type })),
+      });
+      setShowResourceUpload(false);
+    } catch {
+      toast.error('Erro ao guardar ficheiros.');
+    }
+  };
+  const handleResourceDelete = async (file: ResourceFile) => {
+    const ok = await confirm({
+      title: 'Apagar ficheiro',
+      description: `Tens a certeza que queres apagar "${file.name}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: 'Apagar',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      if (selectedResourceId === file.id) setSelectedResourceId(null);
+      await deleteResourceFile.mutateAsync({ id: file.id, subjectId: subjectId || '' });
+      toast.success('Ficheiro apagado.');
+    } catch {
+      toast.error('Erro ao apagar ficheiro.');
+    }
+  };
 
   // Drag-to-reorder (local session order — persists within the tab)
   const [localFolderOrder, setLocalFolderOrder] = useState<string[] | null>(null);
   const [localRootNoteOrder, setLocalRootNoteOrder] = useState<string[] | null>(null);
-  const [localResourceFolderOrder, setLocalResourceFolderOrder] = useState<string[] | null>(null);
   // Combined drag-over state — single object avoids double re-renders; ref skips redundant updates
   const [sidebarDropTarget, setSidebarDropTarget] = useState<{ id: string; pos: 'before' | 'after' } | null>(null);
   const sidebarDropTargetRef = useRef<{ id: string; pos: 'before' | 'after' } | null>(null);
@@ -296,67 +314,10 @@ export default function SubjectDetail() {
     if (subjectId) localStorage.setItem(`selectedNote-${subjectId}`, selectedId);
   }, [selectedId, subjectId]);
 
-  // Restore selected resource after data loads
-  useEffect(() => {
-    if (hasRestoredResource.current || resourcesLoading) return;
-    const savedId = localStorage.getItem(`selectedResource-${subjectId}`);
-    if (!savedId) { hasRestoredResource.current = true; return; }
-    const findInFolders = (folders: ResourceFolder[]): ResourceFile | null => {
-      for (const folder of folders) {
-        const found = folder.files.find(f => f.id === savedId);
-        if (found) return found;
-        const sub = findInFolders(folder.subfolders);
-        if (sub) return sub;
-      }
-      return null;
-    };
-    const found = rootResources.find(f => f.id === savedId) || findInFolders(resourceFolders);
-    if (found) setSelectedResource(found);
-    hasRestoredResource.current = true;
-  }, [resourcesLoading, resourceFolders, rootResources]);
-
-  // Save selected resource ID — skip until restore has run to avoid overwriting the saved value
-  useEffect(() => {
-    if (!hasRestoredResource.current) return;
-    if (subjectId) localStorage.setItem(`selectedResource-${subjectId}`, selectedResource?.id || '');
-  }, [selectedResource, subjectId]);
-
   // Persist states
   useEffect(() => {
     localStorage.setItem(`subject-tab-${subjectId}`, activeTab);
   }, [activeTab, subjectId]);
-
-  // One-time migration: localStorage → Supabase
-  useEffect(() => {
-    if (!subjectId || resourcesLoading || migrateResourcesMutation.isPending) return;
-    // Only migrate if Supabase is empty and localStorage has data
-    if (resourceFolders.length > 0 || rootResources.length > 0) return;
-
-    const savedFolders = localStorage.getItem(`resources-${subjectId}`);
-    const savedRootFiles = localStorage.getItem(`resources-root-${subjectId}`);
-    let localFolders: ResourceFolder[] = [];
-    let localRootFiles: ResourceFile[] = [];
-
-    try { if (savedFolders) localFolders = JSON.parse(savedFolders); } catch { /* ignore */ }
-    try { if (savedRootFiles) localRootFiles = JSON.parse(savedRootFiles); } catch { /* ignore */ }
-
-    if (localFolders.length === 0 && localRootFiles.length === 0) return;
-
-    migrateResourcesMutation.mutate(
-      { subjectId, folders: localFolders, rootFiles: localRootFiles },
-      {
-        onSuccess: () => {
-          localStorage.removeItem(`resources-${subjectId}`);
-          localStorage.removeItem(`resources-root-${subjectId}`);
-          localStorage.removeItem(`selectedResource-${subjectId}`);
-          toast.success('Recursos migrados para a cloud!');
-        },
-        onError: (error) => {
-          logger.error('Migration error', error);
-        },
-      },
-    );
-  }, [subjectId, resourcesLoading, resourceFolders.length, rootResources.length]);
 
   useEffect(() => {
     if (!remoteNotes || remoteNotes.length === 0) return;
@@ -367,6 +328,7 @@ export default function SubjectDetail() {
       content_type: n.content_type,
       isPinned: n.is_favorite ?? false,
       folder_id: n.folder_id || undefined,
+      parent_id: n.parent_id ?? null,
     }));
     setNotes(mapped);
     // Don't auto-select first note - show gallery view instead
@@ -376,40 +338,6 @@ export default function SubjectDetail() {
     return notes.find(n => n.id === selectedId) || null;
   }, [notes, selectedId]);
 
-  const filteredResourceFolders = useMemo(() => {
-    if (!resourceSearchQuery.trim()) return resourceFolders;
-    const filterFolder = (folder: ResourceFolder): ResourceFolder | null => {
-      const q = resourceSearchQuery.toLowerCase();
-      const folderMatches = folder.name.toLowerCase().includes(q);
-      const matchingFiles = folder.files.filter(f => f.name.toLowerCase().includes(q));
-      const matchingSubfolders = folder.subfolders.map(filterFolder).filter((s): s is ResourceFolder => s !== null);
-      if (folderMatches || matchingFiles.length > 0 || matchingSubfolders.length > 0) {
-        return { ...folder, files: folderMatches ? folder.files : matchingFiles, subfolders: folderMatches ? folder.subfolders : matchingSubfolders };
-      }
-      return null;
-    };
-    return resourceFolders.map(filterFolder).filter((f): f is ResourceFolder => f !== null);
-  }, [resourceFolders, resourceSearchQuery]);
-
-  const filteredRootResources = useMemo(() => {
-    if (!resourceSearchQuery.trim()) return rootResources;
-    const q = resourceSearchQuery.toLowerCase();
-    return rootResources.filter(f => f.name.toLowerCase().includes(q));
-  }, [rootResources, resourceSearchQuery]);
-
-  // Flat list of all resource files (for AI dialog)
-  const allResourceFiles = useMemo((): SimpleResourceFile[] => {
-    const collect = (folders: typeof resourceFolders): SimpleResourceFile[] =>
-      folders.flatMap(f => [
-        ...f.files.map(file => ({ id: file.id, name: file.name, url: file.url })),
-        ...collect(f.subfolders),
-      ]);
-    return [
-      ...rootResources.map(f => ({ id: f.id, name: f.name, url: f.url })),
-      ...collect(resourceFolders),
-    ];
-  }, [rootResources, resourceFolders]);
-
   // Derived display arrays respecting local drag-to-reorder order
   const displayFolders = useMemo(() =>
     localFolderOrder
@@ -418,17 +346,24 @@ export default function SubjectDetail() {
   [localFolderOrder, folderTree]);
 
   const displayRootNotes = useMemo(() => {
-    const base = notes.filter(n => !n.isPinned && !n.folder_id && (!searchQuery || n.title.toLowerCase().includes(searchQuery.toLowerCase())));
+    // Root notes: no folder, not pinned, no parent (sub-pages are excluded — shown under their parent)
+    const base = notes.filter(n => !n.isPinned && !n.folder_id && !n.parent_id && (!searchQuery || n.title.toLowerCase().includes(searchQuery.toLowerCase())));
     return localRootNoteOrder
       ? localRootNoteOrder.map(id => base.find(n => n.id === id)).filter((n): n is typeof base[0] => !!n)
       : base;
   }, [localRootNoteOrder, notes, searchQuery]);
 
-  const displayResourceFolders = useMemo(() =>
-    localResourceFolderOrder
-      ? localResourceFolderOrder.map(id => filteredResourceFolders.find(f => f.id === id)).filter((f): f is typeof filteredResourceFolders[0] => !!f)
-      : filteredResourceFolders,
-  [localResourceFolderOrder, filteredResourceFolders]);
+  // Map parentId → direct child notes (sub-pages)
+  const childNotesByParent = useMemo(() => {
+    const map = new Map<string, LocalNote[]>();
+    notes.forEach(n => {
+      if (n.parent_id && !n.folder_id) {
+        if (!map.has(n.parent_id)) map.set(n.parent_id, []);
+        map.get(n.parent_id)!.push(n);
+      }
+    });
+    return map;
+  }, [notes]);
 
   const reorderById = useCallback(<T extends { id: string }>(list: T[], dragId: string, overId: string, pos: 'before' | 'after'): T[] => {
     const dragged = list.find(i => i.id === dragId);
@@ -462,6 +397,7 @@ export default function SubjectDetail() {
         folder_id: newNoteFolderId || null,
         title,
         content: content as Json,
+        content_type: 'tiptap',
         is_favorite: false,
       });
       setSelectedId(created.id);
@@ -578,14 +514,35 @@ export default function SubjectDetail() {
     });
   };
 
-  const toggleResourceFolder = useCallback((id: string) => {
-    setExpandedResourceFolders(prev => {
+  const toggleNoteExpand = useCallback((noteId: string) => {
+    setExpandedNotes(prev => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(noteId)) next.delete(noteId);
+      else next.add(noteId);
       return next;
     });
   }, []);
+
+  const createSubPage = useCallback(async (parentId: string) => {
+    if (!subjectId) return;
+    try {
+      toast.loading('A criar sub-página...', { id: 'create-subpage' });
+      const content = [{ type: 'paragraph', content: [{ type: 'text', text: '' }] }];
+      const created = await createNoteMutation.mutateAsync({
+        subject_id: subjectId,
+        folder_id: null,
+        parent_id: parentId,
+        title: 'Nova página',
+        content: content as Json,
+        is_favorite: false,
+      } as Parameters<typeof createNoteMutation.mutateAsync>[0]);
+      setExpandedNotes(prev => new Set([...prev, parentId]));
+      setSelectedId(created.id);
+      toast.success('Sub-página criada!', { id: 'create-subpage' });
+    } catch (error) {
+      toast.error('Erro ao criar sub-página', { id: 'create-subpage' });
+    }
+  }, [subjectId, createNoteMutation]);
 
   // Debounced persistence of expanded folder state to avoid blocking the UI on every toggle
   useEffect(() => {
@@ -597,10 +554,10 @@ export default function SubjectDetail() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      localStorage.setItem(`expandedResourceFolders-${subjectId}`, JSON.stringify([...expandedResourceFolders]));
+      localStorage.setItem(`expandedNotes-${subjectId}`, JSON.stringify([...expandedNotes]));
     }, 400);
     return () => clearTimeout(timer);
-  }, [expandedResourceFolders, subjectId]);
+  }, [expandedNotes, subjectId]);
 
   const startRenameNote = (noteId: string, currentTitle: string) => {
     setRenameNoteId(noteId);
@@ -618,23 +575,6 @@ export default function SubjectDetail() {
     }
     setRenameNoteId(null);
     setRenameNoteTitle('');
-  };
-
-  const startRenameFile = (fileId: string, currentName: string) => {
-    setRenameFileId(fileId);
-    setRenameFileName(currentName);
-  };
-
-  const confirmRenameFile = async () => {
-    if (!renameFileId || !renameFileName.trim()) return;
-    try {
-      await renameResourceFileMutation.mutateAsync({ id: renameFileId, name: renameFileName.trim(), subjectId: subjectId || '' });
-      toast.success('Ficheiro renomeado');
-    } catch {
-      toast.error('Erro ao renomear ficheiro');
-    }
-    setRenameFileId(null);
-    setRenameFileName('');
   };
 
   const startRenameFolder = (folderId: string, currentName: string) => {
@@ -711,31 +651,6 @@ export default function SubjectDetail() {
     }, 50);
   };
 
-  const handleRestoreFile = (file: { id: string; name: string }) => {
-    setTimeout(async () => {
-      const confirmed = await confirm({
-        title: 'Restaurar ficheiro',
-        description: `"${file.name}" será movido de volta para os recursos.`,
-        confirmLabel: 'Restaurar',
-      });
-      if (!confirmed) return;
-      restoreFileMutation.mutate({ id: file.id, subjectId: subjectId || '' });
-    }, 50);
-  };
-
-  const handlePermanentDeleteFile = (file: { id: string; name: string }) => {
-    setTimeout(async () => {
-      const confirmed = await confirm({
-        title: 'Apagar definitivamente',
-        description: `"${file.name}" será apagado para sempre. Esta ação não pode ser revertida.`,
-        confirmLabel: 'Apagar definitivamente',
-        destructive: true,
-      });
-      if (!confirmed) return;
-      permanentDeleteFileMutation.mutate({ id: file.id, subjectId: subjectId || '' });
-    }, 50);
-  };
-
   const handleSeedDemoData = async () => {
     if (!subjectId) {
       toast.error('Cadeira não carregada');
@@ -765,119 +680,6 @@ export default function SubjectDetail() {
       toast.success(targetFolderId ? 'Nota movida para a pasta' : 'Nota movida para a raiz');
     } catch {
       toast.error('Erro ao mover nota');
-    }
-  };
-
-  // Move resource file between folders (drag & drop)
-  const handleMoveResourceFile = async (fileId: string, targetFolderId: string | null) => {
-    if (!subjectId) return;
-    try {
-      await moveResourceFileMutation.mutateAsync({ id: fileId, targetFolderId, subjectId });
-      toast.success(targetFolderId ? 'Ficheiro movido para a pasta' : 'Ficheiro movido para a raiz');
-    } catch {
-      toast.error('Erro ao mover ficheiro');
-    }
-  };
-
-  // Resource handlers
-  const deleteResourceFolder = (folderId: string) => {
-    if (!subjectId) return;
-    setTimeout(async () => {
-      const confirmed = await confirm({
-        title: 'Eliminar pasta',
-        description: 'Tens a certeza que queres eliminar esta pasta e todo o seu conteúdo? Esta ação não pode ser revertida.',
-        confirmLabel: 'Eliminar',
-        destructive: true,
-      });
-      if (!confirmed) return;
-      try {
-        await deleteResourceFolderMutation.mutateAsync({ id: folderId, subjectId });
-        if (selectedResource) {
-          const isInFolder = (folders: ResourceFolder[]): boolean => {
-            return folders.some(f =>
-              (f.id === folderId && f.files.some(file => file.url === selectedResource?.url)) ||
-              isInFolder(f.subfolders)
-            );
-          };
-          if (isInFolder(resourceFolders)) setSelectedResource(null);
-        }
-        toast.success('Pasta eliminada');
-      } catch {
-        toast.error('Erro ao eliminar pasta');
-      }
-    }, 200);
-  };
-
-  const deleteResourceFile = (fileId: string, _parentFolderId: string | null) => {
-    if (!subjectId) return;
-    setTimeout(async () => {
-      const confirmed = await confirm({
-        title: 'Eliminar ficheiro',
-        description: 'Tens a certeza que queres eliminar este ficheiro? Esta ação não pode ser revertida.',
-        confirmLabel: 'Eliminar',
-        destructive: true,
-      });
-      if (!confirmed) return;
-      try {
-        await deleteResourceFileMutation.mutateAsync({ id: fileId, subjectId });
-        if (selectedResource && selectedResource.id === fileId) setSelectedResource(null);
-        toast.success('Ficheiro eliminado');
-      } catch {
-        toast.error('Erro ao eliminar ficheiro');
-      }
-    }, 200);
-  };
-
-  const createResourceFolder = async () => {
-    if (!subjectId || !newResourceFolderName.trim()) {
-      toast.error(!subjectId ? 'A cadeira ainda não foi carregada.' : 'Por favor, insere um nome para a pasta.');
-      return;
-    }
-    try {
-      await createResourceFolderMutation.mutateAsync({
-        subject_id: subjectId,
-        parent_id: newResourceFolderParentId,
-        name: newResourceFolderName,
-        icon: newResourceFolderIcon,
-        color: newResourceFolderColor,
-      });
-      setNewResourceFolderName('');
-      setNewResourceFolderParentId(null);
-      setNewResourceFolderIcon('folder');
-      setNewResourceFolderColor('default');
-      setShowNewResourceFolder(false);
-      toast.success('Pasta criada!');
-    } catch {
-      toast.error('Erro ao criar pasta');
-    }
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !subjectId) return;
-    try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${subjectId}/${Date.now()}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from('resources').upload(fileName, file);
-      if (uploadError) throw uploadError;
-      const { data: { publicUrl } } = supabase.storage.from('resources').getPublicUrl(fileName);
-      await createResourceFilesMutation.mutateAsync({
-        subjectId,
-        files: [{
-          subject_id: subjectId,
-          folder_id: uploadTargetFolder,
-          name: file.name,
-          url: publicUrl,
-          file_type: fileExt || 'file',
-        }],
-      });
-      toast.success('Ficheiro carregado!');
-    } catch (error) {
-      logger.error('Upload error', error);
-      toast.error('Erro ao carregar ficheiro');
-    } finally {
-      setUploadTargetFolder(null);
-      e.target.value = '';
     }
   };
 
@@ -913,6 +715,58 @@ export default function SubjectDetail() {
     );
   }
 
+  // Recursive note render: NoteItem + sub-pages tree
+  const renderSidebarNote = (n: LocalNote, depth = 0): React.ReactNode => {
+    const children = childNotesByParent.get(n.id) ?? [];
+    const isExpanded = expandedNotes.has(n.id);
+    const noteJsx = (
+      <NoteItem
+        note={n}
+        isSelected={selectedId === n.id}
+        onSelect={() => selectNote(n.id)}
+        onTogglePin={e => togglePin(n.id, e)}
+        onDelete={e => deleteNote(n.id, e)}
+        onRename={() => startRenameNote(n.id, n.title)}
+        hasChildren={children.length > 0}
+        isExpanded={isExpanded}
+        onToggleExpand={() => toggleNoteExpand(n.id)}
+        onCreateSubPage={() => createSubPage(n.id)}
+        isReadMode={isReadMode}
+      />
+    );
+    return (
+      <div key={n.id} style={depth > 0 ? { paddingLeft: `${depth * 14}px` } : undefined}>
+        {depth === 0 ? (
+          <div
+            onDragOver={e => {
+              if (!e.dataTransfer.types.includes('application/note-id')) return;
+              e.preventDefault(); e.stopPropagation();
+              const rect = e.currentTarget.getBoundingClientRect();
+              setDropTarget(n.id, e.clientY < rect.top + rect.height / 2 ? 'before' : 'after');
+            }}
+            onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropTarget(null); }}
+            onDrop={e => {
+              const noteId = e.dataTransfer.getData('application/note-id');
+              const srcFolder = e.dataTransfer.getData('application/note-folder');
+              if (noteId && noteId !== n.id && srcFolder === '') {
+                e.preventDefault(); e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                const pos: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+                setLocalRootNoteOrder(reorderById(displayRootNotes, noteId, n.id, pos).map(x => x.id));
+                setDropTarget(null);
+              }
+            }}
+          >
+            {sidebarDropTarget?.id === n.id && sidebarDropTarget.pos === 'before' && <div className="sidebar-drop-indicator" />}
+            {noteJsx}
+            {sidebarDropTarget?.id === n.id && sidebarDropTarget.pos === 'after' && <div className="sidebar-drop-indicator" />}
+          </div>
+        ) : noteJsx}
+        {isExpanded && children.map(child => renderSidebarNote(child, depth + 1))}
+      </div>
+    );
+  };
+
   // Notes sidebar content rendered inside AppSidebar
   const notesSidebarContent = (
     <div className="flex flex-col h-full min-h-0">
@@ -921,7 +775,7 @@ export default function SubjectDetail() {
         <button
           onClick={() => setActiveTab('notas')}
           className={cn(
-            "flex-1 flex items-center justify-center gap-1.5 px-2 text-[14px] font-semibold relative transition-colors duration-150",
+            "flex-1 flex items-center justify-center gap-1.5 px-2 text-[13px] font-semibold relative transition-colors duration-150",
             activeTab === 'notas'
               ? "text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
               : "text-foreground/40 hover:text-foreground/65"
@@ -932,7 +786,7 @@ export default function SubjectDetail() {
         <button
           onClick={() => setActiveTab('recursos')}
           className={cn(
-            "flex-1 flex items-center justify-center gap-1.5 px-2 text-[14px] font-semibold relative transition-colors duration-150",
+            "flex-1 flex items-center justify-center gap-1.5 px-2 text-[13px] font-semibold relative transition-colors duration-150",
             activeTab === 'recursos'
               ? "text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
               : "text-foreground/40 hover:text-foreground/65"
@@ -940,7 +794,6 @@ export default function SubjectDetail() {
         >
           Recursos
         </button>
-
       </div>
 
       {/* Notes / folders tree */}
@@ -1018,148 +871,46 @@ export default function SubjectDetail() {
                 onDragOver={e => { if (e.dataTransfer.types.includes('application/note-id')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }}
                 onDrop={e => { e.preventDefault(); const noteId = e.dataTransfer.getData('application/note-id'); const src = e.dataTransfer.getData('application/note-folder'); if (noteId && src) handleMoveNote(noteId, null); }}
               >
-                {displayRootNotes.map(n => (
-                  <div
-                    key={n.id}
-                    onDragOver={e => {
-                      if (!e.dataTransfer.types.includes('application/note-id')) return;
-                      e.preventDefault(); e.stopPropagation();
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      setDropTarget(n.id, e.clientY < rect.top + rect.height / 2 ? 'before' : 'after');
-                    }}
-                    onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropTarget(null); }}
-                    onDrop={e => {
-                      const noteId = e.dataTransfer.getData('application/note-id');
-                      const srcFolder = e.dataTransfer.getData('application/note-folder');
-                      if (noteId && noteId !== n.id && srcFolder === '') {
-                        e.preventDefault(); e.stopPropagation();
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        const pos: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-                        setLocalRootNoteOrder(reorderById(displayRootNotes, noteId, n.id, pos).map(x => x.id));
-                        setDropTarget(null);
-                      }
-                    }}
-                  >
-                    {sidebarDropTarget?.id === n.id && sidebarDropTarget.pos === 'before' && <div className="sidebar-drop-indicator" />}
-                    <NoteItem note={n} isSelected={selectedId === n.id} onSelect={() => selectNote(n.id)} onTogglePin={e => togglePin(n.id, e)} onDelete={e => deleteNote(n.id, e)} onRename={() => startRenameNote(n.id, n.title)} isReadMode={isReadMode} />
-                    {sidebarDropTarget?.id === n.id && sidebarDropTarget.pos === 'after' && <div className="sidebar-drop-indicator" />}
-                  </div>
-                ))}
+                {displayRootNotes.map(n => renderSidebarNote(n, 0))}
               </div>
             </div>
           )}
         </div>
       )}
 
-      {/* Search + upload (recursos only) */}
+      {/* Resources file list in sidebar */}
       {activeTab === 'recursos' && (
-        <div className="flex items-center gap-1 px-2 h-11 border-b border-border/30 shrink-0">
-          <div className="relative flex-1 min-w-0">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-foreground/25 pointer-events-none" />
-            <Input
-              placeholder="Pesquisar..."
-              className="pl-6 h-7 text-[13px] border-0 bg-transparent focus:bg-foreground/[0.04] focus:ring-0 rounded-[3px] placeholder:text-foreground/25 transition-colors duration-100"
-              value={resourceSearchQuery}
-              onChange={e => setResourceSearchQuery(e.target.value)}
-            />
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="notion-action-btn w-6 h-6 shrink-0 !text-foreground/70 !bg-foreground/[0.06] hover:!bg-foreground/[0.1]">
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem onClick={() => { setShowMultiUpload(true); setUploadTargetFolder(null); }}>
-                <Upload className="mr-2 h-3.5 w-3.5" />
-                Carregar ficheiros
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => { setNewResourceFolderParentId(null); setShowNewResourceFolder(true); }}>
-                <FolderPlus className="mr-2 h-3.5 w-3.5" />
-                Nova pasta
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      )}
-
-      {/* Resource folders tree */}
-      {activeTab === 'recursos' && (
-        <div className="flex-1 overflow-y-auto overflow-x-hidden py-1 px-2 notion-sidebar-list">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-3 pb-1 px-2 notion-sidebar-list">
           {resourcesLoading ? (
             <div className="space-y-0.5 px-1 py-1">
-              {[1, 2, 3].map(i => <div key={i} className="h-[27px] rounded-[4px] bg-foreground/[0.05] modern-skeleton" />)}
+              {[1,2,3].map(i => <div key={i} className="h-[27px] rounded-[4px] bg-foreground/[0.05] modern-skeleton" />)}
+            </div>
+          ) : resourceFiles.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-8 px-3 text-center">
+              <Upload className="h-8 w-8 text-foreground/20 mb-2" />
+              <p className="text-[12px] text-foreground/40">Sem recursos ainda</p>
             </div>
           ) : (
             <div className="modern-notes-appear">
-              {filteredResourceFolders.length === 0 && filteredRootResources.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-8 px-3 text-center">
-                  <Upload className="h-10 w-10 text-foreground/30 mb-3" />
-                  <p className="text-sm text-foreground/50 mb-3">Nenhum recurso ainda</p>
-                  <button onClick={() => { setShowMultiUpload(true); setUploadTargetFolder(null); }} className="notion-item justify-center text-foreground/55 hover:text-foreground">
-                    <Plus className="h-3.5 w-3.5 mr-1" /><span className="text-sm">Carregar ficheiro</span>
-                  </button>
-                </div>
-              )}
-              {displayResourceFolders.map(folder => (
-                <div
-                  key={folder.id}
-                  onDragOver={e => {
-                    if (!e.dataTransfer.types.includes('application/resource-folder-id')) return;
-                    e.preventDefault(); e.stopPropagation();
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    setDropTarget(folder.id, e.clientY < rect.top + rect.height / 2 ? 'before' : 'after');
-                  }}
-                  onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropTarget(null); }}
-                  onDrop={e => {
-                    if (!e.dataTransfer.types.includes('application/resource-folder-id')) return;
-                    e.preventDefault(); e.stopPropagation();
-                    const dragId = e.dataTransfer.getData('application/resource-folder-id');
-                    if (dragId && dragId !== folder.id) {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const pos: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-                      setLocalResourceFolderOrder(reorderById(displayResourceFolders, dragId, folder.id, pos).map(f => f.id));
-                    }
-                    setDropTarget(null);
-                  }}
-                >
-                  {sidebarDropTarget?.id === folder.id && sidebarDropTarget.pos === 'before' && <div className="sidebar-drop-indicator" />}
-                  <ResourceFolderItem
-                    folder={folder}
-                    expanded={expandedResourceFolders.has(folder.id)}
-                    onToggle={() => toggleResourceFolder(folder.id)}
-                    selectedResourceUrl={selectedResource?.url}
-                    onResourceSelect={setSelectedResource}
-                    onUpload={(folderId) => { setUploadTargetFolder(folderId); setShowMultiUpload(true); }}
-                    onCreateSubfolder={(parentId) => { setNewResourceFolderParentId(parentId); setShowNewResourceFolder(true); }}
-                    onDeleteFolder={deleteResourceFolder}
-                    onDeleteFile={deleteResourceFile}
-                    onRenameFile={startRenameFile}
-                    getFolderIcon={getFolderIcon}
-                    getFolderColor={getFolderColor}
-                    expandedFolders={expandedResourceFolders}
-                    toggleFolder={toggleResourceFolder}
-                    onMoveFile={handleMoveResourceFile}
-                  />
-                  {sidebarDropTarget?.id === folder.id && sidebarDropTarget.pos === 'after' && <div className="sidebar-drop-indicator" />}
-                </div>
-              ))}
-              {filteredRootResources.map(file => (
+              {resourceFiles.map(file => (
                 <div
                   key={file.id}
-                  className={cn("notion-item notion-item--note cursor-grab active:cursor-grabbing", selectedResource?.id === file.id && "notion-item--selected")}
-                  onClick={() => setSelectedResource(file)}
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData('application/resource-file-id', file.id);
-                    e.dataTransfer.setData('application/resource-file-folder', '');
-                    e.dataTransfer.effectAllowed = 'move';
-                    (e.currentTarget as HTMLElement).classList.add('opacity-50');
-                  }}
-                  onDragEnd={(e) => { (e.currentTarget as HTMLElement).classList.remove('opacity-50'); }}
+                  role="button"
+                  className={cn('notion-item notion-item--note group', selectedResourceId === file.id && 'notion-item--selected')}
+                  onClick={() => setSelectedResourceId(file.id === selectedResourceId ? null : file.id)}
                 >
-                  <File className="notion-item-icon" />
+                  <span className="notion-chevron-placeholder" />
+                  {getResourceIcon(file.type)}
                   <span className="notion-item-title">{file.name}</span>
+                  <div className="notion-item-actions">
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleResourceDelete(file); }}
+                      className="notion-action-btn text-muted-foreground hover:text-destructive"
+                      title="Apagar"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1170,7 +921,7 @@ export default function SubjectDetail() {
       {/* Trash panel */}
       {activeTab === 'lixo' && (
         <div className="flex-1 overflow-y-auto overflow-x-hidden py-2 px-2 notion-sidebar-list">
-          {trashedNotes.length === 0 && trashedFiles.length === 0 ? (
+          {trashedNotes.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 px-3 text-center">
               <Trash2 className="h-12 w-12 text-foreground/35 mb-3" />
               <p className="text-base font-medium text-foreground/60">Lixo vazio</p>
@@ -1205,26 +956,6 @@ export default function SubjectDetail() {
                   </button>
                 </div>
               ))}
-              {trashedFiles.map(file => (
-                <div key={file.id} className="notion-item group">
-                  <File className="notion-item-icon opacity-60" />
-                  <span className="notion-item-title opacity-75 flex-1 truncate">{file.name}</span>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleRestoreFile(file); }}
-                    title="Restaurar"
-                    className="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-primary hover:bg-primary/10 transition-all shrink-0"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handlePermanentDeleteFile(file); }}
-                    title="Apagar definitivamente"
-                    className="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-destructive hover:bg-destructive/10 transition-all shrink-0"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
             </div>
           )}
         </div>
@@ -1241,14 +972,14 @@ export default function SubjectDetail() {
             <div className="border-b border-border/20">
               <button
                 onClick={() => { createNote(); setShowAddMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-[14px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
               >
                 <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span>Nova nota</span>
               </button>
               <button
                 onClick={() => { setNewFolderParentId(null); setShowNewFolder(true); setShowAddMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-[14px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
               >
                 <FolderPlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span>Nova pasta</span>
@@ -1264,13 +995,41 @@ export default function SubjectDetail() {
               <Plus className={cn("h-3.5 w-3.5 shrink-0 transition-transform duration-200", showAddMenu && "rotate-45")} />
               <span>Adicionar</span>
             </button>
-            <div className="w-px h-4 bg-border/40 mx-0.5" />
+          </div>
+        </div>
+      )}
+
+      {/* Resources bottom action bar */}
+      {activeTab === 'recursos' && (
+        <div className="shrink-0 border-t border-border/30">
+          <div
+            className="overflow-hidden transition-all duration-200 ease-out"
+            style={{ maxHeight: showAddResourceMenu ? '80px' : '0px', opacity: showAddResourceMenu ? 1 : 0 }}
+          >
+            <div className="border-b border-border/20">
+              <button
+                onClick={() => { setShowResourceUpload(true); setShowAddResourceMenu(false); }}
+                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
+              >
+                <Upload className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span>Carregar recurso</span>
+              </button>
+              <button
+                onClick={() => { setShowAddResourceMenu(false); }}
+                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
+              >
+                <FolderPlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span>Nova pasta</span>
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center">
             <button
-              onClick={() => setShowAiDialog(true)}
-              title="Gerar nota com IA"
-              className="flex items-center justify-center w-10 h-10 text-muted-foreground/50 hover:text-primary hover:bg-primary/[0.06] transition-colors"
+              onClick={() => setShowAddResourceMenu(v => !v)}
+              className="flex-1 flex items-center gap-2 px-4 py-2.5 text-[14px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
             >
-              <WandSparkles className="h-3.5 w-3.5" />
+              <Plus className={cn("h-3.5 w-3.5 shrink-0 transition-transform duration-200", showAddResourceMenu && "rotate-45")} />
+              <span>Adicionar</span>
             </button>
           </div>
         </div>
@@ -1282,7 +1041,7 @@ export default function SubjectDetail() {
           onClick={() => setActiveTab(activeTab === 'lixo' ? 'notas' : 'lixo')}
           title="Apagados"
           className={cn(
-            "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-[16px] font-medium transition-colors duration-150 relative",
+            "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-ui-nav font-medium transition-colors duration-150 relative",
             activeTab === 'lixo'
               ? "text-foreground bg-foreground/[0.07]"
               : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
@@ -1290,7 +1049,7 @@ export default function SubjectDetail() {
         >
           <Trash2 className="h-[18px] w-[18px] shrink-0" />
           <span>Apagados</span>
-          {(trashedNotes.length + trashedFiles.length) > 0 && (
+          {trashedNotes.length > 0 && (
             <span className="ml-auto w-1.5 h-1.5 rounded-full bg-destructive/60" />
           )}
         </button>
@@ -1311,32 +1070,22 @@ export default function SubjectDetail() {
         onMobileOpenChange={setMobileSidebarOpen}
         navContent={notesSidebarContent}
         onBack={() => navigate('/cadeiras')}
+        pageTitle={subject?.name || 'Cadeira'}
+        headerRight={
+          <div className="flex items-center gap-1.5">
+            {isSaving && (
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span className="text-[12px]">A guardar...</span>
+              </div>
+            )}
+          </div>
+        }
       />
       <div
         className="flex-1 flex flex-col overflow-hidden"
         style={{ marginLeft: isMobile ? 0 : sidebarWidth }}
       >
-        {/* Top bar — subject name + right-side actions only */}
-        <div className="relative h-16 px-4 md:px-6 flex items-center justify-end border-b border-border shrink-0 bg-card">
-          <h1 className="absolute inset-0 flex items-center justify-center text-base md:text-lg font-semibold text-foreground pointer-events-none px-4 truncate">
-            {subject?.name || 'Cadeira'}
-          </h1>
-          <div className="flex items-center gap-2 z-10">
-            {isSaving && (
-              <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span className="text-xs">A guardar...</span>
-              </div>
-            )}
-            {activeTab === 'avaliacoes' && (
-              <Button size="sm" variant="outline" onClick={() => gradesTabRef.current?.openNewGrade()} className="h-8 px-3 text-xs">
-                <Plus className="h-3.5 w-3.5 mr-1.5" />
-                Nova
-              </Button>
-            )}
-          </div>
-        </div>
-
         {/* Content area — all tabs kept mounted, animated with opacity + translate */}
         <div className="relative flex-1 min-h-0 overflow-hidden w-full">
           <div className={cn(
@@ -1370,15 +1119,18 @@ export default function SubjectDetail() {
               folderTree={folderTree}
               expandedFolders={expandedFolders}
               toggleFolder={toggleFolder}
+              expandedNotes={expandedNotes}
+              onToggleNoteExpand={toggleNoteExpand}
+              onCreateSubPage={createSubPage}
               isReadMode={isReadMode}
               isLoading={notesLoading || subjectLoading || foldersLoading}
               getFolderIcon={getFolderIcon}
               getFolderColor={getFolderColor}
               subjectId={subjectId}
-              activeTab={activeTab}
-              onTabChange={setActiveTab}
+              activeTab='notas'
+              onTabChange={setActiveTab as (tab: 'notas' | 'avaliacoes') => void}
               hideSidebar
-              onGenerateWithAi={() => setShowAiDialog(true)}
+              subjectName={subject?.name}
             />
           </div>
 
@@ -1389,37 +1141,12 @@ export default function SubjectDetail() {
               : 'opacity-0 translate-y-1 z-0 pointer-events-none'
           )}>
             <ResourcesTab
-              resourceFolders={resourceFolders}
-              rootResources={rootResources}
-              selectedResource={selectedResource}
-              onResourceSelect={setSelectedResource}
-              onUpload={(folderId) => {
-                setUploadTargetFolder(folderId);
-                setShowMultiUpload(true);
-              }}
-              onCreateFolder={(parentId) => {
-                setShowNewResourceFolder(true);
-              }}
-              onDeleteFolder={deleteResourceFolder}
-              onDeleteFile={deleteResourceFile}
-              onRenameFile={startRenameFile}
-              getFolderIcon={getFolderIcon}
-              getFolderColor={getFolderColor}
-              onMoveFile={handleMoveResourceFile}
-              activeTab={activeTab}
-              onTabChange={setActiveTab}
-              hideSidebar
-              subjectId={subjectId}
+              resourceFiles={resourceFiles}
+              selectedFileId={selectedResourceId}
+              onSelectFile={setSelectedResourceId}
+              onUpload={() => setShowResourceUpload(true)}
+              subjectName={subject?.name}
             />
-          </div>
-
-          <div className={cn(
-            "absolute inset-0 overflow-hidden transition-[opacity,transform] duration-200 ease-out",
-            activeTab === 'avaliacoes'
-              ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
-              : 'opacity-0 translate-y-1 z-0 pointer-events-none'
-          )}>
-            <GradesTab ref={gradesTabRef} subjectId={subjectId || ''} />
           </div>
 
           <div className={cn(
@@ -1438,10 +1165,11 @@ export default function SubjectDetail() {
                 </div>
                 <div className="flex-1 overflow-y-auto px-[7.5%] py-6">
                   <div className="w-full bg-background rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.06),0_6px_24px_rgba(0,0,0,0.08)] min-h-full pb-20 overflow-hidden opacity-80">
-                    <SimpleEditor
+                    <BlockEditor
                       key={previewTrashNote.id}
                       content={previewTrashNote.content}
                       readOnly
+                      onChange={() => {}}
                     />
                   </div>
                 </div>
@@ -1455,15 +1183,6 @@ export default function SubjectDetail() {
           </div>
         </div>
       </div>
-
-      {/* Hidden file input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        className="hidden"
-        accept=".pdf,.ppt,.pptx,.doc,.docx"
-        onChange={handleFileUpload}
-      />
 
       {/* New note dialog */}
       <Dialog open={showNewNote} onOpenChange={setShowNewNote}>
@@ -1515,31 +1234,6 @@ export default function SubjectDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* New resource folder dialog */}
-      <Dialog open={showNewResourceFolder} onOpenChange={setShowNewResourceFolder}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Nova pasta {newResourceFolderParentId && '(subpasta)'}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div className="flex flex-col gap-2">
-              <Label>Nome da pasta</Label>
-              <Input
-                value={newResourceFolderName}
-                onChange={(e) => setNewResourceFolderName(e.target.value)}
-                placeholder="Ex: Slides, Exercícios, Exames"
-                onKeyDown={(e) => e.key === 'Enter' && createResourceFolder()}
-                autoFocus
-              />
-            </div>
-            <div className="flex gap-2 justify-end">
-              <Button variant="ghost" onClick={() => setShowNewResourceFolder(false)}>Cancelar</Button>
-              <Button onClick={createResourceFolder}>Criar</Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {/* Rename note dialog */}
       <Dialog open={!!renameNoteId} onOpenChange={(open) => !open && setRenameNoteId(null)}>
         <DialogContent>
@@ -1560,31 +1254,6 @@ export default function SubjectDetail() {
             <div className="flex gap-2 justify-end">
               <Button variant="ghost" onClick={() => setRenameNoteId(null)}>Cancelar</Button>
               <Button onClick={confirmRenameNote}>Guardar</Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Rename file dialog */}
-      <Dialog open={!!renameFileId} onOpenChange={(open) => !open && setRenameFileId(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Renomear ficheiro</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div>
-              <Label>Novo nome</Label>
-              <Input
-                value={renameFileName}
-                onChange={(e) => setRenameFileName(e.target.value)}
-                placeholder="Nome do ficheiro"
-                onKeyDown={(e) => e.key === 'Enter' && confirmRenameFile()}
-                autoFocus
-              />
-            </div>
-            <div className="flex gap-2 justify-end">
-              <Button variant="ghost" onClick={() => setRenameFileId(null)}>Cancelar</Button>
-              <Button onClick={confirmRenameFile}>Guardar</Button>
             </div>
           </div>
         </DialogContent>
@@ -1615,69 +1284,23 @@ export default function SubjectDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* Confirm dialog */}
-      {confirmDialogJsx}
-
-      {/* Multi-file upload dialog */}
-      <Dialog open={showMultiUpload} onOpenChange={setShowMultiUpload}>
-        <DialogContent className="sm:max-w-lg">
+      {/* Resource upload dialog */}
+      <Dialog open={showResourceUpload} onOpenChange={setShowResourceUpload}>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>
-              Carregar ficheiros
-              {uploadTargetFolder && (
-                <span className="text-muted-foreground font-normal ml-2">
-                  (para pasta)
-                </span>
-              )}
-            </DialogTitle>
+            <DialogTitle>Carregar ficheiros</DialogTitle>
           </DialogHeader>
           <MultiFileUpload
             subjectId={subjectId || ''}
-            targetFolderId={uploadTargetFolder}
-            onClose={() => {
-              setShowMultiUpload(false);
-              setUploadTargetFolder(null);
-            }}
-            onUploadComplete={(uploadedFiles) => {
-              if (!subjectId) return;
-              const fileRecords = uploadedFiles.map(f => ({
-                subject_id: subjectId,
-                folder_id: uploadTargetFolder,
-                name: f.name,
-                url: f.url,
-                file_type: f.type || 'file',
-              }));
-
-              createResourceFilesMutation.mutate(
-                { subjectId, files: fileRecords },
-                {
-                  onSuccess: () => {
-                    setShowMultiUpload(false);
-                    setUploadTargetFolder(null);
-                  },
-                  onError: () => {
-                    toast.error('Erro ao guardar ficheiros');
-                  },
-                },
-              );
-            }}
+            onUploadComplete={handleResourceUploadComplete}
+            onClose={() => setShowResourceUpload(false)}
           />
         </DialogContent>
       </Dialog>
 
-      {/* AI Note Generator Dialog */}
-      {subjectId && (
-        <AiNoteGeneratorDialog
-          open={showAiDialog}
-          onOpenChange={setShowAiDialog}
-          subjectId={subjectId}
-          resources={allResourceFiles}
-          onNoteCreated={(noteId) => {
-            setSelectedId(noteId);
-            setActiveTab('notas');
-          }}
-        />
-      )}
+      {/* Confirm dialog */}
+      {confirmDialogJsx}
+
     </div>
   );
 }

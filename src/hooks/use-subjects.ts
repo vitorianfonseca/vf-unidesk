@@ -45,6 +45,14 @@ export const useSubject = (id: string) => {
   });
 };
 
+export const useSubjectBySlug = (slug: string) => {
+  return useQuery({
+    queryKey: ['subjects', 'slug', slug],
+    queryFn: () => subjectsService.getBySlug(slug),
+    enabled: !!slug,
+  });
+};
+
 export const useSubjectByCode = (code: string) => {
   return useQuery({
     queryKey: ['subjects', 'code', code],
@@ -65,7 +73,7 @@ export const useCreateSubject = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (subject: Omit<Subject, 'id' | 'created_at' | 'updated_at' | 'user_id'>) =>
+    mutationFn: (subject: Omit<Subject, 'id' | 'created_at' | 'updated_at' | 'user_id' | 'slug'>) =>
       subjectsService.create(subject),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subjects'] });

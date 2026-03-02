@@ -284,7 +284,7 @@ export default function Subjects() {
                   animationFillMode: 'backwards',
                   borderLeft: `3px solid ${subjectColor}`,
                 }}
-                onClick={() => navigate(`/cadeiras/${subject.id}`)}
+                onClick={() => navigate(`/cadeiras/${subject.slug}`)}
               >
                 <div className="flex items-start gap-3">
                   <div

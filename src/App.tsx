@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { syncAISettingsFromCloud } from "@/lib/ai-settings";
 import { useProfile } from "@/hooks/useProfile";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { ColorThemeProvider } from "@/hooks/useColorTheme";
@@ -12,6 +13,7 @@ import { FontSizeProvider } from "@/hooks/useFontSize";
 import { LanguageProvider, useLanguage } from "@/hooks/useLanguage";
 import { ErrorBoundary } from "./pages/ErrorBoundary";
 import { PageErrorBoundary } from "@/components/error";
+import { BugReportButton } from "@/components/feedback/BugReportButton";
 import { Loader2 } from "lucide-react";
 
 // Critical pages - loaded immediately
@@ -69,6 +71,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { profile, loading: profileLoading } = useProfile();
   const { t } = useLanguage();
 
+  // Sync AI settings from Supabase → localStorage once per login
+  useEffect(() => {
+    if (user?.id) syncAISettingsFromCloud();
+  }, [user?.id]);
+
   if (loading || profileLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -101,7 +108,7 @@ const AppRoutes = () => (
       <Route path="/trabalhos" element={<ProtectedRoute><PageErrorBoundary pageName="Trabalhos"><Assignments /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/notas" element={<ProtectedRoute><PageErrorBoundary pageName="Notas"><Grades /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/cadeiras" element={<ProtectedRoute><PageErrorBoundary pageName="Cadeiras"><Subjects /></PageErrorBoundary></ProtectedRoute>} />
-      <Route path="/cadeiras/:id" element={<ProtectedRoute><PageErrorBoundary pageName="Detalhe da Cadeira"><SubjectDetail /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/cadeiras/:slug" element={<ProtectedRoute><PageErrorBoundary pageName="Detalhe da Cadeira"><SubjectDetail /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/plano" element={<ProtectedRoute><PageErrorBoundary pageName="Plano de Estudos"><StudyPlan /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/presencas" element={<ProtectedRoute><PageErrorBoundary pageName="Presenças"><Attendance /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/definicoes" element={<ProtectedRoute><PageErrorBoundary pageName="Definições"><Settings /></PageErrorBoundary></ProtectedRoute>} />
@@ -125,6 +132,7 @@ const App = () => (
               <AuthProvider>
                 <LanguageProvider>
                   <AppRoutes />
+                  <BugReportButton />
                 </LanguageProvider>
               </AuthProvider>
             </BrowserRouter>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,10 +21,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
-import { User, Bell, Palette, Save, LogOut, Loader2, ArrowLeft, Bot, Eye, EyeOff, ExternalLink } from 'lucide-react';
+import { User, Bell, Palette, Loader2, ArrowLeft, Bot, Eye, EyeOff, ExternalLink, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Institution } from '@/services/institutions.service';
 import { ColorPicker } from '@/components/ui/color-picker';
+import { saveAISettings, getApiKey } from '@/lib/ai-settings';
+import { supabase } from '@/integrations/supabase/client';
 
 type SettingsFormData = z.infer<typeof settingsSchema>;
 
@@ -56,32 +58,29 @@ export default function Settings() {
   const returnTo = (location.state as { returnTo?: string } | null)?.returnTo;
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState('');
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // AI settings state
-  const [aiProvider, setAiProvider] = useState<'gemini' | 'openai'>(
-    () => (localStorage.getItem('ai_provider') || 'gemini') as 'gemini' | 'openai'
-  );
+  // AI settings state (Claude only)
   const [aiApiKey, setAiApiKey] = useState('');
+  const [savedAiApiKey, setSavedAiApiKey] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
-  // Track the last-saved values to show/hide the save button
-  const [savedAiKey, setSavedAiKey] = useState('');
-  const [savedAiProvider, setSavedAiProvider] = useState<'gemini' | 'openai'>(
-    () => (localStorage.getItem('ai_provider') || 'gemini') as 'gemini' | 'openai'
-  );
 
   useEffect(() => {
-    const key = localStorage.getItem('ai_api_key') || '';
-    setAiApiKey(key);
-    setSavedAiKey(key);
+    const loadKey = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const meta = user?.user_metadata ?? {};
+      const key = (meta['ai_api_key_claude'] as string | undefined) || getApiKey();
+      setAiApiKey(key);
+      setSavedAiApiKey(key);
+    };
+    loadKey();
   }, []);
 
-  const aiHasUnsavedChanges = aiApiKey !== savedAiKey || aiProvider !== savedAiProvider;
+  const aiHasUnsavedChanges = aiApiKey !== savedAiApiKey;
 
-  const handleSaveApiKey = () => {
-    localStorage.setItem('ai_api_key', aiApiKey);
-    localStorage.setItem('ai_provider', aiProvider);
-    setSavedAiKey(aiApiKey);
-    setSavedAiProvider(aiProvider);
+  const handleSaveApiKey = async () => {
+    await saveAISettings(aiApiKey);
+    setSavedAiApiKey(aiApiKey);
     toast.success('Chave API guardada');
   };
 
@@ -128,45 +127,48 @@ export default function Settings() {
     }
   }, [profile, form, theme, language]);
 
+  // Auto-save profile whenever form values change (debounced 900ms)
+  useEffect(() => {
+    if (!profile) return;
+    const subscription = form.watch(() => {
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = setTimeout(async () => {
+        const data = form.getValues();
+        setSaving(true);
+        await updateProfile({
+          first_name: data.firstName || null,
+          last_name: data.lastName || null,
+          university: data.university || null,
+          course: data.course || null,
+          academic_year: data.academicYear ? parseInt(data.academicYear) : null,
+          current_semester: data.currentSemester ? parseInt(data.currentSemester) : null,
+          theme: data.theme,
+          language: data.language,
+          email_notifications: data.emailNotifications,
+          push_notifications: data.pushNotifications,
+        });
+        setSaving(false);
+      }, 900);
+    });
+    return () => {
+      subscription.unsubscribe();
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    };
+  }, [profile, form, updateProfile]);
+
   const handleAvatarUpload = async (url: string) => {
     setAvatarUrl(url);
     await updateProfile({ avatar_url: url });
   };
 
-  const handleSave = form.handleSubmit(async (data) => {
-    setSaving(true);
-
-    // Always persist AI settings when saving — even if the dedicated AI "Guardar" button wasn't clicked
-    localStorage.setItem('ai_api_key', aiApiKey);
-    localStorage.setItem('ai_provider', aiProvider);
-    setSavedAiKey(aiApiKey);
-    setSavedAiProvider(aiProvider);
-
-    const { error } = await updateProfile({
-      first_name: data.firstName || null,
-      last_name: data.lastName || null,
-      university: data.university || null,
-      course: data.course || null,
-      academic_year: data.academicYear ? parseInt(data.academicYear) : null,
-      current_semester: data.currentSemester ? parseInt(data.currentSemester) : null,
-      theme: data.theme,
-      language: data.language,
-      email_notifications: data.emailNotifications,
-      push_notifications: data.pushNotifications,
-    });
-
-    if (error) {
-      toast.error('Erro ao guardar definições');
-    } else {
-      toast.success('Definições guardadas com sucesso');
-    }
-
-    setSaving(false);
-  });
-
   const handleSignOut = async () => {
     await signOut();
     navigate('/auth');
+  };
+
+  const handleRedoOnboarding = async () => {
+    await updateProfile({ onboarding_completed: false });
+    navigate('/onboarding');
   };
 
   if (loading) {
@@ -269,7 +271,7 @@ export default function Settings() {
                           <SelectItem key={inst.id} value={inst.name}>
                             <div className="flex items-center gap-2">
                               {inst.abbreviation && <span className="font-medium">{inst.abbreviation}</span>}
-                              <span className={inst.abbreviation ? "text-muted-foreground" : ""}>{inst.abbreviation ? `- ${inst.name}` : inst.name}</span>
+                              <span className={inst.abbreviation ? "opacity-60" : ""}>{inst.abbreviation ? `– ${inst.name}` : inst.name}</span>
                             </div>
                           </SelectItem>
                         ))}
@@ -537,70 +539,38 @@ export default function Settings() {
             </div>
             <div>
               <h2 className="font-semibold text-foreground">Inteligência Artificial</h2>
-              <p className="text-sm text-muted-foreground">Configura a geração de notas com IA</p>
+              <p className="text-sm text-muted-foreground">Configura a chave API para o plano de estudos</p>
             </div>
           </div>
 
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Fornecedor</Label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAiProvider('gemini')}
-                  className={cn(
-                    'flex items-center gap-3 p-3 rounded-lg border text-left transition-all',
-                    aiProvider === 'gemini'
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border bg-secondary/30 hover:border-primary/40'
-                  )}
-                >
-                  <div className="w-7 h-7 rounded-md bg-[#4285f4] flex items-center justify-center shrink-0">
-                    <span className="text-white text-xs font-bold">G</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground">Gemini Flash</p>
-                    <p className="text-xs text-muted-foreground">Gratuito</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAiProvider('openai')}
-                  className={cn(
-                    'flex items-center gap-3 p-3 rounded-lg border text-left transition-all',
-                    aiProvider === 'openai'
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border bg-secondary/30 hover:border-primary/40'
-                  )}
-                >
-                  <div className="w-7 h-7 rounded-md bg-[#10a37f] flex items-center justify-center shrink-0">
-                    <span className="text-white text-xs font-bold">AI</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground">GPT-4o</p>
-                    <p className="text-xs text-muted-foreground">OpenAI</p>
-                  </div>
-                </button>
+            <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-secondary/30">
+              <div className="w-7 h-7 rounded-md bg-[#CC785C] flex items-center justify-center shrink-0">
+                <span className="text-white text-xs font-bold">C</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground">Claude (Anthropic)</p>
+                <p className="text-xs text-muted-foreground">Usado para gerar o plano de estudos</p>
               </div>
               <a
-                href={aiProvider === 'openai' ? 'https://platform.openai.com/api-keys' : 'https://aistudio.google.com/apikey'}
+                href="https://console.anthropic.com/settings/keys"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-primary hover:underline w-fit"
+                className="flex items-center gap-1 text-xs text-primary hover:underline shrink-0"
               >
-                Obter chave {aiProvider === 'openai' ? 'OpenAI' : 'Gemini'} <ExternalLink className="h-3 w-3" />
+                Obter chave <ExternalLink className="h-3 w-3" />
               </a>
             </div>
 
             <div className="space-y-2">
-              <Label>Chave API ({aiProvider === 'openai' ? 'OpenAI' : 'Gemini'})</Label>
+              <Label>Chave API (Anthropic)</Label>
               <div className="flex gap-2">
                 <div className="relative flex-1">
                   <Input
                     type={showApiKey ? 'text' : 'password'}
                     value={aiApiKey}
                     onChange={(e) => setAiApiKey(e.target.value)}
-                    placeholder={aiProvider === 'openai' ? 'sk-...' : 'AIza...'}
+                    placeholder="sk-ant-..."
                     className="pr-9 font-mono text-sm"
                   />
                   <button
@@ -618,22 +588,24 @@ export default function Settings() {
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                A chave é guardada localmente no teu dispositivo e nunca é enviada para os nossos servidores.
+                A chave é guardada na tua conta e sincronizada entre dispositivos. Nunca é partilhada com terceiros.
               </p>
             </div>
           </div>
         </Card>
 
-        {/* Actions */}
-        <div className="flex items-center justify-between pt-4">
-          <Button variant="outline" onClick={handleSignOut} className="text-destructive hover:text-destructive">
-            <LogOut className="h-4 w-4 mr-2" />
-            {t('settings.signOut')}
-          </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            <Save className="h-4 w-4 mr-2" />
-            {saving ? t('settings.saving') : t('settings.save')}
-          </Button>
+        {/* Bottom row: auto-save indicator + redo onboarding */}
+        <div className="flex items-center justify-between pt-2 pb-4">
+          <p className="text-xs text-muted-foreground/50">
+            {saving ? 'A guardar...' : 'Guardado automaticamente'}
+          </p>
+          <button
+            onClick={handleRedoOnboarding}
+            className="flex items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+          >
+            <GraduationCap className="h-3.5 w-3.5" />
+            Configuração inicial
+          </button>
         </div>
       </div>
     </DashboardLayout>

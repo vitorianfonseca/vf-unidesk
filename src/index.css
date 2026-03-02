@@ -122,7 +122,7 @@
     --neutral-100: 220 14% 96%;
     --neutral-50: 210 20% 98%;
 
-    /* Typography scale tokens */
+    /* Typography scale tokens — editor content */
     --text-h1: 2.25rem;
     --text-h2: 1.75rem;
     --text-h3: 1.375rem;
@@ -130,6 +130,21 @@
     --text-secondary: 0.95rem;
     --text-caption: 0.875rem;
     --leading-content: 1.65;
+
+    /* UI typography scale — layout components (sidebar, tabs, topbar, panels) */
+    --ui-xs:   11px;   /* badges, kbd shortcuts, micro labels          */
+    --ui-sm:   12px;   /* section headers (all-caps), captions         */
+    --ui-base: 13px;   /* standard UI: tabs, subject name, nav items   */
+    --ui-nav:  14px;   /* primary navigation links                     */
+
+    /* UI font weights */
+    --ui-w-normal: 400;   /* passive list items                        */
+    --ui-w-medium: 500;   /* interactive labels, tab titles             */
+    --ui-w-strong: 600;   /* active/selected states, section headers   */
+
+    /* UI letter-spacing */
+    --ui-tracking-tight:  -0.012em;  /* nav items, sidebar titles       */
+    --ui-tracking-label:   0.07em;   /* all-caps section headers        */
 
     /* Semantic colour tokens — follow --primary by default */
     --color-active-indicator: hsl(var(--primary));
@@ -273,6 +288,29 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  /* ─── UI typography scale ───────────────────────────────────────────────────
+   * Use these classes for layout/chrome components: sidebar, topbar, tabs,
+   * section labels, badges, buttons. Never use rem-based Tailwind text-* for
+   * UI chrome — the 18px root shifts them unpredictably.
+   *
+   * Scale:
+   *   ui-xs   11px  — badges, kbd shortcuts, micro all-caps labels
+   *   ui-sm   12px  — section headers (all-caps), captions, TOC header
+   *   ui-base 13px  — tabs, note titles in sidebar, topbar subject name
+   *   ui-nav  14px  — primary nav links, tab bar titles
+   *   ui-md   16px  — app name / brand mark, page titles in header
+   *
+   * Weights:
+   *   ui-w-normal 400 — passive list items
+   *   ui-w-medium 500 — interactive labels, inactive nav
+   *   ui-w-strong 600 — active/selected, section headers, brand
+   * ─────────────────────────────────────────────────────────────────────────── */
+  .text-ui-xs   { font-size: var(--ui-xs);   line-height: 1.4; }
+  .text-ui-sm   { font-size: var(--ui-sm);   line-height: 1.4; }
+  .text-ui-base { font-size: var(--ui-base); line-height: 1.5; }
+  .text-ui-nav  { font-size: var(--ui-nav);  line-height: 1.5; }
+  .text-ui-md   { font-size: 16px;           line-height: 1.25; }
   
   /* Button 3D Effect */
   .button-3d {
@@ -335,167 +373,3 @@
   /* Gráficos mais escuros */
 }
 
-/* ─── Tiptap Rich Editor (Notion-like) ───────────────────────────────────── */
-
-/* Editor content area — no padding, handled by wrapper */
-.tiptap {
-  @apply outline-none text-foreground;
-  min-height: 240px;
-}
-
-/* Placeholder — only on focused empty paragraph */
-.tiptap .is-empty::before {
-  @apply text-muted-foreground/50;
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
-  pointer-events: none;
-}
-
-/* Legacy placeholder fallback */
-.tiptap p.is-editor-empty:first-child::before {
-  @apply text-muted-foreground/50;
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
-  pointer-events: none;
-}
-
-/* Suppress default pre/code styles — Monaco handles code blocks */
-.tiptap pre {
-  @apply bg-transparent p-0 m-0 border-0;
-}
-
-/* Notion-style typography */
-.tiptap h1 {
-  font-size: var(--text-h1);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-  margin: 2rem 0 0.5rem;
-  color: hsl(var(--foreground));
-}
-
-.tiptap h2 {
-  font-size: var(--text-h2);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  margin: 1.75rem 0 0.375rem;
-  color: hsl(var(--foreground));
-}
-
-.tiptap h3 {
-  font-size: var(--text-h3);
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.015em;
-  margin: 1.5rem 0 0.25rem;
-  color: hsl(var(--foreground));
-}
-
-.tiptap p {
-  margin: 0.375rem 0;
-  line-height: var(--leading-content);
-  font-size: var(--text-base);
-  color: hsl(var(--foreground) / 0.9);
-}
-
-.tiptap ul {
-  @apply list-disc pl-6 my-3;
-}
-
-.tiptap ol {
-  @apply list-decimal pl-6 my-3;
-}
-
-.tiptap li {
-  margin: 0.375rem 0;
-  line-height: var(--leading-content);
-  color: hsl(var(--foreground) / 0.9);
-}
-
-.tiptap blockquote {
-  border-left: 3px solid var(--color-active-indicator);
-  background: var(--color-primary-soft);
-  padding: 0.75rem 1rem;
-  border-radius: 0 0.375rem 0.375rem 0;
-  margin: 1.25rem 0;
-  color: hsl(var(--foreground) / 0.85);
-}
-
-.tiptap code:not(pre code) {
-  @apply bg-secondary text-primary text-[0.875em] rounded px-1 py-0.5 font-mono;
-}
-
-.tiptap hr {
-  border: none;
-  border-top: 1px solid hsl(var(--border));
-  margin: 1.75rem 0;
-}
-
-.tiptap mark {
-  @apply bg-yellow-200/80 rounded px-0.5;
-}
-
-.dark .tiptap mark {
-  @apply bg-yellow-800/40;
-}
-
-/* Tables */
-.tiptap table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1.25rem 0;
-  font-size: var(--text-secondary);
-}
-
-.tiptap th {
-  background: hsl(var(--muted));
-  font-weight: 600;
-  text-align: left;
-  padding: 0.5rem 0.75rem;
-  border-bottom: 2px solid hsl(var(--border));
-  color: hsl(var(--foreground));
-  white-space: nowrap;
-}
-
-.tiptap td {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid hsl(var(--border) / 0.5);
-  color: hsl(var(--foreground) / 0.9);
-  vertical-align: top;
-}
-
-.tiptap tr:last-child td {
-  border-bottom: none;
-}
-
-.tiptap tbody tr:nth-child(even) td {
-  background: hsl(var(--muted) / 0.35);
-}
-
-.tiptap table,
-.tiptap th,
-.tiptap td {
-  border: 1px solid hsl(var(--border) / 0.4);
-}
-
-.tiptap th {
-  border-bottom-width: 2px;
-}
-
-/* Notion-like editor scroll area */
-.notion-editor {
-  font-family: inherit;
-}
-
-/* Bubble menu z-index */
-.rich-editor-bubble-menu {
-  z-index: 50;
-}
-
-/* Code block wrapper — Monaco inside */
-.rich-code-block {
-  @apply block;
-}

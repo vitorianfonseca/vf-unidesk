@@ -220,6 +220,7 @@ export type Database = {
           id: string
           user_id: string
           name: string
+          slug: string
           abbreviation: string | null
           code: string | null
           credits: number | null
@@ -236,6 +237,7 @@ export type Database = {
           id?: string
           user_id: string
           name: string
+          slug: string
           abbreviation?: string | null
           code?: string | null
           credits?: number | null
@@ -252,6 +254,7 @@ export type Database = {
           id?: string
           user_id?: string
           name?: string
+          slug?: string
           abbreviation?: string | null
           code?: string | null
           credits?: number | null
@@ -615,6 +618,7 @@ export type Database = {
           user_id: string
           subject_id: string | null
           folder_id: string | null
+          parent_id: string | null
           title: string
           content: Json | null
           content_type: string
@@ -628,6 +632,7 @@ export type Database = {
           user_id: string
           subject_id?: string | null
           folder_id?: string | null
+          parent_id?: string | null
           title: string
           content?: Json | null
           content_type?: string
@@ -641,6 +646,7 @@ export type Database = {
           user_id?: string
           subject_id?: string | null
           folder_id?: string | null
+          parent_id?: string | null
           title?: string
           content?: Json | null
           content_type?: string
@@ -660,6 +666,12 @@ export type Database = {
             foreignKeyName: "notes_folder_id_fkey"
             columns: ["folder_id"]
             referencedRelation: "folders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notes_parent_id_fkey"
+            columns: ["parent_id"]
+            referencedRelation: "notes"
             referencedColumns: ["id"]
           }
         ]

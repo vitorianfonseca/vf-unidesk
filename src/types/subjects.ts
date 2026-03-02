@@ -4,6 +4,7 @@ export interface Subject {
   id: string;
   user_id: string;
   name: string;
+  slug: string;
   abbreviation?: string | null;
   code?: string | null;
   credits?: number | null;
@@ -45,6 +46,7 @@ export interface Note {
   user_id: string;
   subject_id: string | null;
   folder_id?: string | null;
+  parent_id?: string | null;
   title: string;
   content: Json | null;
   content_type: string;

@@ -7,7 +7,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<{ error: Error | null; session: import('@supabase/supabase-js').Session | null; isDuplicateEmail: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -43,8 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = async (email: string, password: string, firstName: string, lastName: string) => {
     const redirectUrl = `${window.location.origin}/`;
-    
-    const { error } = await supabase.auth.signUp({
+
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -55,7 +55,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     });
-    return { error };
+    // Supabase returns no error but empty identities when email is already registered
+    // (anti-enumeration behavior). Expose this so the UI can detect it.
+    const isDuplicateEmail = !error && data?.user && (data.user.identities?.length === 0);
+    return { error, session: data?.session ?? null, isDuplicateEmail: isDuplicateEmail ?? false };
   };
 
   const signIn = async (email: string, password: string) => {

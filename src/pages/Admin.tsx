@@ -9,17 +9,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { 
-  Users, 
-  Database, 
-  BarChart3, 
+import {
+  Users,
+  Database,
+  BarChart3,
   Shield,
   Trash2,
   UserX,
   UserCheck,
   RefreshCw,
   TrendingUp,
-  Activity
+  Activity,
+  Bug,
+  ChevronDown
 } from 'lucide-react';
 import {
   Table,
@@ -55,12 +57,24 @@ interface UserProfile {
   role?: 'admin' | 'user';
 }
 
+interface BugReport {
+  id: string;
+  user_id: string | null;
+  type: 'bug' | 'ui' | 'suggestion' | 'other';
+  description: string;
+  page: string | null;
+  status: 'open' | 'in_progress' | 'resolved';
+  created_at: string;
+}
+
 export default function Admin() {
   const { user } = useAuth();
   const { isAdmin, loading: roleLoading } = useRole();
   const { t, language } = useLanguage();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [bugReports, setBugReports] = useState<BugReport[]>([]);
+  const [bugsLoading, setBugsLoading] = useState(false);
   const [stats, setStats] = useState({
     totalUsers: 0,
     activeToday: 0,
@@ -114,9 +128,42 @@ export default function Admin() {
     }
   };
 
+  const fetchBugReports = async () => {
+    setBugsLoading(true);
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any)
+        .from('bug_reports')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setBugReports(data || []);
+    } catch (error) {
+      if (import.meta.env.DEV) logger.error('Error fetching bug reports', error);
+    } finally {
+      setBugsLoading(false);
+    }
+  };
+
+  const handleUpdateBugStatus = async (id: string, status: BugReport['status']) => {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (supabase as any)
+        .from('bug_reports')
+        .update({ status })
+        .eq('id', id);
+      if (error) throw error;
+      setBugReports(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+    } catch (error) {
+      if (import.meta.env.DEV) logger.error('Error updating bug status', error);
+      toast.error(language === 'pt' ? 'Erro ao atualizar estado' : 'Error updating status');
+    }
+  };
+
   useEffect(() => {
     if (isAdmin) {
       fetchUsers();
+      fetchBugReports();
     }
   }, [isAdmin]);
 
@@ -241,6 +288,15 @@ export default function Admin() {
               <Users className="h-4 w-4" />
               {language === 'pt' ? 'Utilizadores' : 'Users'}
             </TabsTrigger>
+            <TabsTrigger value="bugs" className="gap-2">
+              <Bug className="h-4 w-4" />
+              Bug Reports
+              {bugReports.filter(r => r.status === 'open').length > 0 && (
+                <span className="ml-1 bg-destructive text-destructive-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">
+                  {bugReports.filter(r => r.status === 'open').length}
+                </span>
+              )}
+            </TabsTrigger>
             <TabsTrigger value="data" className="gap-2">
               <Database className="h-4 w-4" />
               {language === 'pt' ? 'Dados' : 'Data'}
@@ -255,7 +311,7 @@ export default function Admin() {
           <TabsContent value="users">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
-                <div>
+                <div className="space-y-1">
                   <CardTitle>{language === 'pt' ? 'Gestão de Utilizadores' : 'User Management'}</CardTitle>
                   <CardDescription>
                     {language === 'pt' ? 'Ver e gerir todos os utilizadores registados' : 'View and manage all registered users'}
@@ -355,6 +411,86 @@ export default function Admin() {
                     </TableBody>
                   </Table>
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Bug Reports Tab */}
+          <TabsContent value="bugs">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2">
+                    <Bug className="h-4 w-4" />
+                    Bug Reports
+                  </CardTitle>
+                  <CardDescription>
+                    {language === 'pt' ? 'Reports enviados pelos utilizadores durante o beta' : 'Reports submitted by users during beta'}
+                  </CardDescription>
+                </div>
+                <Button variant="outline" size="sm" onClick={fetchBugReports} disabled={bugsLoading}>
+                  <RefreshCw className={`h-4 w-4 mr-2 ${bugsLoading ? 'animate-spin' : ''}`} />
+                  {language === 'pt' ? 'Atualizar' : 'Refresh'}
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {bugReports.length === 0 ? (
+                  <div className="text-center py-12 text-muted-foreground">
+                    <Bug className="h-8 w-8 mx-auto mb-3 opacity-30" />
+                    <p className="text-sm">{language === 'pt' ? 'Nenhum report ainda.' : 'No reports yet.'}</p>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border divide-y">
+                    {bugReports.map((report) => {
+                      const author = users.find(u => u.user_id === report.user_id);
+                      const authorName = author
+                        ? `${author.first_name || ''} ${author.last_name || ''}`.trim() || 'Utilizador'
+                        : 'Desconhecido';
+                      const typeLabels: Record<string, string> = {
+                        bug: 'Bug', ui: 'UI', suggestion: 'Sugestão', other: 'Outro'
+                      };
+                      const statusConfig: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' }> = {
+                        open: { label: 'Aberto', variant: 'default' },
+                        in_progress: { label: 'Em curso', variant: 'secondary' },
+                        resolved: { label: 'Resolvido', variant: 'outline' },
+                      };
+                      return (
+                        <div key={report.id} className="p-4 space-y-2">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Badge variant="outline" className="text-[11px]">{typeLabels[report.type]}</Badge>
+                              <Badge variant={statusConfig[report.status].variant} className="text-[11px]">
+                                {statusConfig[report.status].label}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">{authorName}</span>
+                              {report.page && (
+                                <code className="text-[11px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
+                                  {report.page}
+                                </code>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <select
+                                value={report.status}
+                                onChange={(e) => handleUpdateBugStatus(report.id, e.target.value as BugReport['status'])}
+                                className="text-[12px] bg-background border border-border rounded-md px-2 py-1 cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring"
+                              >
+                                <option value="open">Aberto</option>
+                                <option value="in_progress">Em curso</option>
+                                <option value="resolved">Resolvido</option>
+                              </select>
+                              <ChevronDown className="h-3 w-3 text-muted-foreground -ml-5 pointer-events-none" />
+                            </div>
+                          </div>
+                          <p className="text-sm text-foreground/80 leading-relaxed">{report.description}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {new Date(report.created_at).toLocaleString(language === 'pt' ? 'pt-PT' : 'en-US')}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

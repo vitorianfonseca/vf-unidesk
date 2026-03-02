@@ -1,97 +1,336 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { useLanguage } from '@/hooks/useLanguage';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { Brain, Sparkles, Calendar, BookOpen, Target, Loader2 } from 'lucide-react';
+import { Sparkles, Loader2, RefreshCw, BookOpen, Pencil, X, Check, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { generateStudyPlan, revisePlan } from '@/services/ai/study-plan-ai.service';
+import type { StudyPlanData, StudySession } from '@/services/ai/study-plan-ai.service';
+import { studyPlanService } from '@/services/study-plan.service';
+
+const TIME_OPTIONS = [
+  { value: 'any', label: 'Qualquer hora' },
+  { value: 'morning', label: 'Manhã' },
+  { value: 'afternoon', label: 'Tarde' },
+  { value: 'evening', label: 'Noite' },
+] as const;
+
+type TimePreference = typeof TIME_OPTIONS[number]['value'];
+
+const SESSION_TYPE_LABEL: Record<StudySession['type'], string> = {
+  study: 'Estudo',
+  revision: 'Revisão',
+  exercise: 'Exercícios',
+};
+
+const SESSION_TYPE_COLOR: Record<StudySession['type'], string> = {
+  study: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
+  revision: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+  exercise: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
+};
+
+function formatDate(dateStr: string): string {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function formatDateRange(start: string, end: string): string {
+  const s = new Date(start + 'T00:00:00');
+  const e = new Date(end + 'T00:00:00');
+  const sStr = s.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' });
+  const eStr = e.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' });
+  return `${sStr} – ${eStr}`;
+}
+
+function totalHours(sessions: StudySession[]): number {
+  return sessions.reduce((sum, s) => sum + s.duration_hours, 0);
+}
 
 export default function StudyPlan() {
-  const { language } = useLanguage();
   const [isGenerating, setIsGenerating] = useState(false);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [plan, setPlan] = useState<any>(null);
+  const [plan, setPlan] = useState<StudyPlanData | null>(null);
 
-  const generatePlan = async () => {
+  const [revising, setRevising] = useState(false);
+  const [reviseText, setReviseText] = useState('');
+  const [isRevising, setIsRevising] = useState(false);
+
+  const [preferredTime, setPreferredTime] = useState<TimePreference>(() => {
+    return (localStorage.getItem('study_plan_preferred_time') as TimePreference) ?? 'any';
+  });
+
+  useEffect(() => {
+    const saved = studyPlanService.load();
+    if (saved) setPlan(saved);
+  }, []);
+
+  const handleTimeChange = (val: TimePreference) => {
+    setPreferredTime(val);
+    localStorage.setItem('study_plan_preferred_time', val);
+  };
+
+  const handleGenerate = async () => {
     setIsGenerating(true);
-    // Simulate AI generation
-    setTimeout(() => {
-      setPlan({
-        weeks: [
-          { week: 1, subjects: ['AM1', 'P1'], focus: 'Integrais e Funções', hours: 20 },
-          { week: 2, subjects: ['AL', 'F1'], focus: 'Matrizes e Circuitos', hours: 18 },
-          { week: 3, subjects: ['AM1', 'IC'], focus: 'Revisão Geral', hours: 22 },
-        ]
-      });
+    try {
+      const newPlan = await generateStudyPlan(preferredTime);
+      setPlan(newPlan);
+      studyPlanService.save(newPlan);
+      toast.success('Plano de estudos gerado!');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Erro ao gerar plano.';
+      toast.error(msg);
+    } finally {
       setIsGenerating(false);
-      toast.success(language === 'pt' ? 'Plano gerado com sucesso!' : 'Plan generated successfully!');
-    }, 2000);
+    }
+  };
+
+  const handleRevise = async () => {
+    if (!reviseText.trim() || !plan) return;
+    setIsRevising(true);
+    try {
+      const revised = await revisePlan(plan, reviseText, preferredTime);
+      setPlan(revised);
+      studyPlanService.save(revised);
+      setRevising(false);
+      setReviseText('');
+      toast.success('Plano revisto!');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Erro ao rever plano.';
+      toast.error(msg);
+    } finally {
+      setIsRevising(false);
+    }
+  };
+
+  const handleClear = () => {
+    studyPlanService.clear();
+    setPlan(null);
   };
 
   return (
     <DashboardLayout>
       <div className="space-y-6 animate-fade-in">
+        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">
-              {language === 'pt' ? 'Plano de Estudos' : 'Study Plan'}
-            </h1>
-            <p className="text-muted-foreground">
-              {language === 'pt' ? 'IA que cria o teu plano de estudos personalizado' : 'AI-powered personalized study plan'}
+            <h1 className="text-2xl font-semibold text-foreground">Plano de Estudos</h1>
+            <p className="text-muted-foreground text-sm">
+              Gerado automaticamente a partir dos teus exames, trabalhos, notas e horário
             </p>
           </div>
-          <Button onClick={generatePlan} disabled={isGenerating}>
-            {isGenerating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
-            {language === 'pt' ? 'Gerar Plano com IA' : 'Generate AI Plan'}
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            {plan && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setRevising(v => !v)}
+                  disabled={isGenerating || isRevising}
+                  className="gap-1.5"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Rever
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleClear}
+                  disabled={isGenerating || isRevising}
+                  className="gap-1.5 text-muted-foreground"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </>
+            )}
+            <Button
+              onClick={handleGenerate}
+              disabled={isGenerating || isRevising}
+              size="sm"
+              className="gap-1.5"
+            >
+              {isGenerating
+                ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                : plan
+                  ? <RefreshCw className="h-3.5 w-3.5" />
+                  : <Sparkles className="h-3.5 w-3.5" />
+              }
+              {plan ? 'Regenerar' : 'Gerar Plano'}
+            </Button>
+          </div>
         </div>
 
-        {!plan ? (
-          <Card className="p-12 text-center">
-            <Brain className="h-16 w-16 mx-auto text-primary/50 mb-6" />
-            <h2 className="text-xl font-semibold mb-2">
-              {language === 'pt' ? 'Cria o teu plano de estudos' : 'Create your study plan'}
-            </h2>
-            <p className="text-muted-foreground max-w-md mx-auto mb-6">
-              {language === 'pt' 
-                ? 'A IA vai analisar as tuas cadeiras, exames, notas e materiais para criar um plano personalizado.'
-                : 'AI will analyze your subjects, exams, grades and materials to create a personalized plan.'
-              }
+        {/* Time preference */}
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground/60 shrink-0">Horário preferido</span>
+          <div className="flex gap-1">
+            {TIME_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => handleTimeChange(opt.value)}
+                disabled={isGenerating || isRevising}
+                className={cn(
+                  'px-2.5 py-1 rounded-full text-xs transition-colors disabled:opacity-40',
+                  preferredTime === opt.value
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground'
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Revise panel */}
+        {revising && (
+          <Card className="p-4 border-primary/30 bg-primary/[0.02]">
+            <p className="text-sm font-semibold text-foreground mb-2">Descreve o que mudou</p>
+            <p className="text-xs text-muted-foreground mb-3">
+              Ex: "Surgiu um exame de AM1 na sexta-feira que vem" ou "O trabalho de P1 passou para 15 de março"
             </p>
-            <Button size="lg" onClick={generatePlan} disabled={isGenerating}>
-              {isGenerating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
-              {language === 'pt' ? 'Começar' : 'Get Started'}
-            </Button>
+            <textarea
+              autoFocus
+              value={reviseText}
+              onChange={e => setReviseText(e.target.value)}
+              placeholder="Descreve a alteração..."
+              className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary/40 min-h-[80px]"
+              disabled={isRevising}
+            />
+            <div className="flex justify-end gap-2 mt-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => { setRevising(false); setReviseText(''); }}
+                disabled={isRevising}
+              >
+                <X className="h-3.5 w-3.5 mr-1" />
+                Cancelar
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleRevise}
+                disabled={!reviseText.trim() || isRevising}
+              >
+                {isRevising
+                  ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                  : <Check className="h-3.5 w-3.5 mr-1" />
+                }
+                Rever Plano
+              </Button>
+            </div>
           </Card>
+        )}
+
+        {!plan ? (
+          <section className="relative rounded-2xl overflow-hidden">
+            <div className="absolute inset-0">
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: `
+                    radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%),
+                    radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%),
+                    linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)
+                  `
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
+            </div>
+            <div className="relative px-8 py-10">
+              <p className="text-muted-foreground mb-1 text-sm">Estudo inteligente & personalizado</p>
+              <h2 className="text-2xl font-semibold text-foreground mb-3">Plano de Estudos com IA</h2>
+              <p className="text-muted-foreground max-w-xl text-sm leading-relaxed mb-5">
+                A IA analisa as tuas cadeiras, exames marcados, trabalhos, notas anteriores e materiais de estudo
+                para gerar um plano semanal personalizado. Prioriza automaticamente as áreas mais urgentes e
+                distribui o tempo de forma equilibrada.
+              </p>
+              <div className="flex flex-wrap gap-2 mb-6">
+                {[
+                  'Analisa os teus exames e trabalhos',
+                  'Considera as tuas notas anteriores',
+                  'Tem em conta os teus materiais',
+                  'Respeita o teu horário de aulas',
+                  'Revisão antes dos exames',
+                  'Revisa quando algo muda',
+                ].map(feat => (
+                  <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-foreground/60 text-xs">
+                    <span className="w-1 h-1 rounded-full bg-primary/60 shrink-0" />
+                    {feat}
+                  </span>
+                ))}
+              </div>
+              <Button
+                size="sm"
+                onClick={handleGenerate}
+                disabled={isGenerating}
+                className="h-10 px-5 text-[0.9375rem] gap-2"
+              >
+                {isGenerating
+                  ? <Loader2 className="h-4 w-4 animate-spin" />
+                  : <Sparkles className="h-4 w-4" />
+                }
+                {isGenerating ? 'A gerar...' : 'Gerar Plano com IA'}
+              </Button>
+            </div>
+          </section>
         ) : (
           <div className="space-y-4">
-            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-            {plan.weeks.map((week: any) => (
-              <Card key={week.week} className="p-4">
-                <div className="flex items-center justify-between">
+            {/* Reasoning */}
+            {plan.reasoning && (
+              <Card className="p-4 bg-primary/[0.03] border-primary/20">
+                <div className="flex items-start gap-2.5">
+                  <BookOpen className="h-4 w-4 text-primary/70 shrink-0 mt-0.5" />
+                  <p className="text-sm text-foreground/80 leading-relaxed">{plan.reasoning}</p>
+                </div>
+              </Card>
+            )}
+
+            <p className="text-xs text-muted-foreground/50">
+              Gerado em {new Date(plan.generated_at).toLocaleDateString('pt-PT', {
+                day: 'numeric', month: 'long', year: 'numeric',
+                hour: '2-digit', minute: '2-digit',
+              })}
+            </p>
+
+            {/* Weeks */}
+            {plan.weeks.map(week => (
+              <Card key={week.week_number} className="overflow-hidden">
+                <div className="flex items-center justify-between px-5 py-3 border-b border-border/50 bg-muted/20">
                   <div>
-                    <h3 className="font-semibold">{language === 'pt' ? `Semana ${week.week}` : `Week ${week.week}`}</h3>
-                    <p className="text-sm text-muted-foreground">{week.focus}</p>
-                    <div className="flex gap-2 mt-2">
-                      {week.subjects.map((s: string) => (
-                        <Badge key={s} variant="secondary">{s}</Badge>
-                      ))}
+                    <span className="font-semibold text-foreground text-sm">Semana {week.week_number}</span>
+                    <span className="text-muted-foreground text-xs ml-2">
+                      {formatDateRange(week.start_date, week.end_date)}
+                    </span>
+                  </div>
+                  <span className="text-sm font-semibold text-primary">
+                    {totalHours(week.sessions)}h
+                  </span>
+                </div>
+
+                <div className="divide-y divide-border/30">
+                  {week.sessions.map((session, idx) => (
+                    <div key={idx} className="flex items-start gap-3 px-5 py-3">
+                      <div className="shrink-0 w-20 text-xs text-muted-foreground pt-0.5 text-right">
+                        {formatDate(session.date)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-medium text-sm text-foreground">{session.subject_name}</span>
+                          <span className={cn(
+                            "text-[11px] font-medium px-1.5 py-0.5 rounded-full",
+                            SESSION_TYPE_COLOR[session.type]
+                          )}>
+                            {SESSION_TYPE_LABEL[session.type]}
+                          </span>
+                          <span className="text-xs text-muted-foreground">{session.duration_hours}h</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{session.focus}</p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-2xl font-bold text-primary">{week.hours}h</p>
-                    <p className="text-xs text-muted-foreground">{language === 'pt' ? 'recomendadas' : 'recommended'}</p>
-                  </div>
+                  ))}
                 </div>
               </Card>
             ))}
-            <Button className="w-full" variant="outline">
-              <Calendar className="h-4 w-4 mr-2" />
-              {language === 'pt' ? 'Aplicar ao Calendário' : 'Apply to Calendar'}
-            </Button>
           </div>
         )}
       </div>

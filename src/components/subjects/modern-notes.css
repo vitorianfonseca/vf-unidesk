@@ -32,7 +32,7 @@
   height: 38px;
   padding: 0 4px 0 6px;
   border-radius: 6px;
-  font-size: 0.9375rem;
+  font-size: 14px;
   font-weight: 400;
   letter-spacing: -0.015em;
   color: hsl(var(--foreground) / 0.75);
@@ -138,7 +138,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
-  font-size: 0.9375rem;
+  font-size: 14px;
   letter-spacing: -0.01em;
 }
 
@@ -301,6 +301,14 @@
   background: hsl(var(--background));
 }
 
+.modern-editor-content {
+  background: #ffffff;
+}
+
+.dark .modern-editor-content {
+  background: hsl(var(--card));
+}
+
 /* ============================================================
    EDITOR HEADER
    ============================================================ */
@@ -320,10 +328,6 @@
 /* ============================================================
    EDITOR CONTENT AREA
    ============================================================ */
-
-.modern-editor-content {
-  background: transparent;
-}
 
 .modern-editor-content::-webkit-scrollbar { width: 4px; }
 .modern-editor-content::-webkit-scrollbar-track { background: transparent; }
@@ -453,7 +457,7 @@
 
 /* Folder name — section header */
 .notion-folder-title {
-  font-size: 0.9375rem !important;
+  font-size: 14px !important;
   font-weight: 600 !important;
   letter-spacing: -0.01em !important;
   color: hsl(var(--foreground) / 0.75) !important;
@@ -483,7 +487,7 @@
 }
 
 .notion-item--note .notion-item-title {
-  font-size: 0.9375rem;
+  font-size: 14px;
   font-weight: 400;
   color: hsl(var(--foreground) / 0.9);
 }
@@ -591,89 +595,253 @@
 }
 
 /* ============================================================
-   SIMPLE EDITOR — embedded inside the notes card
+   NOTION PAGE TITLE
    ============================================================ */
 
-/* Wrapper: fills the card without fullscreen sizing */
-.simple-editor-embed {
-  width: 100%;
-  position: relative;
+.notion-page-title-wrapper {
+  padding: 1.5rem 2rem 0 4.5rem;
 }
 
-/* Remove centered max-width from standalone mode; override flex from SCSS to block so the
-   ProseMirror inside uses normal block width (not flex-item 0-width collapse) */
-.simple-editor-embed .simple-editor-content {
-  display: block;
-  max-width: none;
+.notion-page-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: hsl(var(--foreground) / 0.38);
+  margin-bottom: 1rem;
+}
+
+.notion-page-breadcrumb button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font-size: inherit;
+  transition: color 100ms ease;
+}
+
+.notion-page-breadcrumb button:hover {
+  color: hsl(var(--foreground) / 0.65);
+}
+
+.notion-page-title-input {
+  width: 100%;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: hsl(var(--foreground));
+  -webkit-font-smoothing: antialiased;
+  padding: 0;
+}
+
+.notion-page-title-input::placeholder {
+  color: hsl(var(--foreground) / 0.15);
+}
+
+.notion-page-title-input:read-only {
+  cursor: default;
+  pointer-events: none;
+}
+
+.notion-page-title-static {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: hsl(var(--foreground));
+  -webkit-font-smoothing: antialiased;
   margin: 0;
+}
+
+
+/* ============================================================
+   BLOCKNOTE — theme override to match app design system
+   ============================================================ */
+
+.bn-container {
+  --bn-font-family: inherit;
+  --bn-colors-editor-background: transparent;
+  --bn-colors-editor-text: hsl(var(--foreground));
+  --bn-colors-menu-background: hsl(var(--card));
+  --bn-colors-menu-text: hsl(var(--foreground));
+  --bn-colors-tooltip-background: hsl(var(--popover));
+  --bn-colors-tooltip-text: hsl(var(--popover-foreground));
+  --bn-colors-hovered-background: hsl(var(--secondary));
+  --bn-colors-hovered-text: hsl(var(--foreground));
+  --bn-colors-selected-background: hsl(var(--primary) / 0.12);
+  --bn-colors-selected-text: hsl(var(--foreground));
+  --bn-colors-disabled-background: hsl(var(--muted));
+  --bn-colors-disabled-text: hsl(var(--muted-foreground));
+  --bn-colors-shadow: hsl(var(--border) / 0.5);
+  --bn-colors-border: hsl(var(--border));
+  --bn-colors-side-menu: hsl(var(--foreground) / 0.25);
+  --bn-colors-highlights-gray-background: hsl(var(--muted));
+  --bn-colors-highlights-gray-text: hsl(var(--foreground));
+}
+
+/* Slash menu, drag handle & formatting toolbar z-index */
+.bn-menu { z-index: 100 !important; }
+.bn-drag-handle { z-index: 50; }
+.bn-formatting-toolbar { z-index: 100 !important; }
+
+/* Fill editor width with proper max-width */
+.bn-app-editor {
+  width: 100%;
+}
+
+.bn-container[data-color-scheme] {
+  background: transparent;
+}
+
+.bn-editor {
+  padding: 2.5rem 4rem 4rem 5.5rem;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* Compact block spacing — matches Notion density */
+.bn-editor .bn-block-outer {
+  padding-top: 1px !important;
+  padding-bottom: 1px !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Image/file blocks — BlockNote uses [data-file-block] on bn-block-content */
+.bn-editor [data-file-block],
+.bn-editor [data-content-type="image"],
+.bn-editor [data-content-type="file"],
+.bn-editor .bn-file-block-content-wrapper,
+.bn-editor .bn-visual-media-wrapper {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  min-height: unset !important;
+}
+.bn-editor .bn-visual-media {
+  display: block;
+  max-width: 100%;
   height: auto;
 }
 
-/* Match the card's px-10 (2.5rem) horizontal padding; generous top gap; constrain reading width */
-.simple-editor-embed .simple-editor-content .tiptap.ProseMirror.simple-editor {
-  padding: 2rem 2.5rem 30vh;
-  max-width: 720px;
-  margin: 0 auto;
-  line-height: var(--leading-content, 1.65);
-  width: 100%;
+/* Empty paragraphs (just a <br>) are much shorter — avoids huge gaps from blank lines */
+.bn-editor [data-content-type="paragraph"] .bn-inline-content:has(> br:only-child) {
+  line-height: 0.6;
 }
 
-/* Toolbar: app theme tokens + high z-index so content scrolls behind it */
-.simple-editor-embed .tiptap-toolbar[data-variant="fixed"] {
-  background: hsl(var(--card));
-  border-bottom-color: hsl(var(--border) / 0.5);
-  z-index: 50;
+/* Extra top padding on the OUTER block for headings — keeps spacing outside the
+   interactive area so the drag handle / + button doesn't appear in the gap */
+.bn-editor .bn-block-outer:has(h1) { padding-top: 0.5rem !important; }
+.bn-editor .bn-block-outer:has(h2) { padding-top: 0.3rem !important; }
+.bn-editor .bn-block-outer:has(h3) { padding-top: 0.2rem !important; }
+
+/* BlockNote sets font-size: 3em on the block-content wrapper via --level.
+   With line-height: 1.5 inherited from .bn-block-outer, that creates a
+   72px phantom box even before the h1 inside renders. Reset the wrapper
+   so only the actual h1/h2/h3 tag carries the visual size. */
+.bn-editor .bn-block-content[data-content-type="heading"] {
+  font-size: 1rem !important;
+  line-height: 1 !important;
 }
 
-/* Placeholder style for the embedded editor */
-.simple-editor-embed .tiptap p.is-editor-empty:first-child::before,
-.simple-editor-embed .tiptap p.is-empty::before {
-  content: attr(data-placeholder);
-  float: left;
-  color: hsl(var(--foreground) / 0.25);
-  pointer-events: none;
-  height: 0;
+/* Headings — BlockNote renders actual h1/h2/h3 tags inside the wrapper.
+   !important needed because BN's own selectors (.bn-default-styles .bn-block-content h1)
+   have higher specificity and would otherwise override our values. */
+.bn-editor h1 {
+  font-size: 1.875rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+}
+.bn-editor h2 {
+  font-size: 1.375rem !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  margin: 0 !important;
+}
+.bn-editor h3 {
+  font-size: 1.125rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  margin: 0 !important;
 }
 
-/* Links — theme primary colour */
-.simple-editor-embed .tiptap a {
-  color: hsl(var(--primary));
+/* Cursor — use primary colour instead of BlockNote default */
+.bn-editor .ProseMirror {
+  caret-color: hsl(var(--primary));
+}
+
+/* Checklist — checkbox + text on the same line */
+.bn-editor .bn-block-content[data-content-type="checkListItem"] {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+}
+.bn-editor .bn-block-content[data-content-type="checkListItem"] input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 1rem !important;
+  height: 1rem !important;
+  margin: 0 !important;
+  cursor: pointer;
+  accent-color: hsl(var(--primary));
+}
+.bn-editor .bn-block-content[data-content-type="checkListItem"] .bn-inline-content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Blockquote — left bar only, kill any background BlockNote sets */
+.bn-editor .bn-block-outer:has([data-content-type="quote"]),
+.bn-editor .bn-block:has([data-content-type="quote"]),
+.bn-editor [data-content-type="quote"],
+.bn-editor .bn-block-content[data-content-type="quote"] {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+.bn-editor .bn-block-content[data-content-type="quote"] {
+  border-left: 3px solid hsl(var(--foreground) / 0.2) !important;
+  padding-left: 0.875rem !important;
+  color: hsl(var(--foreground) / 0.7) !important;
+  border-radius: 0 !important;
+}
+
+/* Links — use primary colour instead of browser default blue */
+.bn-editor a {
+  color: hsl(var(--primary)) !important;
   text-decoration: underline;
   text-underline-offset: 2px;
-  text-decoration-color: hsl(var(--primary) / 0.35);
-  transition: color 0.15s, text-decoration-color 0.15s;
 }
-.simple-editor-embed .tiptap a:hover {
-  text-decoration-color: hsl(var(--primary) / 0.7);
+.bn-editor a:hover {
+  opacity: 0.75;
 }
 
-/* Blockquote — thin 2px theme-coloured line */
-.simple-editor-embed .tiptap.ProseMirror {
-  --blockquote-bg-color: hsl(var(--primary) / 0.65);
+/* Table — cell borders only, Notion style (no outer wrapper border) */
+.bn-editor .bn-table-wrapper,
+.bn-editor [data-content-type="table"] {
+  border: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
 }
-
-.simple-editor-embed .tiptap.ProseMirror blockquote::before,
-.simple-editor-embed .tiptap.ProseMirror blockquote.is-empty::before {
-  width: 2px !important;
-  border-radius: 2px;
+.bn-editor table {
+  border-collapse: collapse !important;
+  width: 100%;
+  border: none !important;
 }
-
-/* Inline code — light gray bg, primary text with glow */
-.simple-editor-embed .tiptap.ProseMirror {
-  --tt-inline-code-text-color: hsl(var(--primary));
-  --tt-inline-code-bg-color: hsl(var(--muted));
-  --tt-inline-code-border-color: hsl(var(--border));
+.bn-editor table td,
+.bn-editor table th {
+  border: 1px solid hsl(var(--border)) !important;
+  padding: 0.5rem 0.75rem !important;
+  text-align: left;
 }
-
-.simple-editor-embed .tiptap.ProseMirror code:not(pre code) {
+.bn-editor table tr:first-child td,
+.bn-editor table th {
+  background: hsl(var(--muted) / 0.5) !important;
   font-weight: 600;
-  text-shadow: 0 0 10px hsl(var(--primary) / 0.5);
-}
-
-/* Highlight — theme colour swatch */
-:root {
-  --tt-color-highlight-primary: hsl(var(--primary) / 0.22);
-}
-.dark {
-  --tt-color-highlight-primary: hsl(var(--primary) / 0.32);
 }
