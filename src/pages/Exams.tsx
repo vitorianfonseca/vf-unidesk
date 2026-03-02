@@ -17,7 +17,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
-import { Calendar, Clock, Plus, AlertTriangle, CheckCircle2, BookOpen, Trash2, Pencil, Loader2 } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar as CalendarUI } from '@/components/ui/calendar';
+import { Calendar, Clock, Plus, AlertTriangle, CheckCircle2, BookOpen, Trash2, Pencil, Loader2, Paperclip } from 'lucide-react';
+import { ExamMaterialSelector, saveExamMaterials, loadExamMaterials, deleteExamMaterials } from '@/components/exams/ExamMaterialSelector';
+import type { ExamMaterial } from '@/components/exams/ExamMaterialSelector';
 import { format, differenceInDays, parseISO } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -39,6 +43,8 @@ export default function Exams() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingExam, setEditingExam] = useState<Exam | null>(null);
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'completed'>('all');
+  const [selectedMaterials, setSelectedMaterials] = useState<ExamMaterial[]>([]);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const formHook = useForm<ExamFormData>({
     resolver: zodResolver(examSchema),
@@ -96,6 +102,8 @@ export default function Exams() {
 
   const openNewExam = () => {
     setEditingExam(null);
+    setSelectedMaterials([]);
+    setDatePickerOpen(false);
     formHook.reset({
       title: '',
       subject_id: '',
@@ -111,6 +119,7 @@ export default function Exams() {
 
   const openEditExam = (exam: Exam) => {
     setEditingExam(exam);
+    setSelectedMaterials(loadExamMaterials(exam.id));
     const examDate = parseISO(exam.date);
     formHook.reset({
       title: exam.title,
@@ -142,13 +151,18 @@ export default function Exams() {
     try {
       if (editingExam) {
         await updateExamMutation.mutateAsync({ id: editingExam.id, updates: examData });
+        saveExamMaterials(editingExam.id, selectedMaterials);
         toast.success(language === 'pt' ? 'Exame atualizado' : 'Exam updated');
       } else {
-        await createExamMutation.mutateAsync(examData);
+        const newExam = await createExamMutation.mutateAsync(examData);
+        if (newExam && selectedMaterials.length > 0) {
+          saveExamMaterials(newExam.id, selectedMaterials);
+        }
         toast.success(language === 'pt' ? 'Exame adicionado' : 'Exam added');
       }
       setIsDialogOpen(false);
       formHook.reset();
+      setSelectedMaterials([]);
     } catch (error) {
       logger.error('Error saving exam', error);
       toast.error(language === 'pt' ? 'Erro ao guardar exame' : 'Error saving exam');
@@ -167,6 +181,7 @@ export default function Exams() {
     if (!confirmed) return;
     try {
       await deleteExamMutation.mutateAsync(id);
+      deleteExamMaterials(id);
       toast.success(language === 'pt' ? 'Exame removido' : 'Exam removed');
     } catch (error) {
       logger.error('Error deleting exam', error);
@@ -354,6 +369,15 @@ export default function Exams() {
                       {exam.room && (
                         <span className="hidden sm:inline">{exam.room}</span>
                       )}
+                      {(() => {
+                        const count = loadExamMaterials(exam.id).length;
+                        return count > 0 ? (
+                          <span className="flex items-center gap-1">
+                            <Paperclip className="h-3.5 w-3.5" />
+                            {count}
+                          </span>
+                        ) : null;
+                      })()}
                     </div>
                   </div>
 
@@ -471,10 +495,35 @@ export default function Exams() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{language === 'pt' ? 'Data' : 'Date'}</Label>
-                <Input
-                  type="date"
-                  {...formHook.register('date')}
-                />
+                <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className={cn(
+                        'w-full justify-start text-left font-normal',
+                        !formHook.watch('date') && 'text-muted-foreground'
+                      )}
+                    >
+                      <Calendar className="mr-2 h-4 w-4" />
+                      {formHook.watch('date')
+                        ? format(parseISO(formHook.watch('date')), 'PPP', { locale: language === 'pt' ? pt : enUS })
+                        : (language === 'pt' ? 'Selecionar data' : 'Pick a date')}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <CalendarUI
+                      mode="single"
+                      selected={formHook.watch('date') ? parseISO(formHook.watch('date')) : undefined}
+                      onSelect={(date) => {
+                        formHook.setValue('date', date ? format(date, 'yyyy-MM-dd') : '', { shouldValidate: true });
+                        setDatePickerOpen(false);
+                      }}
+                      locale={language === 'pt' ? pt : enUS}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
                 {formHook.formState.errors.date && (
                   <p className="text-sm text-destructive">{formHook.formState.errors.date.message}</p>
                 )}
@@ -527,6 +576,23 @@ export default function Exams() {
               )}
             </div>
 
+            <div className="space-y-2">
+              <Label className="flex items-center gap-1.5">
+                <Paperclip className="h-3.5 w-3.5" />
+                {language === 'pt' ? 'Recursos' : 'Resources'}
+                {selectedMaterials.length > 0 && (
+                  <span className="text-xs text-muted-foreground font-normal">
+                    ({selectedMaterials.length} {language === 'pt' ? 'selecionado(s)' : 'selected'})
+                  </span>
+                )}
+              </Label>
+              <ExamMaterialSelector
+                subjectId={formHook.watch('subject_id') || null}
+                selectedMaterials={selectedMaterials}
+                onSelectionChange={setSelectedMaterials}
+                language={language}
+              />
+            </div>
 
             <div className="flex gap-2 justify-end pt-4">
               <Button type="button" variant="ghost" onClick={() => setIsDialogOpen(false)}>
