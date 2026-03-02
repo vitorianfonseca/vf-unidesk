@@ -38,3 +38,10 @@ supabase/.temp
 
 # Test coverage
 coverage/
+
+# Local reference folders and assets
+BlockNote-main/
+memory/
+scripts/screenshots.mjs
+*.png
+*.jpg
