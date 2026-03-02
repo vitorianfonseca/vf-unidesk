@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef } from 'react';
 import { Bug, Send, Loader2, Inbox, Plus, ImagePlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -86,13 +86,13 @@ export function BugReportButton() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handlePaste = useCallback((e: React.ClipboardEvent) => {
+  const handlePaste = (e: React.ClipboardEvent) => {
     const item = Array.from(e.clipboardData.items).find(i => i.type.startsWith('image/'));
     if (item) {
       const file = item.getAsFile();
       if (file) setImage(file);
     }
-  }, []);
+  };
 
   const fetchTickets = async () => {
     setLoadingTickets(true);
