@@ -75,7 +75,8 @@ export function WeekView({
     const [startH, startM] = evt.startTime.split(':').map(Number);
     const [endH, endM] = evt.endTime.split(':').map(Number);
     if (isNaN(startH) || isNaN(startM) || isNaN(endH) || isNaN(endM)) return 0.5;
-    const durationMinutes = (endH * 60 + endM) - (startH * 60 + startM);
+    let durationMinutes = (endH * 60 + endM) - (startH * 60 + startM);
+    if (durationMinutes <= 0) durationMinutes += 24 * 60; // end time is next day (e.g. 21:00→00:00)
     return Math.max(0.5, durationMinutes / 60);
   };
 
