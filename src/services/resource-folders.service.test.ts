@@ -41,18 +41,18 @@ describe('resourcesService', () => {
   describe('getFiles', () => {
     it('should return mapped files for a subject', async () => {
       const raw = [
-        { id: 'f1', name: 'notes.pdf', url: 'https://example.com/notes.pdf', file_type: 'pdf', created_at: '2025-01-01T00:00:00Z' },
+        { id: 'f1', name: 'notes.pdf', url: 'https://example.com/notes.pdf', file_type: 'pdf', position: 0, folder_id: null, created_at: '2025-01-01T00:00:00Z' },
       ];
       mockChain.order.mockResolvedValueOnce({ data: raw, error: null });
 
       const result = await resourcesService.getFiles('subj-1');
 
       expect(supabase.from).toHaveBeenCalledWith('resource_files');
-      expect(mockChain.select).toHaveBeenCalledWith('id, name, url, file_type, created_at');
+      expect(mockChain.select).toHaveBeenCalledWith('id, name, url, file_type, position, folder_id, created_at');
       expect(mockChain.eq).toHaveBeenCalledWith('subject_id', 'subj-1');
       expect(mockChain.is).toHaveBeenCalledWith('deleted_at', null);
       expect(result).toEqual([
-        { id: 'f1', name: 'notes.pdf', url: 'https://example.com/notes.pdf', type: 'pdf', created_at: '2025-01-01T00:00:00Z' },
+        { id: 'f1', name: 'notes.pdf', url: 'https://example.com/notes.pdf', type: 'pdf', position: 0, folder_id: null, created_at: '2025-01-01T00:00:00Z' },
       ]);
     });
 
