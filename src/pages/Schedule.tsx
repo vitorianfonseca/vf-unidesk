@@ -239,6 +239,10 @@ const Schedule = () => {
 
     const endTime = new Date(eventDate);
     endTime.setHours(endHours, endMinutes, 0, 0);
+    // 00:00 means "next-day midnight" — advance by one day so end > start
+    if (endHours === 0 && endMinutes === 0) {
+      endTime.setDate(endTime.getDate() + 1);
+    }
 
     const eventData = {
       title: eventForm.title,

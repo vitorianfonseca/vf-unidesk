@@ -49,6 +49,13 @@ export function EventDialog({
     if (open) setStableViewMode(viewMode);
   }, [open, viewMode]);
 
+  // 00:00 is always valid (next-day midnight). Otherwise end must be after start.
+  const isInvalidTimeRange = eventForm.endTime !== '00:00' && (() => {
+    const [sh, sm] = eventForm.startTime.split(':').map(Number);
+    const [eh, em] = eventForm.endTime.split(':').map(Number);
+    return (eh * 60 + em) <= (sh * 60 + sm);
+  })();
+
   const categoryLabel = editingEvent
     ? t(`schedule.category${editingEvent.category.charAt(0).toUpperCase() + editingEvent.category.slice(1)}`)
     : '';
@@ -209,13 +216,18 @@ export function EventDialog({
             <div className="space-y-2">
               <Label>{t('schedule.endTime')}</Label>
               <Select value={eventForm.endTime} onValueChange={(v) => setEventForm(prev => ({ ...prev, endTime: v }))}>
-                <SelectTrigger>
+                <SelectTrigger className={cn(isInvalidTimeRange && 'border-destructive focus:ring-destructive/30')}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {timeSlots.map(ts => <SelectItem key={ts} value={ts}>{ts}</SelectItem>)}
                 </SelectContent>
               </Select>
+              {isInvalidTimeRange && (
+                <p className="text-[12px] text-destructive">
+                  {language === 'pt' ? 'A hora de fim deve ser depois da hora de início.' : 'End time must be after start time.'}
+                </p>
+              )}
             </div>
           </div>
 
@@ -261,7 +273,7 @@ export function EventDialog({
               <Button variant="outline" onClick={() => onOpenChange(false)}>
                 {t('schedule.cancel')}
               </Button>
-              <Button onClick={onSave} disabled={isSaving}>
+              <Button onClick={onSave} disabled={isSaving || isInvalidTimeRange}>
                 {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 {t('schedule.save')}
               </Button>

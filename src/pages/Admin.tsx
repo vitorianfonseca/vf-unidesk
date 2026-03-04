@@ -80,6 +80,7 @@ export default function Admin() {
   const [bugReports, setBugReports] = useState<BugReport[]>([]);
   const [bugsLoading, setBugsLoading] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [stats, setStats] = useState({
     totalUsers: 0,
     activeToday: 0,
@@ -483,86 +484,135 @@ export default function Admin() {
                 </Button>
               </CardHeader>
               <CardContent>
-                {bugReports.length === 0 ? (
-                  <div className="text-center py-12 text-muted-foreground">
-                    <Bug className="h-8 w-8 mx-auto mb-3 opacity-30" />
-                    <p className="text-sm">{language === 'pt' ? 'Nenhum report ainda.' : 'No reports yet.'}</p>
-                  </div>
-                ) : (
-                  <div className="rounded-lg border divide-y">
-                    {bugReports.map((report) => {
-                      const author = users.find(u => u.user_id === report.user_id);
-                      const authorName = author
-                        ? `${author.first_name || ''} ${author.last_name || ''}`.trim() || 'Utilizador'
-                        : 'Desconhecido';
-                      const typeLabels: Record<string, string> = {
-                        bug: 'Bug', ui: 'UI', suggestion: 'Sugestão', other: 'Outro'
-                      };
-                      const statusConfig: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' }> = {
-                        open: { label: 'Aberto', variant: 'default' },
-                        in_progress: { label: 'Em curso', variant: 'secondary' },
-                        resolved: { label: 'Resolvido', variant: 'outline' },
-                        not_planned: { label: 'Não planeado', variant: 'outline' },
-                        considering: { label: 'Em consideração', variant: 'secondary' },
-                      };
+                {(() => {
+                  const ARCHIVED_STATUSES = ['resolved', 'not_planned'];
+                  const activeReports = bugReports.filter(r => !ARCHIVED_STATUSES.includes(r.status));
+                  const archivedReports = bugReports.filter(r => ARCHIVED_STATUSES.includes(r.status));
+
+                  const typeLabels: Record<string, string> = {
+                    bug: 'Bug', ui: 'UI', suggestion: 'Sugestão', other: 'Outro'
+                  };
+
+                  const renderStatusBadge = (status: string) => {
+                    if (status === 'in_progress') {
                       return (
-                        <div key={report.id} className="p-4 space-y-2">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <Badge variant="outline" className="text-[11px]">{typeLabels[report.type]}</Badge>
-                              <Badge variant={statusConfig[report.status].variant} className="text-[11px]">
-                                {statusConfig[report.status].label}
-                              </Badge>
-                              <span className="text-xs text-muted-foreground">{authorName}</span>
-                              {report.page && (
-                                <code className="text-[11px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
-                                  {report.page}
-                                </code>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <select
-                                value={report.status}
-                                onChange={(e) => handleUpdateBugStatus(report.id, e.target.value as BugReport['status'])}
-                                className="text-[12px] bg-background border border-border rounded-md px-2 py-1 cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring"
-                              >
-                                <option value="open">Aberto</option>
-                                <option value="in_progress">Em curso</option>
-                                <option value="resolved">Resolvido</option>
-                                <option value="not_planned">Não planeado</option>
-                                <option value="considering">Em consideração</option>
-                              </select>
-                              <ChevronDown className="h-3 w-3 text-muted-foreground -ml-5 pointer-events-none" />
-                            </div>
-                          </div>
-                          <p className="text-sm text-foreground/80 leading-relaxed">{report.description}</p>
-                          {(() => {
-                            const imgs = (report.image_urls && report.image_urls.length > 0)
-                              ? report.image_urls
-                              : report.image_url ? [report.image_url] : [];
-                            return imgs.length > 0 ? (
-                              <div className="flex flex-wrap gap-2">
-                                {imgs.map((url, i) => (
-                                  <button
-                                    key={i}
-                                    onClick={() => setPreviewImageUrl(url)}
-                                    className="flex items-center gap-1.5 text-xs text-primary hover:underline"
-                                  >
-                                    <ImageIcon className="h-3.5 w-3.5" />
-                                    {imgs.length > 1 ? `Ver imagem ${i + 1}` : 'Ver imagem'}
-                                  </button>
-                                ))}
-                              </div>
-                            ) : null;
-                          })()}
-                          <p className="text-[11px] text-muted-foreground">
-                            {new Date(report.created_at).toLocaleString(language === 'pt' ? 'pt-PT' : 'en-US')}
-                          </p>
-                        </div>
+                        <span className="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500 text-white">
+                          Em curso
+                        </span>
                       );
-                    })}
-                  </div>
-                )}
+                    }
+                    const cfg: Record<string, { label: string; cls: string }> = {
+                      open: { label: 'Aberto', cls: 'bg-primary/10 text-primary border border-primary/30' },
+                      considering: { label: 'Em consideração', cls: 'bg-violet-50 dark:bg-violet-900/20 text-violet-600 border border-violet-400/30' },
+                      resolved: { label: 'Resolvido', cls: 'bg-muted/50 text-muted-foreground border border-muted-foreground/20' },
+                      not_planned: { label: 'Não planeado', cls: 'bg-slate-50 dark:bg-slate-900/20 text-slate-500 border border-slate-300' },
+                    };
+                    const c = cfg[status] ?? { label: status, cls: 'bg-muted text-muted-foreground' };
+                    return <span className={`inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full ${c.cls}`}>{c.label}</span>;
+                  };
+
+                  const renderReport = (report: BugReport) => {
+                    const author = users.find(u => u.user_id === report.user_id);
+                    const authorName = author
+                      ? `${author.first_name || ''} ${author.last_name || ''}`.trim() || 'Utilizador'
+                      : 'Desconhecido';
+                    const imgs = (report.image_urls && report.image_urls.length > 0)
+                      ? report.image_urls
+                      : report.image_url ? [report.image_url] : [];
+                    return (
+                      <div key={report.id} className="p-4 space-y-2">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge variant="outline" className="text-[11px]">{typeLabels[report.type]}</Badge>
+                            {renderStatusBadge(report.status)}
+                            <span className="text-xs text-muted-foreground">{authorName}</span>
+                            {report.page && (
+                              <code className="text-[11px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
+                                {report.page}
+                              </code>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <select
+                              value={report.status}
+                              onChange={(e) => handleUpdateBugStatus(report.id, e.target.value as BugReport['status'])}
+                              className="text-[12px] bg-background border border-border rounded-md px-2 py-1 cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring"
+                            >
+                              <option value="open">Aberto</option>
+                              <option value="in_progress">Em curso</option>
+                              <option value="resolved">Resolvido</option>
+                              <option value="not_planned">Não planeado</option>
+                              <option value="considering">Em consideração</option>
+                            </select>
+                            <ChevronDown className="h-3 w-3 text-muted-foreground -ml-5 pointer-events-none" />
+                          </div>
+                        </div>
+                        <p className="text-sm text-foreground/80 leading-relaxed">{report.description}</p>
+                        {imgs.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {imgs.map((url, i) => (
+                              <button
+                                key={i}
+                                onClick={() => setPreviewImageUrl(url)}
+                                className="flex items-center gap-1.5 text-xs text-primary hover:underline"
+                              >
+                                <ImageIcon className="h-3.5 w-3.5" />
+                                {imgs.length > 1 ? `Ver imagem ${i + 1}` : 'Ver imagem'}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        <p className="text-[11px] text-muted-foreground">
+                          {new Date(report.created_at).toLocaleString(language === 'pt' ? 'pt-PT' : 'en-US')}
+                        </p>
+                      </div>
+                    );
+                  };
+
+                  if (bugReports.length === 0) {
+                    return (
+                      <div className="text-center py-12 text-muted-foreground">
+                        <Bug className="h-8 w-8 mx-auto mb-3 opacity-30" />
+                        <p className="text-sm">{language === 'pt' ? 'Nenhum report ainda.' : 'No reports yet.'}</p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="space-y-4">
+                      {/* Active reports */}
+                      {activeReports.length > 0 ? (
+                        <div className="rounded-lg border divide-y">
+                          {activeReports.map(renderReport)}
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 text-muted-foreground">
+                          <p className="text-sm">Sem reports ativos.</p>
+                        </div>
+                      )}
+
+                      {/* Archived toggle */}
+                      {archivedReports.length > 0 && (
+                        <div>
+                          <button
+                            onClick={() => setShowArchived(v => !v)}
+                            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${showArchived ? 'rotate-180' : ''}`} />
+                            {language === 'pt'
+                              ? `Arquivados (${archivedReports.length})`
+                              : `Archived (${archivedReports.length})`}
+                          </button>
+                          {showArchived && (
+                            <div className="rounded-lg border divide-y mt-3 opacity-70">
+                              {archivedReports.map(renderReport)}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </CardContent>
             </Card>
           </TabsContent>
