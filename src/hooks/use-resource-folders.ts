@@ -13,8 +13,8 @@ export const useResourceFolders = (subjectId: string) => {
 export const useCreateResourceFolder = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ subjectId, name }: { subjectId: string; name: string }) =>
-      resourcesService.createFolder(subjectId, name),
+    mutationFn: ({ subjectId, name, parentId }: { subjectId: string; name: string; parentId?: string | null }) =>
+      resourcesService.createFolder(subjectId, name, parentId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['resource-folders', variables.subjectId] });
     },

@@ -129,10 +129,6 @@ export function AppSidebar({
         <span className="whitespace-nowrap">{item.title}</span>
       )}
 
-      {/* Active indicator dot */}
-      {isActive(item.url) && (isMobile || !collapsed) && (
-        <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-[var(--color-active-indicator)]" />
-      )}
     </NavLink>
   );
 
@@ -141,7 +137,7 @@ export function AppSidebar({
     <>
       {/* Logo and Toggle */}
       <div className={cn(
-        "h-16 border-b border-sidebar-border flex items-center",
+        "h-12 border-b border-sidebar-border flex items-center",
         (!isMobile && collapsed && !navContent) ? "justify-center px-2" : "pl-4 pr-2"
       )}>
         {(!isMobile && collapsed && !navContent) ? (
@@ -207,9 +203,6 @@ export function AppSidebar({
               />
               {(isMobile || !collapsed) && (
                 <span className="whitespace-nowrap">{t('nav.dashboard')}</span>
-              )}
-              {isActive("/") && (isMobile || !collapsed) && (
-                <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-[var(--color-active-indicator)]" />
               )}
             </NavLink>
 

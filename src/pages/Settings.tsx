@@ -60,6 +60,8 @@ export default function Settings() {
   const [avatarUrl, setAvatarUrl] = useState('');
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const formInitializedRef = useRef(false);
+  const updateProfileRef = useRef(updateProfile);
+  updateProfileRef.current = updateProfile;
 
   // AI settings state (Claude only)
   const [aiApiKey, setAiApiKey] = useState('');
@@ -137,7 +139,7 @@ export default function Settings() {
       autoSaveTimerRef.current = setTimeout(async () => {
         const data = form.getValues();
         setSaving(true);
-        await updateProfile({
+        await updateProfileRef.current({
           first_name: data.firstName || null,
           last_name: data.lastName || null,
           university: data.university || null,
@@ -156,7 +158,7 @@ export default function Settings() {
       subscription.unsubscribe();
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
-  }, [profile, form, updateProfile]);
+  }, [profile, form]);
 
   const handleAvatarUpload = async (url: string) => {
     setAvatarUrl(url);

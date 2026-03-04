@@ -4,7 +4,9 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const Select = SelectPrimitive.Root;
+function Select({ modal = false, ...props }: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Root>) {
+  return <SelectPrimitive.Root modal={modal} {...props} />;
+}
 
 const SelectGroup = SelectPrimitive.Group;
 

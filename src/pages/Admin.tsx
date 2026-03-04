@@ -21,7 +21,8 @@ import {
   TrendingUp,
   Activity,
   Bug,
-  ChevronDown
+  ChevronDown,
+  ImageIcon,
 } from 'lucide-react';
 import {
   Table,
@@ -31,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,7 +65,9 @@ interface BugReport {
   type: 'bug' | 'ui' | 'suggestion' | 'other';
   description: string;
   page: string | null;
-  status: 'open' | 'in_progress' | 'resolved';
+  status: 'open' | 'in_progress' | 'resolved' | 'not_planned';
+  image_url: string | null;
+  image_urls: string[] | null;
   created_at: string;
 }
 
@@ -75,6 +79,7 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
   const [bugReports, setBugReports] = useState<BugReport[]>([]);
   const [bugsLoading, setBugsLoading] = useState(false);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [stats, setStats] = useState({
     totalUsers: 0,
     activeToday: 0,
@@ -148,12 +153,47 @@ export default function Admin() {
   const handleUpdateBugStatus = async (id: string, status: BugReport['status']) => {
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase as any)
+      const db = supabase as any;
+      const { error } = await db
         .from('bug_reports')
         .update({ status })
         .eq('id', id);
       if (error) throw error;
+
       setBugReports(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+
+      // Notify the report author
+      const notifyStatuses = ['resolved', 'in_progress', 'not_planned'] as const;
+      if (notifyStatuses.includes(status as typeof notifyStatuses[number])) {
+        const report = bugReports.find(r => r.id === id);
+        if (report?.user_id) {
+          const notifMap: Record<string, { type: string; title: string; message: string }> = {
+            resolved: {
+              type: 'ticket_resolved',
+              title: 'Report resolvido',
+              message: 'O teu report foi marcado como resolvido. Obrigado pelo feedback!',
+            },
+            in_progress: {
+              type: 'ticket_in_progress',
+              title: 'Report em análise',
+              message: 'O teu report está a ser analisado pela equipa.',
+            },
+            not_planned: {
+              type: 'ticket_not_planned',
+              title: 'Não planeado por agora',
+              message: 'Obrigado pela sugestão! Não está nos planos imediatos, mas o teu feedback é sempre bem-vindo.',
+            },
+          };
+          const notif = notifMap[status];
+          if (notif) {
+            await db.from('notifications').insert({
+              user_id: report.user_id,
+              ...notif,
+              data: { ticket_id: id, ticket_type: report.type },
+            });
+          }
+        }
+      }
     } catch (error) {
       if (import.meta.env.DEV) logger.error('Error updating bug status', error);
       toast.error(language === 'pt' ? 'Erro ao atualizar estado' : 'Error updating status');
@@ -453,6 +493,7 @@ export default function Admin() {
                         open: { label: 'Aberto', variant: 'default' },
                         in_progress: { label: 'Em curso', variant: 'secondary' },
                         resolved: { label: 'Resolvido', variant: 'outline' },
+                        not_planned: { label: 'Não planeado', variant: 'outline' },
                       };
                       return (
                         <div key={report.id} className="p-4 space-y-2">
@@ -478,11 +519,31 @@ export default function Admin() {
                                 <option value="open">Aberto</option>
                                 <option value="in_progress">Em curso</option>
                                 <option value="resolved">Resolvido</option>
+                                <option value="not_planned">Não planeado</option>
                               </select>
                               <ChevronDown className="h-3 w-3 text-muted-foreground -ml-5 pointer-events-none" />
                             </div>
                           </div>
                           <p className="text-sm text-foreground/80 leading-relaxed">{report.description}</p>
+                          {(() => {
+                            const imgs = (report.image_urls && report.image_urls.length > 0)
+                              ? report.image_urls
+                              : report.image_url ? [report.image_url] : [];
+                            return imgs.length > 0 ? (
+                              <div className="flex flex-wrap gap-2">
+                                {imgs.map((url, i) => (
+                                  <button
+                                    key={i}
+                                    onClick={() => setPreviewImageUrl(url)}
+                                    className="flex items-center gap-1.5 text-xs text-primary hover:underline"
+                                  >
+                                    <ImageIcon className="h-3.5 w-3.5" />
+                                    {imgs.length > 1 ? `Ver imagem ${i + 1}` : 'Ver imagem'}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : null;
+                          })()}
                           <p className="text-[11px] text-muted-foreground">
                             {new Date(report.created_at).toLocaleString(language === 'pt' ? 'pt-PT' : 'en-US')}
                           </p>
@@ -577,6 +638,19 @@ export default function Admin() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Image lightbox */}
+      <Dialog open={!!previewImageUrl} onOpenChange={(open) => { if (!open) setPreviewImageUrl(null); }}>
+        <DialogContent className="max-w-3xl p-2">
+          {previewImageUrl && (
+            <img
+              src={previewImageUrl}
+              alt="Anexo do report"
+              className="w-full rounded-lg object-contain max-h-[80vh]"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 }

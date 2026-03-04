@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 // Tabs replaced with custom underline-style buttons
 import type { Json } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
-import { Plus, ArrowLeft, Folder, FolderOpen, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Search, Sparkles, Upload, File, FileImage, Trash2, RotateCcw, X, ChevronRight, MoreHorizontal, Edit } from 'lucide-react';
+import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Search, Sparkles, Upload, File, FileImage, Trash2, RotateCcw, X, ChevronRight, MoreHorizontal, Edit } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSubject, useSubjectBySlug } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent, useTrashedNotes, useRestoreNote, usePermanentDeleteNote } from '@/hooks/use-notes';
@@ -27,7 +27,9 @@ import { logger } from '@/lib/logger';
 import type { Note } from '@/types/subjects';
 import { BlockEditor } from '@/components/editor/BlockEditor';
 import { ResourcesTab, ResourceItem } from '@/components/subjects/ResourcesTab';
-import { useResourceFiles, useCreateResourceFiles, useDeleteResourceFile, useRenameResourceFile, useReorderResourceFiles, useResourceFolders, useCreateResourceFolder, useDeleteResourceFolder, useMoveResourceFileToFolder } from '@/hooks/use-resource-folders';
+import { ResourceFolderItem } from '@/components/subjects/ResourceFolderItem';
+import type { ResourceFolderNode } from '@/components/subjects/ResourceFolderItem';
+import { useResourceFiles, useCreateResourceFiles, useDeleteResourceFile, useRenameResourceFile, useReorderResourceFiles, useResourceFolders, useCreateResourceFolder, useDeleteResourceFolder, useRenameResourceFolder, useMoveResourceFileToFolder } from '@/hooks/use-resource-folders';
 import type { ResourceFile, ResourceFolder } from '@/services/resource-folders.service';
 
 // Folder icons and colors
@@ -280,11 +282,30 @@ export default function SubjectDetail() {
   const { data: resourceFolders = [] } = useResourceFolders(subjectId || '');
   const createResourceFolder = useCreateResourceFolder();
   const deleteResourceFolderMutation = useDeleteResourceFolder();
+  const renameResourceFolderMutation = useRenameResourceFolder();
   const moveResourceFileToFolder = useMoveResourceFileToFolder();
   const [showNewResourceFolder, setShowNewResourceFolder] = useState(false);
   const [newResourceFolderName, setNewResourceFolderName] = useState('');
+  const [newResourceFolderParentId, setNewResourceFolderParentId] = useState<string | null>(null);
   const [expandedResourceFolders, setExpandedResourceFolders] = useState<Set<string>>(new Set());
   const [folderDragOverId, setFolderDragOverId] = useState<string | null>(null);
+  const [renameResourceFolderId, setRenameResourceFolderId] = useState<string | null>(null);
+  const [renameResourceFolderName, setRenameResourceFolderName] = useState('');
+
+  // Build folder tree (supports sub-folders via parent_id)
+  const resourceFolderTree = useMemo((): ResourceFolderNode[] => {
+    const map = new Map<string, ResourceFolderNode>();
+    resourceFolders.forEach(f => map.set(f.id, { ...f, children: [] }));
+    const roots: ResourceFolderNode[] = [];
+    map.forEach(f => {
+      if (f.parent_id && map.has(f.parent_id)) {
+        map.get(f.parent_id)!.children.push(f);
+      } else {
+        roots.push(f);
+      }
+    });
+    return roots;
+  }, [resourceFolders]);
 
   const handleResourceUploadComplete = async (uploaded: { name: string; url: string; type: string }[]) => {
     try {
@@ -333,12 +354,29 @@ export default function SubjectDetail() {
     const name = newResourceFolderName.trim();
     if (!name) return;
     try {
-      await createResourceFolder.mutateAsync({ subjectId: subjectId || '', name });
+      await createResourceFolder.mutateAsync({ subjectId: subjectId || '', name, parentId: newResourceFolderParentId });
       setNewResourceFolderName('');
+      setNewResourceFolderParentId(null);
       setShowNewResourceFolder(false);
       toast.success('Pasta criada.');
     } catch {
       toast.error('Erro ao criar pasta.');
+    }
+  };
+
+  const handleStartRenameResourceFolder = (folder: { id: string; name: string }) => {
+    setRenameResourceFolderId(folder.id);
+    setRenameResourceFolderName(folder.name);
+  };
+
+  const handleConfirmRenameResourceFolder = async () => {
+    if (!renameResourceFolderId || !renameResourceFolderName.trim()) return;
+    try {
+      await renameResourceFolderMutation.mutateAsync({ id: renameResourceFolderId, name: renameResourceFolderName.trim(), subjectId: subjectId || '' });
+      toast.success('Pasta renomeada.');
+      setRenameResourceFolderId(null);
+    } catch {
+      toast.error('Erro ao renomear pasta.');
     }
   };
 
@@ -372,6 +410,10 @@ export default function SubjectDetail() {
       if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
+  };
+
+  const expandResourceFolder = (id: string) => {
+    setExpandedResourceFolders(prev => new Set([...prev, id]));
   };
 
   // Drag-to-reorder (local session order — persists within the tab)
@@ -1022,104 +1064,46 @@ export default function SubjectDetail() {
             </div>
           ) : (
             <div className="modern-notes-appear">
-              {/* Folders */}
-              {resourceFolders.map(folder => {
-                const folderFiles = resourceFiles.filter(f => f.folder_id === folder.id);
-                const isExpanded = expandedResourceFolders.has(folder.id);
-                return (
-                  <div key={folder.id}>
-                    <div
-                      role="button"
-                      className={cn('notion-item notion-item--folder group', folderDragOverId === folder.id && 'notion-item--drag-over')}
-                      onClick={() => toggleResourceFolder(folder.id)}
-                      onDragOver={e => {
-                        if (!e.dataTransfer.types.includes('application/resource-id')) return;
-                        e.preventDefault();
-                        e.dataTransfer.dropEffect = 'move';
-                        setFolderDragOverId(folder.id);
-                      }}
-                      onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFolderDragOverId(null); }}
-                      onDrop={e => {
-                        e.preventDefault();
-                        const fileId = e.dataTransfer.getData('application/resource-id');
-                        setFolderDragOverId(null);
-                        if (!fileId) return;
-                        const file = resourceFiles.find(f => f.id === fileId);
-                        if (file && file.folder_id !== folder.id) {
-                          handleMoveResourceFileToFolder(fileId, folder.id);
-                          setExpandedResourceFolders(prev => new Set([...prev, folder.id]));
-                        }
-                      }}
-                    >
-                      <ChevronRight className={cn('notion-chevron', isExpanded && 'notion-chevron--expanded', folderFiles.length === 0 && 'invisible')} />
-                      {isExpanded
-                        ? <FolderOpen className="notion-item-icon text-foreground/45" />
-                        : <Folder className="notion-item-icon text-foreground/45" />
-                      }
-                      <span className="notion-item-title notion-folder-title">{folder.name}</span>
-                      <div className="notion-item-actions">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild onClick={e => e.stopPropagation()}>
-                            <button className="notion-action-btn" title="Mais opções">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={e => { e.stopPropagation(); handleDeleteResourceFolder(folder); }}>
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Eliminar
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </div>
-                    <div className={cn('notion-folder-children', isExpanded && 'expanded')}>
-                      <div className="notion-folder-children-inner">
-                        <div className="notion-indent-guide">
-                        {folderFiles.length === 0 ? (
-                          <p className="text-xs text-muted-foreground/40 px-3 py-1.5 italic">Pasta vazia</p>
-                        ) : (
-                          folderFiles.map(file => (
-                            <ResourceItem
-                              key={file.id}
-                              file={file}
-                              isSelected={selectedResourceId === file.id}
-                              isRenaming={renamingResourceId === file.id}
-                              renameValue={resourceRenameValue}
-                              onSelect={() => setSelectedResourceId(file.id === selectedResourceId ? null : file.id)}
-                              onRenameStart={() => { setRenamingResourceId(file.id); setResourceRenameValue(file.name); }}
-                              onRenameChange={setResourceRenameValue}
-                              onRenameCommit={() => {
-                                const trimmed = resourceRenameValue.trim();
-                                if (trimmed && trimmed !== file.name) handleResourceRename(file.id, trimmed);
-                                setRenamingResourceId(null);
-                              }}
-                              onDelete={() => handleResourceDelete(file)}
-                              onMoveToFolder={(folderId) => handleMoveResourceFileToFolder(file.id, folderId)}
-                              folders={resourceFolders}
-                              onDragStart={e => {
-                                resourceDraggingRef.current = file.id;
-                                e.dataTransfer.setData('application/resource-id', file.id);
-                                e.dataTransfer.effectAllowed = 'move';
-                                (e.currentTarget as HTMLElement).style.opacity = '0.4';
-                              }}
-                              onDragEnd={e => {
-                                resourceDraggingRef.current = null;
-                                setResourceDragOverId(null);
-                                (e.currentTarget as HTMLElement).style.opacity = '';
-                              }}
-                              onDragOver={e => { e.preventDefault(); }}
-                              onDrop={e => { e.preventDefault(); }}
-                              dropIndicator={null}
-                            />
-                          ))
-                        )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {/* Folders (recursive, supports sub-folders) */}
+              {resourceFolderTree.map(folder => (
+                <ResourceFolderItem
+                  key={folder.id}
+                  folder={folder}
+                  allFiles={resourceFiles}
+                  allFolders={resourceFolders}
+                  expandedFolders={expandedResourceFolders}
+                  onToggle={toggleResourceFolder}
+                  onExpand={expandResourceFolder}
+                  selectedFileId={selectedResourceId}
+                  onSelectFile={id => setSelectedResourceId(id)}
+                  renamingFileId={renamingResourceId}
+                  renameFileValue={resourceRenameValue}
+                  onRenameFileStart={file => { setRenamingResourceId(file.id); setResourceRenameValue(file.name); }}
+                  onRenameFileChange={setResourceRenameValue}
+                  onRenameFileCommit={(fileId, originalName) => {
+                    const trimmed = resourceRenameValue.trim();
+                    if (trimmed && trimmed !== originalName) handleResourceRename(fileId, trimmed);
+                    setRenamingResourceId(null);
+                  }}
+                  onDeleteFile={handleResourceDelete}
+                  onMoveFileToFolder={(fileId, folderId) => handleMoveResourceFileToFolder(fileId, folderId)}
+                  folderDragOverId={folderDragOverId}
+                  onFolderDragOver={setFolderDragOverId}
+                  onFolderDragLeave={() => setFolderDragOverId(null)}
+                  onFolderDrop={(folderId, fileId) => {
+                    setFolderDragOverId(null);
+                    const file = resourceFiles.find(f => f.id === fileId);
+                    if (file && file.folder_id !== folderId) handleMoveResourceFileToFolder(fileId, folderId);
+                  }}
+                  onRenameFolder={handleStartRenameResourceFolder}
+                  onDeleteFolder={handleDeleteResourceFolder}
+                  onCreateSubfolder={parentId => {
+                    setNewResourceFolderParentId(parentId);
+                    setNewResourceFolderName('');
+                    setShowNewResourceFolder(true);
+                  }}
+                />
+              ))}
               {/* Root-level files (no folder) */}
               {resourceFiles.filter(f => !f.folder_id).map(file => (
                 <ResourceItem
@@ -1358,7 +1342,7 @@ export default function SubjectDetail() {
       >
         {/* Mobile top bar — hamburger + subject name */}
         {isMobile && (
-          <div className="h-14 border-b border-border bg-card/80 backdrop-blur-sm flex items-center gap-3 px-4 shrink-0 sticky top-0 z-10">
+          <div className="h-11 border-b border-border bg-card/80 backdrop-blur-sm flex items-center gap-3 px-4 shrink-0 sticky top-0 z-10">
             <button
               onClick={() => setMobileSidebarOpen(true)}
               className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
@@ -1577,10 +1561,10 @@ export default function SubjectDetail() {
       </Dialog>
 
       {/* New resource folder dialog */}
-      <Dialog open={showNewResourceFolder} onOpenChange={setShowNewResourceFolder}>
+      <Dialog open={showNewResourceFolder} onOpenChange={open => { setShowNewResourceFolder(open); if (!open) setNewResourceFolderParentId(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Nova pasta de recursos</DialogTitle>
+            <DialogTitle>{newResourceFolderParentId ? 'Nova subpasta' : 'Nova pasta de recursos'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-4">
             <div className="flex flex-col gap-2">
@@ -1594,8 +1578,33 @@ export default function SubjectDetail() {
               />
             </div>
             <div className="flex gap-2 justify-end">
-              <Button variant="ghost" onClick={() => setShowNewResourceFolder(false)}>Cancelar</Button>
+              <Button variant="ghost" onClick={() => { setShowNewResourceFolder(false); setNewResourceFolderParentId(null); }}>Cancelar</Button>
               <Button onClick={handleCreateResourceFolder}>Criar</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Rename resource folder dialog */}
+      <Dialog open={!!renameResourceFolderId} onOpenChange={open => !open && setRenameResourceFolderId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Renomear pasta</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="flex flex-col gap-2">
+              <Label>Novo nome</Label>
+              <Input
+                value={renameResourceFolderName}
+                onChange={e => setRenameResourceFolderName(e.target.value)}
+                placeholder="Nome da pasta"
+                onKeyDown={e => e.key === 'Enter' && handleConfirmRenameResourceFolder()}
+                autoFocus
+              />
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="ghost" onClick={() => setRenameResourceFolderId(null)}>Cancelar</Button>
+              <Button onClick={handleConfirmRenameResourceFolder}>Guardar</Button>
             </div>
           </div>
         </DialogContent>

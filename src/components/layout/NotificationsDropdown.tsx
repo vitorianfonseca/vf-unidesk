@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Bell, FileText, ClipboardList } from "lucide-react";
+import { Bell, FileText, ClipboardList, CheckCircle2, Clock, MinusCircle } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,30 +9,63 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useUpcomingExams } from "@/hooks/use-exams";
 import { usePendingAssignments } from "@/hooks/use-assignments";
+import { useNotifications } from "@/hooks/use-notifications";
 import { formatDistanceToNow } from "date-fns";
 import { pt } from "date-fns/locale";
+import type { AppNotification } from "@/services/notifications.service";
+
+const NOTIF_ICON: Record<string, React.ReactNode> = {
+  ticket_resolved: <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />,
+  ticket_in_progress: <Clock className="h-4 w-4 text-amber-500 shrink-0" />,
+  ticket_not_planned: <MinusCircle className="h-4 w-4 text-slate-400 shrink-0" />,
+};
+
+function NotificationItem({
+  notif,
+  onRead,
+}: {
+  notif: AppNotification;
+  onRead: (id: string) => void;
+}) {
+  return (
+    <DropdownMenuItem
+      className="cursor-pointer px-3 py-2.5 bg-primary/5 focus:bg-primary/10"
+      onClick={() => onRead(notif.id)}
+    >
+      {NOTIF_ICON[notif.type] ?? <Bell className="h-4 w-4 text-muted-foreground shrink-0" />}
+      <div className="flex-1 min-w-0 ml-3">
+        <p className="text-sm font-medium truncate">{notif.title}</p>
+        {notif.message && (
+          <p className="text-xs text-muted-foreground line-clamp-2">{notif.message}</p>
+        )}
+        <p className="text-[11px] text-muted-foreground/60 mt-0.5">
+          {formatDistanceToNow(new Date(notif.created_at), { addSuffix: true, locale: pt })}
+        </p>
+      </div>
+    </DropdownMenuItem>
+  );
+}
 
 export function NotificationsDropdown() {
   const navigate = useNavigate();
   const { data: upcomingExams } = useUpcomingExams();
   const { data: pendingAssignments } = usePendingAssignments();
+  const { notifications, markAsRead, markAllAsRead } = useNotifications();
 
-  // Filter to next 7 days
   const now = new Date();
   const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
   const examsThisWeek = (upcomingExams ?? []).filter((exam) => {
-    const examDate = new Date(exam.date);
-    return examDate <= weekFromNow;
+    return new Date(exam.date) <= weekFromNow;
   });
 
   const assignmentsThisWeek = (pendingAssignments ?? []).filter((a) => {
     if (!a.due_date) return false;
-    const dueDate = new Date(a.due_date);
-    return dueDate <= weekFromNow;
+    return new Date(a.due_date) <= weekFromNow;
   });
 
-  const totalItems = examsThisWeek.length + assignmentsThisWeek.length;
+  const hasWeekItems = examsThisWeek.length > 0 || assignmentsThisWeek.length > 0;
+  const totalItems = notifications.length + examsThisWeek.length + assignmentsThisWeek.length;
 
   return (
     <DropdownMenu>
@@ -45,9 +78,23 @@ export function NotificationsDropdown() {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
-        <div className="px-3 py-2">
-          <p className="text-sm font-medium text-foreground">Notificações</p>
-          <p className="text-xs text-muted-foreground">Próximos 7 dias</p>
+        <div className="px-3 py-2 flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-foreground">Notificações</p>
+            <p className="text-xs text-muted-foreground">
+              {notifications.length > 0
+                ? `${notifications.length} não lida${notifications.length > 1 ? "s" : ""}`
+                : "Próximos 7 dias"}
+            </p>
+          </div>
+          {notifications.length > 1 && (
+            <button
+              onClick={markAllAsRead}
+              className="text-xs text-primary hover:underline"
+            >
+              Marcar todas como lidas
+            </button>
+          )}
         </div>
         <DropdownMenuSeparator />
 
@@ -57,6 +104,12 @@ export function NotificationsDropdown() {
           </div>
         ) : (
           <>
+            {notifications.map((notif) => (
+              <NotificationItem key={notif.id} notif={notif} onRead={markAsRead} />
+            ))}
+
+            {notifications.length > 0 && hasWeekItems && <DropdownMenuSeparator />}
+
             {examsThisWeek.map((exam) => (
               <DropdownMenuItem
                 key={exam.id}
@@ -87,7 +140,8 @@ export function NotificationsDropdown() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{assignment.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    Entrega {assignment.due_date
+                    Entrega{" "}
+                    {assignment.due_date
                       ? formatDistanceToNow(new Date(assignment.due_date), { addSuffix: true, locale: pt })
                       : "sem data"}
                   </p>

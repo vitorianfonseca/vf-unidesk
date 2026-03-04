@@ -16,6 +16,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar as CalendarUI } from '@/components/ui/calendar';
 import { FileText, Plus, Clock, CheckCircle2, AlertTriangle, Upload, Trash2, Pencil, Calendar, Loader2 } from 'lucide-react';
 import { format, differenceInDays, parseISO } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
@@ -39,6 +41,7 @@ export default function Assignments() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const [filter, setFilter] = useState<'all' | AssignmentStatus>('all');
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const form = useForm<AssignmentFormData>({
     resolver: zodResolver(assignmentSchema),
@@ -460,10 +463,35 @@ export default function Assignments() {
 
             <div className="space-y-2">
               <Label>{language === 'pt' ? 'Data de Entrega' : 'Due Date'}</Label>
-              <Input
-                type="date"
-                {...form.register('due_date')}
-              />
+              <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={cn(
+                      'w-full justify-start text-left font-normal',
+                      !form.watch('due_date') && 'text-muted-foreground'
+                    )}
+                  >
+                    <Calendar className="mr-2 h-4 w-4" />
+                    {form.watch('due_date')
+                      ? format(parseISO(form.watch('due_date')), 'PPP', { locale: language === 'pt' ? pt : enUS })
+                      : (language === 'pt' ? 'Selecionar data' : 'Pick a date')}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <CalendarUI
+                    mode="single"
+                    selected={form.watch('due_date') ? parseISO(form.watch('due_date')) : undefined}
+                    onSelect={(date) => {
+                      form.setValue('due_date', date ? format(date, 'yyyy-MM-dd') : '', { shouldValidate: true });
+                      setDatePickerOpen(false);
+                    }}
+                    locale={language === 'pt' ? pt : enUS}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
               {form.formState.errors.due_date && (
                 <p className="text-destructive text-sm">{form.formState.errors.due_date.message}</p>
               )}

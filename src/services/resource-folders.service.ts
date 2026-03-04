@@ -6,6 +6,7 @@ export type ResourceFolder = {
   name: string;
   position: number;
   subject_id: string;
+  parent_id: string | null;
 };
 
 export type ResourceFile = {
@@ -22,7 +23,7 @@ export const resourcesService = {
   async getFolders(subjectId: string): Promise<ResourceFolder[]> {
     const { data, error } = await supabase
       .from('resource_folders')
-      .select('id, name, position, subject_id')
+      .select('id, name, position, subject_id, parent_id')
       .eq('subject_id', subjectId)
       .order('position', { ascending: true });
 
@@ -32,10 +33,11 @@ export const resourcesService = {
       name: f.name,
       position: f.position ?? 0,
       subject_id: f.subject_id,
+      parent_id: f.parent_id ?? null,
     }));
   },
 
-  async createFolder(subjectId: string, name: string): Promise<void> {
+  async createFolder(subjectId: string, name: string, parentId?: string | null): Promise<void> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('User not authenticated');
 
@@ -51,6 +53,7 @@ export const resourcesService = {
     const { error } = await supabase.from('resource_folders').insert({
       user_id: user.id,
       subject_id: subjectId,
+      parent_id: parentId ?? null,
       name,
       position,
       icon: 'folder',

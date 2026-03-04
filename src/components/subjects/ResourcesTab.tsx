@@ -361,7 +361,7 @@ export function ResourcesTab({
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Top bar — subject name centered, same as NotesTab */}
-      <div className="h-16 shrink-0 border-b border-border/40 bg-card flex items-center justify-center">
+      <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center justify-center">
         {_subjectName && (
           <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate px-4">{_subjectName}</span>
         )}

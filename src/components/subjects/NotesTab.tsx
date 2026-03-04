@@ -584,7 +584,7 @@ export function NotesTab({
           <div className="h-full flex flex-col min-h-0">
 
             {/* Top bar — aligns with sidebar header, shows subject name centered */}
-            <div className="h-16 shrink-0 border-b border-border/40 bg-card flex items-center justify-center">
+            <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center justify-center">
               {subjectName && (
                 <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate px-4">{subjectName}</span>
               )}
