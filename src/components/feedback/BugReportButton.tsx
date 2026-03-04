@@ -37,6 +37,7 @@ const statusLabel: Record<string, string> = {
   in_progress: 'Em análise',
   resolved: 'Resolvido',
   not_planned: 'Não planeado',
+  considering: 'Em consideração',
 };
 
 function StatusBadge({ status }: { status: string | null }) {
@@ -50,6 +51,7 @@ function StatusBadge({ status }: { status: string | null }) {
         s === 'in_progress' && 'border-amber-500/40 text-amber-600 bg-amber-50 dark:bg-amber-900/20',
         s === 'resolved' && 'border-muted-foreground/30 text-muted-foreground bg-muted/40',
         s === 'not_planned' && 'border-slate-300 text-slate-500 bg-slate-50 dark:bg-slate-900/20',
+        s === 'considering' && 'border-violet-400/40 text-violet-600 bg-violet-50 dark:bg-violet-900/20',
       )}
     >
       {statusLabel[s] ?? s}

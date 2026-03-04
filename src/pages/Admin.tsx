@@ -65,7 +65,7 @@ interface BugReport {
   type: 'bug' | 'ui' | 'suggestion' | 'other';
   description: string;
   page: string | null;
-  status: 'open' | 'in_progress' | 'resolved' | 'not_planned';
+  status: 'open' | 'in_progress' | 'resolved' | 'not_planned' | 'considering';
   image_url: string | null;
   image_urls: string[] | null;
   created_at: string;
@@ -163,7 +163,7 @@ export default function Admin() {
       setBugReports(prev => prev.map(r => r.id === id ? { ...r, status } : r));
 
       // Notify the report author
-      const notifyStatuses = ['resolved', 'in_progress', 'not_planned'] as const;
+      const notifyStatuses = ['resolved', 'in_progress', 'not_planned', 'considering'] as const;
       if (notifyStatuses.includes(status as typeof notifyStatuses[number])) {
         const report = bugReports.find(r => r.id === id);
         if (report?.user_id) {
@@ -183,14 +183,23 @@ export default function Admin() {
               title: 'Não planeado por agora',
               message: 'Obrigado pela sugestão! Não está nos planos imediatos, mas o teu feedback é sempre bem-vindo.',
             },
+            considering: {
+              type: 'ticket_considering',
+              title: 'Em consideração',
+              message: 'O teu report está em consideração. Podemos vir a implementar no futuro!',
+            },
           };
           const notif = notifMap[status];
           if (notif) {
-            await db.from('notifications').insert({
-              user_id: report.user_id,
-              ...notif,
-              data: { ticket_id: id, ticket_type: report.type },
-            });
+            try {
+              await db.from('notifications').insert({
+                user_id: report.user_id,
+                ...notif,
+                data: { ticket_id: id, ticket_type: report.type },
+              });
+            } catch (notifErr) {
+              if (import.meta.env.DEV) logger.error('Error creating notification', notifErr);
+            }
           }
         }
       }
@@ -494,6 +503,7 @@ export default function Admin() {
                         in_progress: { label: 'Em curso', variant: 'secondary' },
                         resolved: { label: 'Resolvido', variant: 'outline' },
                         not_planned: { label: 'Não planeado', variant: 'outline' },
+                        considering: { label: 'Em consideração', variant: 'secondary' },
                       };
                       return (
                         <div key={report.id} className="p-4 space-y-2">
@@ -520,6 +530,7 @@ export default function Admin() {
                                 <option value="in_progress">Em curso</option>
                                 <option value="resolved">Resolvido</option>
                                 <option value="not_planned">Não planeado</option>
+                                <option value="considering">Em consideração</option>
                               </select>
                               <ChevronDown className="h-3 w-3 text-muted-foreground -ml-5 pointer-events-none" />
                             </div>

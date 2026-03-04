@@ -13,12 +13,17 @@ export interface HeadingItem {
   level: number;
 }
 
+export interface BlockEditorHandle {
+  exportMarkdown: () => Promise<string>;
+}
+
 interface BlockEditorProps {
   content: Json;
   onChange: (content: Json) => void;
   readOnly?: boolean;
   onHeadingsChange?: (headings: HeadingItem[]) => void;
   uploadFile?: (file: File) => Promise<string>;
+  onReady?: (handle: BlockEditorHandle) => void;
 }
 
 // ─── Minimal TipTap JSON type (for converting legacy content) ─────────────────
@@ -137,18 +142,27 @@ function extractHeadingsFromBlocks(blocks: Block[]): HeadingItem[] {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function BlockEditor({ content, onChange, readOnly = false, onHeadingsChange, uploadFile }: BlockEditorProps) {
+export function BlockEditor({ content, onChange, readOnly = false, onHeadingsChange, uploadFile, onReady }: BlockEditorProps) {
   const { resolvedTheme } = useTheme();
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const onHeadingsRef = useRef(onHeadingsChange);
   onHeadingsRef.current = onHeadingsChange;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout>>();
 
   const initialContent = useMemo(() => normalizeToBlocks(content), []);
 
   const editor = useCreateBlockNote({ initialContent, uploadFile });
+
+  // Expose handle to parent
+  useEffect(() => {
+    onReadyRef.current?.({
+      exportMarkdown: () => editor.blocksToMarkdownLossy(editor.document),
+    });
+  }, [editor]);
 
   // Extract headings on mount
   useEffect(() => {

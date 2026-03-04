@@ -3,6 +3,28 @@
    ============================================================ */
 
 /* ============================================================
+   PRINT — Export nota como PDF via window.print()
+   ============================================================ */
+@media print {
+  /* Hide everything */
+  body * { visibility: hidden; }
+
+  /* Show only the editor content */
+  .note-printable,
+  .note-printable * { visibility: visible; }
+
+  .note-printable {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    overflow: visible;
+    background: white;
+    color: black;
+    padding: 1.5cm 2cm;
+  }
+}
+
+/* ============================================================
    SIDEBAR
    ============================================================ */
 

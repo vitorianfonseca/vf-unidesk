@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Bell, FileText, ClipboardList, CheckCircle2, Clock, MinusCircle } from "lucide-react";
+import { Bell, FileText, ClipboardList, CheckCircle2, Clock, MinusCircle, Lightbulb } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,6 +18,7 @@ const NOTIF_ICON: Record<string, React.ReactNode> = {
   ticket_resolved: <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />,
   ticket_in_progress: <Clock className="h-4 w-4 text-amber-500 shrink-0" />,
   ticket_not_planned: <MinusCircle className="h-4 w-4 text-slate-400 shrink-0" />,
+  ticket_considering: <Lightbulb className="h-4 w-4 text-violet-500 shrink-0" />,
 };
 
 function NotificationItem({

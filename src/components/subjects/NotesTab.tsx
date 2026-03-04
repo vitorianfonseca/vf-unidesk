@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
-import { Plus, FolderPlus, FileText, File, Sparkles, ChevronLeft, ChevronRight, X, Upload } from 'lucide-react';
+import { Plus, FolderPlus, FileText, File, Sparkles, ChevronLeft, ChevronRight, X, Upload, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { BlockEditor } from '@/components/editor/BlockEditor';
-import type { HeadingItem } from '@/components/editor/BlockEditor';
+import type { HeadingItem, BlockEditorHandle } from '@/components/editor/BlockEditor';
 import { NoteItem } from './NoteItem';
 import { FolderItem } from './FolderItem';
 import { HtmlNoteViewer } from './HtmlNoteViewer';
@@ -109,6 +109,23 @@ export function NotesTab({
   const isMobile = useIsMobile();
   const editorReadMode = isReadMode;
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
+  const editorHandleRef = useRef<BlockEditorHandle | null>(null);
+
+  const handleExportMarkdown = async () => {
+    if (!selectedNote || !editorHandleRef.current) return;
+    const md = await editorHandleRef.current.exportMarkdown();
+    const blob = new Blob([md], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${selectedNote.title || 'nota'}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportPdf = () => {
+    window.print();
+  };
 
   // Upload handler for inline images in the editor.
   // Uploads to the subject-files bucket and returns a public URL.
@@ -252,6 +269,25 @@ export function NotesTab({
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="text-sm font-semibold truncate flex-1">{selectedNote.title || 'Sem título'}</span>
+            {selectedNote.content_type !== 'html' && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors" title="Exportar">
+                    <Download className="h-4 w-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                  <DropdownMenuItem onClick={handleExportMarkdown}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Markdown (.md)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportPdf}>
+                    <Download className="mr-2 h-4 w-4" />
+                    PDF (imprimir)
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
 
           {/* Editor content */}
@@ -264,7 +300,7 @@ export function NotesTab({
               />
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto modern-editor-content">
+            <div className="flex-1 overflow-y-auto modern-editor-content note-printable">
               <BlockEditor
                 key={selectedNote.id}
                 content={selectedNote.content}
@@ -272,6 +308,7 @@ export function NotesTab({
                 readOnly={editorReadMode}
                 onHeadingsChange={setHeadings}
                 uploadFile={uploadNoteImage}
+                onReady={handle => { editorHandleRef.current = handle; }}
               />
               {/* Sub-pages */}
               {(() => {
@@ -584,10 +621,32 @@ export function NotesTab({
           <div className="h-full flex flex-col min-h-0">
 
             {/* Top bar — aligns with sidebar header, shows subject name centered */}
-            <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center justify-center">
+            <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center px-3">
+              <div className="flex-1" />
               {subjectName && (
-                <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate px-4">{subjectName}</span>
+                <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate">{subjectName}</span>
               )}
+              <div className="flex-1 flex items-center justify-end">
+                {selectedNote && selectedNote.content_type !== 'html' && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors" title="Exportar nota">
+                        <Download className="h-4 w-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-40">
+                      <DropdownMenuItem onClick={handleExportMarkdown}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Markdown (.md)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleExportPdf}>
+                        <Download className="mr-2 h-4 w-4" />
+                        PDF (imprimir)
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
             </div>
 
             {/* Tab bar */}
@@ -639,13 +698,14 @@ export function NotesTab({
               ) : (
                 <div className="flex-1 min-h-0 flex overflow-hidden">
                   {/* Scrollable canvas */}
-                  <div className="flex-1 overflow-y-auto modern-editor-content">
+                  <div className="flex-1 overflow-y-auto modern-editor-content note-printable">
                     <BlockEditor
                       key={selectedNote.id}
                       content={selectedNote.content}
                       onChange={content => onUpdateNoteContent(selectedNote.id, content)}
                       readOnly={editorReadMode}
                       onHeadingsChange={setHeadings}
+                      onReady={handle => { editorHandleRef.current = handle; }}
                     />
 
                     {/* Sub-pages section — shown when this note has child pages */}
