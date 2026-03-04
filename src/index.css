@@ -156,9 +156,9 @@
     --schedule-class: 220 10% 50%;
     --schedule-class-bg: 220 10% 95%;
 
-    /* Event category colors - class uses primary color (same as legend) */
+    /* Event category colors - class: primary accent border, neutral background */
     --event-class: var(--primary);
-    --event-class-bg: var(--primary);
+    --event-class-bg: 220 10% 93%;
     --event-exam: 0 50% 75%;
     --event-exam-bg: 0 30% 98%;
     --event-delivery: 200 50% 70%;
@@ -233,9 +233,9 @@
     --schedule-class: 220 15% 60%;
     --schedule-class-bg: 220 10% 22%;
 
-    /* Event category colors - dark mode - class uses primary color (same as legend) */
+    /* Event category colors - dark mode - class: primary accent border, neutral background */
     --event-class: var(--primary);
-    --event-class-bg: var(--primary);
+    --event-class-bg: 220 7% 22%;
     --event-exam: 0 65% 55%;
     --event-exam-bg: 0 40% 20%;
     --event-delivery: 200 65% 55%;
