@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect } from "react";
+import ClickSpark from "@/components/ClickSpark";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { academicEventsService } from "@/services/academic-events.service";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { syncAISettingsFromCloud } from "@/lib/ai-settings";
@@ -35,10 +37,12 @@ const Attendance = lazy(() => import("./pages/Attendance"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Diagnostic = lazy(() => import("./pages/Diagnostic"));
 
-// Silently prefetch all route chunks 1.5s after initial load
+// Silently prefetch all route chunks + key data queries after initial load
 function RoutePrefetcher() {
+  const queryClient = useQueryClient();
+
   useEffect(() => {
-    const t = setTimeout(() => {
+    const t1 = setTimeout(() => {
       import('./pages/Schedule');
       import('./pages/Exams');
       import('./pages/Assignments');
@@ -50,8 +54,17 @@ function RoutePrefetcher() {
       import('./pages/Settings');
       import('./pages/Index');
     }, 1500);
-    return () => clearTimeout(t);
-  }, []);
+
+    // Prefetch schedule data so it's cached before the user navigates there
+    const t2 = setTimeout(() => {
+      queryClient.prefetchQuery({
+        queryKey: ['academic-events'],
+        queryFn: () => academicEventsService.getAll(),
+      });
+    }, 2000);
+
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [queryClient]);
   return null;
 }
 
@@ -64,7 +77,15 @@ function PageLoader() {
   );
 }
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: Infinity,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -131,8 +152,16 @@ const App = () => (
             <BrowserRouter>
               <AuthProvider>
                 <LanguageProvider>
-                  <AppRoutes />
-                  <BugReportButton />
+                  <ClickSpark
+                    sparkColor="hsl(var(--primary))"
+                    sparkSize={8}
+                    sparkRadius={18}
+                    sparkCount={7}
+                    duration={380}
+                  >
+                    <AppRoutes />
+                    <BugReportButton />
+                  </ClickSpark>
                 </LanguageProvider>
               </AuthProvider>
             </BrowserRouter>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { File, Sparkles, MoreHorizontal, Edit, Pin, PinOff, Trash2, ChevronRight, FilePlus } from 'lucide-react';
+import { FileText, Sparkles, MoreHorizontal, Edit, Pin, PinOff, Trash2, ChevronRight, FilePlus } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -76,7 +76,7 @@ export const NoteItem = React.memo(function NoteItem({
       {/* File icon — Sparkles for AI-generated HTML notes */}
       {note.content_type === 'html'
         ? <Sparkles className="notion-item-icon text-primary/70" />
-        : <File className="notion-item-icon" />
+        : <FileText className="notion-item-icon" />
       }
 
       {/* Title */}

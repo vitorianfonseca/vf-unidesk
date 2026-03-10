@@ -46,6 +46,10 @@ export default function Exams() {
   const [selectedMaterials, setSelectedMaterials] = useState<ExamMaterial[]>([]);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
 
+  // Inline grade editing
+  const [editingGradeId, setEditingGradeId] = useState<string | null>(null);
+  const [gradeInput, setGradeInput] = useState('');
+
   const formHook = useForm<ExamFormData>({
     resolver: zodResolver(examSchema),
     defaultValues: {
@@ -189,13 +193,30 @@ export default function Exams() {
     }
   };
 
-  const markAsCompleted = async (id: string) => {
+  const openCompleteDialog = async (id: string) => {
     try {
       await markCompletedMutation.mutateAsync({ id });
       toast.success(language === 'pt' ? 'Exame marcado como concluído' : 'Exam marked as completed');
     } catch (error) {
       logger.error('Error marking exam completed', error);
       toast.error(language === 'pt' ? 'Erro ao marcar exame' : 'Error marking exam');
+    }
+  };
+
+  const startEditGrade = (exam: Exam) => {
+    setEditingGradeId(exam.id);
+    setGradeInput(exam.grade != null ? String(exam.grade) : '');
+  };
+
+  const commitGrade = async (id: string) => {
+    setEditingGradeId(null);
+    const parsed = parseFloat(gradeInput.replace(',', '.'));
+    const grade = gradeInput.trim() !== '' && !isNaN(parsed) ? parsed : undefined;
+    try {
+      await updateExamMutation.mutateAsync({ id, updates: { grade: grade ?? null } });
+    } catch (error) {
+      logger.error('Error saving grade', error);
+      toast.error(language === 'pt' ? 'Erro ao guardar nota' : 'Error saving grade');
     }
   };
 
@@ -385,13 +406,13 @@ export default function Exams() {
                   <div className="flex items-center gap-1 shrink-0">
                     {getStatusBadge(exam)}
                     {!exam.is_completed && daysUntil >= 0 && (
-                      <Button variant="outline" size="sm" onClick={() => markAsCompleted(exam.id)} className="hidden sm:flex">
+                      <Button variant="outline" size="sm" onClick={() => openCompleteDialog(exam.id)} className="hidden sm:flex" disabled={markCompletedMutation.isPending}>
                         <CheckCircle2 className="h-4 w-4 mr-1" />
                         {language === 'pt' ? 'Concluir' : 'Complete'}
                       </Button>
                     )}
                     {!exam.is_completed && daysUntil >= 0 && (
-                      <Button variant="ghost" size="icon" onClick={() => markAsCompleted(exam.id)} className="sm:hidden">
+                      <Button variant="ghost" size="icon" onClick={() => openCompleteDialog(exam.id)} className="sm:hidden" disabled={markCompletedMutation.isPending}>
                         <CheckCircle2 className="h-4 w-4" />
                       </Button>
                     )}
@@ -405,13 +426,40 @@ export default function Exams() {
                 </div>
 
                 {/* Progress Bar for upcoming exams */}
-                {!exam.is_completed && daysUntil >= 0 && daysUntil <= 30 && (
-                  <div className="mt-3 pt-3 border-t border-border/50">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                      <span>{language === 'pt' ? 'Tempo restante' : 'Time remaining'}</span>
-                      <span>{daysUntil} {language === 'pt' ? 'dias' : 'days'}</span>
-                    </div>
-                    <Progress value={Math.max(0, 100 - (daysUntil / 30) * 100)} className="h-1.5 [&>div]:bg-muted-foreground" />
+                {/* Inline grade — shown for completed exams or past exams */}
+                {(exam.is_completed || daysUntil < 0) && (
+                  <div className="mt-3 pt-3 border-t border-border/50 flex items-center gap-3">
+                    <span className="text-xs text-muted-foreground shrink-0">
+                      {language === 'pt' ? 'Nota' : 'Grade'}
+                    </span>
+                    {editingGradeId === exam.id ? (
+                      <Input
+                        type="number"
+                        min="0"
+                        max="20"
+                        step="0.1"
+                        className="h-7 w-24 text-sm px-2"
+                        value={gradeInput}
+                        onChange={e => setGradeInput(e.target.value)}
+                        onBlur={() => commitGrade(exam.id)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') commitGrade(exam.id);
+                          if (e.key === 'Escape') setEditingGradeId(null);
+                        }}
+                        autoFocus
+                        placeholder="0–20"
+                      />
+                    ) : (
+                      <button
+                        onClick={() => startEditGrade(exam)}
+                        className="text-sm font-medium text-foreground/80 hover:text-foreground tabular-nums px-2 py-0.5 rounded hover:bg-foreground/[0.06] transition-colors min-w-[60px] text-left"
+                      >
+                        {exam.grade != null
+                          ? <>{exam.grade}<span className="text-muted-foreground font-normal text-xs">/{exam.max_grade ?? 20}</span></>
+                          : <span className="text-muted-foreground/50 font-normal">{language === 'pt' ? 'Adicionar nota…' : 'Add grade…'}</span>
+                        }
+                      </button>
+                    )}
                   </div>
                 )}
               </Card>

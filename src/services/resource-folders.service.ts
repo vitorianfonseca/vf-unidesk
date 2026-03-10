@@ -37,7 +37,7 @@ export const resourcesService = {
     }));
   },
 
-  async createFolder(subjectId: string, name: string, parentId?: string | null): Promise<void> {
+  async createFolder(subjectId: string, name: string, parentId?: string | null): Promise<string> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('User not authenticated');
 
@@ -50,7 +50,7 @@ export const resourcesService = {
 
     const position = (existing?.[0]?.position ?? -1) + 1;
 
-    const { error } = await supabase.from('resource_folders').insert({
+    const { data, error } = await supabase.from('resource_folders').insert({
       user_id: user.id,
       subject_id: subjectId,
       parent_id: parentId ?? null,
@@ -58,8 +58,9 @@ export const resourcesService = {
       position,
       icon: 'folder',
       color: 'default',
-    } satisfies TablesInsert<'resource_folders'>);
+    } satisfies TablesInsert<'resource_folders'>).select('id').single();
     if (error) throw error;
+    return data.id;
   },
 
   async renameFolder(id: string, name: string): Promise<void> {

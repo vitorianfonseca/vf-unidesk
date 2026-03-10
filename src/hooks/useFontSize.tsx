@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 
-export type FontSize = 'compact' | 'normal' | 'large';
+export type FontSize = 'normal' | 'large';
 
 interface FontSizeContextType {
   fontSize: FontSize;
@@ -10,19 +10,26 @@ interface FontSizeContextType {
 const FontSizeContext = createContext<FontSizeContextType | undefined>(undefined);
 
 export const fontSizeOptions: { value: FontSize; label: string }[] = [
-  { value: 'compact', label: 'Compacto' },
-  { value: 'normal',  label: 'Normal'   },
-  { value: 'large',   label: 'Grande'   },
+  { value: 'normal', label: 'Normal' },
+  { value: 'large',  label: 'Grande' },
 ];
+
+// Migrate old values from 3-option system
+function migrateStoredValue(stored: string): FontSize {
+  if (stored === 'compact') return 'normal';
+  if (stored === 'normal') return 'large';
+  if (stored === 'large') return 'large';
+  return 'normal';
+}
 
 export function FontSizeProvider({ children }: { children: ReactNode }) {
   const [fontSize, setFontSizeState] = useState<FontSize>('normal');
 
   // Restore from localStorage on mount
   useEffect(() => {
-    const stored = localStorage.getItem('fontSize') as FontSize | null;
-    if (stored && fontSizeOptions.some(o => o.value === stored)) {
-      setFontSizeState(stored);
+    const stored = localStorage.getItem('fontSize');
+    if (stored) {
+      setFontSizeState(migrateStoredValue(stored));
     }
   }, []);
 

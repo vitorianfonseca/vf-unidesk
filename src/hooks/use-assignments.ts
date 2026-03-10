@@ -14,20 +14,20 @@ export const useAssignments = () => {
 
   // Subscribe to real-time changes
   useEffect(() => {
-    const setupSubscription = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+    let mounted = true;
+    let channel: { unsubscribe: () => void } | null = null;
 
-      const channel = assignmentsService.subscribeToChanges(user.id, () => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!mounted || !user) return;
+      channel = assignmentsService.subscribeToChanges(user.id, () => {
         queryClient.invalidateQueries({ queryKey: ['assignments'] });
       });
+    });
 
-      return () => {
-        channel.unsubscribe();
-      };
+    return () => {
+      mounted = false;
+      channel?.unsubscribe();
     };
-
-    setupSubscription();
   }, [queryClient]);
 
   return {

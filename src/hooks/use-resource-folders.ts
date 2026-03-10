@@ -13,7 +13,7 @@ export const useResourceFolders = (subjectId: string) => {
 export const useCreateResourceFolder = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ subjectId, name, parentId }: { subjectId: string; name: string; parentId?: string | null }) =>
+    mutationFn: ({ subjectId, name, parentId }: { subjectId: string; name: string; parentId?: string | null }): Promise<string> =>
       resourcesService.createFolder(subjectId, name, parentId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['resource-folders', variables.subjectId] });
@@ -68,7 +68,7 @@ export const useCreateResourceFiles = () => {
   return useMutation({
     mutationFn: ({ subjectId, files }: {
       subjectId: string;
-      files: Array<{ subject_id: string; name: string; url: string; file_type?: string; position?: number }>;
+      files: Array<{ subject_id: string; name: string; url: string; file_type?: string; position?: number; folder_id?: string | null }>;
     }) => resourcesService.createFiles(files),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['resource-files', variables.subjectId] });

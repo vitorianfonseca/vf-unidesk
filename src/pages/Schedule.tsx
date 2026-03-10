@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Calendar, ChevronLeft, ChevronRight, Plus, CalendarDays, LayoutGrid } from "lucide-react";
 import { useState, useCallback, DragEvent, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { format, startOfWeek, addDays, addWeeks, subWeeks, addMonths, subMonths, parseISO, differenceInDays } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ import {
 const Schedule = () => {
   const { t, language } = useLanguage();
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
   const { confirm, confirmDialogJsx } = useConfirmDialog();
   const { exams } = useExams();
   const { assignments } = useAssignments();
@@ -186,28 +188,21 @@ const Schedule = () => {
 
   // Open event in view mode (on click from calendar)
   const openViewEvent = (evt: ScheduleEvent) => {
-    if (evt.isSynced) {
-      if (evt.category === 'exam') {
-        toast.info(language === 'pt' ? 'Para editar este exame, acede à página de Exames' : 'To edit this exam, go to the Exams page');
-      } else if (evt.category === 'delivery') {
-        toast.info(language === 'pt' ? 'Para editar este trabalho, acede à página de Trabalhos' : 'To edit this assignment, go to the Assignments page');
-      }
-      return;
-    }
-
     setEditingEvent(evt);
-    setEventForm({
-      title: evt.title,
-      abbreviation: evt.abbreviation || '',
-      description: evt.description || '',
-      location: evt.location || '',
-      category: evt.category,
-      classType: evt.classType || 'theoretical',
-      startTime: evt.startTime,
-      endTime: evt.endTime,
-      day: evt.day ?? 0,
-      recurring: evt.recurring || false,
-    });
+    if (!evt.isSynced) {
+      setEventForm({
+        title: evt.title,
+        abbreviation: evt.abbreviation || '',
+        description: evt.description || '',
+        location: evt.location || '',
+        category: evt.category,
+        classType: evt.classType || 'theoretical',
+        startTime: evt.startTime,
+        endTime: evt.endTime,
+        day: evt.day ?? 0,
+        recurring: evt.recurring || false,
+      });
+    }
     setIsEventViewMode(true);
     setIsEventDialogOpen(true);
   };
@@ -356,25 +351,67 @@ const Schedule = () => {
     return Math.max(1, endHour - startHour);
   };
 
-  const handleEventDrop = useCallback((dayIndex: number, time: string) => {
-    if (draggedEvent && !(draggedEvent as any).isPersisted) {
-      // Only allow dragging local (non-persisted) events
-      const duration = getEventDuration(draggedEvent);
+  const handleEventDrop = useCallback(async (dayIndex: number, time: string) => {
+    if (!draggedEvent) return;
+
+    const duration = getEventDuration(draggedEvent);
+    const newStartTime = time;
+    const startHour = parseInt(time.split(':')[0]);
+    const newEndTime = `${String(startHour + duration).padStart(2, '0')}:00`;
+
+    if ((draggedEvent as any).isPersisted) {
+      const [startHours, startMinutes] = newStartTime.split(':').map(Number);
+      const [endHours, endMinutes] = newEndTime.split(':').map(Number);
+      const targetDayOfWeek = weekDays[dayIndex].getDay();
+
+      let eventDate: Date;
+      if (draggedEvent.recurring) {
+        const today = new Date();
+        const daysUntil = (targetDayOfWeek - today.getDay() + 7) % 7;
+        eventDate = addDays(today, daysUntil);
+      } else {
+        eventDate = weekDays[dayIndex];
+      }
+
+      const startDate = new Date(eventDate);
+      startDate.setHours(startHours, startMinutes, 0, 0);
+      const endDate = new Date(eventDate);
+      endDate.setHours(endHours, endMinutes, 0, 0);
+      if (endHours === 0 && endMinutes === 0) endDate.setDate(endDate.getDate() + 1);
+
+      setDraggedEvent(null);
+      try {
+        await updateEventMutation.mutateAsync({
+          id: draggedEvent.id,
+          updates: {
+            start_time: startDate.toISOString(),
+            end_time: endDate.toISOString(),
+            recurrence_rule: draggedEvent.recurring
+              ? `BYDAY=${['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][targetDayOfWeek]}`
+              : null,
+          },
+        });
+        toast.success(language === 'pt' ? 'Evento movido' : 'Event moved');
+      } catch (error) {
+        logger.error('Error moving event', error);
+        toast.error(language === 'pt' ? 'Erro ao mover evento' : 'Error moving event');
+      }
+    } else {
       setLocalEvents(prev => prev.map(e =>
         e.id === draggedEvent.id
           ? {
             ...e,
             day: e.recurring ? dayIndex : e.day,
             date: !e.recurring ? weekDays[dayIndex] : e.date,
-            startTime: time,
-            endTime: `${parseInt(time.split(':')[0]) + duration}:00`
+            startTime: newStartTime,
+            endTime: newEndTime,
           }
           : e
       ));
       setDraggedEvent(null);
       toast.success(language === 'pt' ? 'Evento movido' : 'Event moved');
     }
-  }, [draggedEvent, weekDays, language]);
+  }, [draggedEvent, weekDays, language, updateEventMutation]);
 
   const handleCellClick = useCallback((dayIndex: number, time: string) => {
     setSelectedDate(weekDays[dayIndex]);
@@ -502,12 +539,17 @@ const Schedule = () => {
         eventForm={eventForm}
         setEventForm={setEventForm}
         selectedDate={selectedDate}
+        onDateChange={setSelectedDate}
         language={language}
         t={t}
         onSave={saveEvent}
         onDelete={deleteEvent}
         viewMode={isEventViewMode}
         onSwitchToEdit={switchToEditMode}
+        onNavigateToSource={() => {
+          if (editingEvent?.category === 'exam') navigate('/exames');
+          else if (editingEvent?.category === 'delivery') navigate('/trabalhos');
+        }}
         isSaving={createEventMutation.isPending || updateEventMutation.isPending}
       />
 

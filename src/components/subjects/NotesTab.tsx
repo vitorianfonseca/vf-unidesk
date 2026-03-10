@@ -63,11 +63,18 @@ interface NotesTabProps {
   onTabChange?: (tab: 'notas' | 'avaliacoes') => void;
   /** When true, the left sidebar panel is hidden (sidebar rendered externally) */
   hideSidebar?: boolean;
+  /** When true, the VS Code-style tab bar is hidden (tab bar rendered externally) */
+  hideTabBar?: boolean;
+  /** When true, the subject name in the top bar is hidden */
+  hideSubjectBar?: boolean;
   /** Save HTML content to the note (persists content_type='html' to DB) */
   onImportHtml?: (noteId: string, html: string) => void;
   /** Import an HTML file as a new note */
   onImportHtmlFile?: (html: string) => void;
   subjectName?: string;
+  onUploadResource?: () => void;
+  /** Ref populated with a function to export the active note as markdown */
+  exportNoteRef?: React.MutableRefObject<(() => void) | null>;
 }
 
 export function NotesTab({
@@ -102,9 +109,13 @@ export function NotesTab({
   activeTab = 'notas',
   onTabChange,
   hideSidebar = false,
+  hideTabBar = false,
+  hideSubjectBar = false,
   onImportHtml,
   onImportHtmlFile,
   subjectName,
+  onUploadResource,
+  exportNoteRef,
 }: NotesTabProps) {
   const isMobile = useIsMobile();
   const editorReadMode = isReadMode;
@@ -122,6 +133,11 @@ export function NotesTab({
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  // Expose export function to parent via ref
+  useEffect(() => {
+    if (exportNoteRef) exportNoteRef.current = handleExportMarkdown;
+  }, [selectedNote, exportNoteRef]);
 
   const handleExportPdf = () => {
     window.print();
@@ -469,9 +485,9 @@ export function NotesTab({
         {/* Notes Sidebar — hidden when rendered externally (e.g. inside AppSidebar) */}
         {!hideSidebar && (<>
         <Panel
-          defaultSize={17}
-          minSize={13}
-          maxSize={30}
+          defaultSize={20}
+          minSize={14}
+          maxSize={32}
           className="notion-sidebar border-r border-border overflow-hidden"
         >
           <div className="h-full flex flex-col">
@@ -620,37 +636,39 @@ export function NotesTab({
         <Panel className="modern-editor-panel">
           <div className="h-full flex flex-col min-h-0">
 
-            {/* Top bar — aligns with sidebar header, shows subject name centered */}
-            <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center px-3">
-              <div className="flex-1" />
-              {subjectName && (
-                <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate">{subjectName}</span>
-              )}
-              <div className="flex-1 flex items-center justify-end">
-                {selectedNote && selectedNote.content_type !== 'html' && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors" title="Exportar nota">
-                        <Download className="h-4 w-4" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                      <DropdownMenuItem onClick={handleExportMarkdown}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Markdown (.md)
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleExportPdf}>
-                        <Download className="mr-2 h-4 w-4" />
-                        PDF (imprimir)
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+            {/* Top bar — only shown when not controlled externally */}
+            {!hideSubjectBar && (
+              <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center px-3">
+                <div className="flex-1" />
+                {subjectName && (
+                  <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate">{subjectName}</span>
                 )}
+                <div className="flex-1 flex items-center justify-end">
+                  {selectedNote && selectedNote.content_type !== 'html' && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors" title="Exportar nota">
+                          <Download className="h-4 w-4" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuItem onClick={handleExportMarkdown}>
+                          <FileText className="mr-2 h-4 w-4" />
+                          Markdown (.md)
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleExportPdf}>
+                          <Download className="mr-2 h-4 w-4" />
+                          PDF (imprimir)
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Tab bar */}
-            {openTabs.length > 0 && (
+            {!hideTabBar && openTabs.length > 0 && (
               <div className="flex items-stretch h-11 shrink-0 border-b border-border/50 bg-card overflow-x-auto notes-tabbar">
                 {openTabs.map(tabId => {
                   const note = notes.find(n => n.id === tabId);
@@ -751,7 +769,7 @@ export function NotesTab({
                   <div className={cn(
                     "shrink-0 border-l border-border/40 notes-toc bg-card flex flex-col overflow-hidden",
                     "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-                    tocCollapsed ? "w-8" : "w-52"
+                    tocCollapsed ? "w-8" : "w-56"
                   )}>
                     {/* Header */}
                     <div className="shrink-0 px-2 py-3 border-b border-border/30 flex items-center gap-2 min-w-[2rem]">
@@ -824,13 +842,13 @@ export function NotesTab({
                       <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
                     </div>
                     <div className="relative px-4 sm:px-8 py-6 sm:py-8">
-                      <p className="text-muted-foreground mb-1 text-sm">O teu espaço de apontamentos</p>
-                      <h2 className="text-2xl font-semibold text-foreground mb-3">Notas</h2>
+                      <p className="text-muted-foreground mb-1 text-sm">O teu espaço de estudo</p>
+                      <h2 className="text-2xl font-semibold text-foreground mb-3">Notas & Recursos</h2>
                       <p className="text-muted-foreground max-w-xl text-sm leading-relaxed mb-5">
-                        Cria notas com texto formatado, blocos de código, equações matemáticas e muito mais.
+                        Cria notas com texto formatado, blocos de código e equações. Guarda também ficheiros, PDFs e slides como recursos da cadeira.
                       </p>
                       <div className="flex flex-wrap gap-2 mb-5">
-                        {['Texto rico & cabeçalhos', 'Código & equações', 'Organização em pastas'].map(feat => (
+                        {['Texto rico & cabeçalhos', 'Código & equações', 'PDFs & slides', 'Organização em pastas'].map(feat => (
                           <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-foreground/60 text-xs">
                             <span className="w-1 h-1 rounded-full bg-primary/60 shrink-0" />
                             {feat}
@@ -838,10 +856,18 @@ export function NotesTab({
                         ))}
                       </div>
                       {!isReadMode && (
-                        <Button size="sm" onClick={() => onCreateNote()} className="h-10 px-5 text-[0.9375rem]">
-                          <Plus className="h-4 w-4 mr-1.5" />
-                          Nova nota
-                        </Button>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Button size="sm" onClick={() => onCreateNote()} className="h-10 px-5 text-[0.9375rem]">
+                            <Plus className="h-4 w-4 mr-1.5" />
+                            Nova nota
+                          </Button>
+                          {onUploadResource && (
+                            <Button size="sm" variant="outline" onClick={onUploadResource} className="h-10 px-5 text-[0.9375rem]">
+                              <Plus className="h-4 w-4 mr-1.5" />
+                              Adicionar recurso
+                            </Button>
+                          )}
+                        </div>
                       )}
                     </div>
                   </section>

@@ -70,9 +70,13 @@ export const examsService = {
 
   // Update exam
   async update(id: string, updates: Partial<Exam>): Promise<Exam> {
+    // Only pass columns that exist in the DB
+    const allowed = ['title', 'subject_id', 'date', 'duration', 'room', 'type', 'notes', 'is_completed', 'grade', 'max_grade'];
+    const payload = Object.fromEntries(Object.entries(updates).filter(([k]) => allowed.includes(k)));
+
     const { data, error } = await supabase
       .from('exams')
-      .update(updates)
+      .update(payload)
       .eq('id', id)
       .select()
       .single();
@@ -83,9 +87,8 @@ export const examsService = {
 
   // Mark exam as completed
   async markCompleted(id: string, grade?: number): Promise<Exam> {
-    const updates: Partial<Exam> = { is_completed: true };
-    // Note: grade would need to be stored in grades table, not exams
-    // For now, just mark as completed
+    const updates: Record<string, unknown> = { is_completed: true };
+    if (grade !== undefined) updates.grade = grade;
 
     const { data, error } = await supabase
       .from('exams')

@@ -26,6 +26,14 @@ interface ResourcesTabProps {
   onDeleteFile?: (id: string) => void;
   onReorderFiles?: (files: ResourceFile[]) => void;
   subjectName?: string;
+  /** When true, hides the internal tab bar (tab bar rendered externally) */
+  hideTabBar?: boolean;
+  /** When true, hides the subject name top bar */
+  hideSubjectBar?: boolean;
+  /** External PDF scale override (controlled by parent tab bar) */
+  externalPdfScale?: number;
+  /** Called when PDF scale changes from within (pinch zoom, etc.) */
+  onExternalPdfScaleChange?: (scale: number) => void;
 }
 
 function isImage(type: string) {
@@ -93,7 +101,7 @@ export function ResourceItem({
             onClick={e => e.stopPropagation()}
           />
         ) : (
-          <span className="notion-item-title">{file.name}</span>
+          <span className="notion-item-title">{file.name || 'Sem nome'}</span>
         )}
 
         {!isRenaming && (
@@ -159,6 +167,10 @@ export function ResourcesTab({
   onDeleteFile,
   onReorderFiles,
   subjectName: _subjectName,
+  hideTabBar = false,
+  hideSubjectBar = false,
+  externalPdfScale,
+  onExternalPdfScaleChange,
 }: ResourcesTabProps) {
   const isMobile = useIsMobile();
 
@@ -169,9 +181,12 @@ export function ResourcesTab({
   const getTabScale = (tabId: string) => tabScales[tabId] ?? 0.85;
   const setTabScale = (tabId: string, scale: number) => {
     setTabScales(prev => ({ ...prev, [tabId]: scale }));
+    if (tabId === selectedFileId) onExternalPdfScaleChange?.(scale);
   };
-  // Derived: scale of the currently active tab
-  const activeScale = selectedFileId ? getTabScale(selectedFileId) : 0.85;
+  // If external scale is provided, use it for the active tab; otherwise internal
+  const activeScale = externalPdfScale !== undefined
+    ? externalPdfScale
+    : (selectedFileId ? getTabScale(selectedFileId) : 0.85);
   // Derived zoom display — computed directly, no extra state/useEffect needed
   const zoomInputValue = `${Math.round(activeScale * 100)}%`;
 
@@ -184,6 +199,8 @@ export function ResourcesTab({
 
   // VS Code-style open tabs
   const [openTabs, setOpenTabs] = useState<string[]>(selectedFileId ? [selectedFileId] : []);
+  const [draggingTabId, setDraggingTabId] = useState<string | null>(null);
+  const [dragOverTabId, setDragOverTabId] = useState<string | null>(null);
 
   // Mobile rename/drag state (desktop uses AppSidebar)
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -337,7 +354,7 @@ export function ResourcesTab({
         </div>
         {file.type === 'pdf' ? (
           <div className="flex-1 min-h-0 overflow-hidden">
-            <PDFViewer url={file.url} pdfScale={getTabScale(file.id)} onScaleChange={(s) => setTabScale(file.id, s)} zoomInputRef={zoomInputRef} />
+            <PDFViewer url={file.url} pdfScale={getTabScale(file.id)} onScaleChange={(s) => setTabScale(file.id, s)} />
           </div>
         ) : isImage(file.type) ? (
           <div className="flex-1 overflow-auto flex items-center justify-center p-4 bg-muted/20">
@@ -361,13 +378,15 @@ export function ResourcesTab({
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Top bar — subject name centered, same as NotesTab */}
-      <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center justify-center">
-        {_subjectName && (
-          <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate px-4">{_subjectName}</span>
-        )}
-      </div>
+      {!hideSubjectBar && (
+        <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center justify-center">
+          {_subjectName && (
+            <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate px-4">{_subjectName}</span>
+          )}
+        </div>
+      )}
       {/* Tab bar */}
-      {openTabs.length > 0 && (
+      {!hideTabBar && openTabs.length > 0 && (
         <div className="flex items-stretch h-11 shrink-0 border-b border-border/50 bg-card notes-tabbar">
           {/* Scrollable tabs */}
           <div className="flex items-stretch flex-1 overflow-x-auto min-w-0">
@@ -375,17 +394,50 @@ export function ResourcesTab({
               const tabFile = resourceFiles.find(f => f.id === tabId);
               if (!tabFile) return null;
               const isActive = tabId === selectedFileId;
+              const isDragging = draggingTabId === tabId;
+              const isDragOver = dragOverTabId === tabId && !isDragging;
               return (
                 <div
                   key={tabId}
                   role="button"
+                  draggable
                   onClick={() => onSelectFile(tabId)}
+                  onDragStart={e => {
+                    setDraggingTabId(tabId);
+                    e.dataTransfer.setData('application/tab-id', tabId);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragOver={e => {
+                    if (!e.dataTransfer.types.includes('application/tab-id')) return;
+                    e.preventDefault();
+                    setDragOverTabId(tabId);
+                  }}
+                  onDragLeave={() => setDragOverTabId(null)}
+                  onDrop={e => {
+                    e.preventDefault();
+                    const sourceId = e.dataTransfer.getData('application/tab-id');
+                    setDragOverTabId(null);
+                    setDraggingTabId(null);
+                    if (!sourceId || sourceId === tabId) return;
+                    setOpenTabs(prev => {
+                      const next = [...prev];
+                      const from = next.indexOf(sourceId);
+                      const to = next.indexOf(tabId);
+                      if (from === -1 || to === -1) return prev;
+                      next.splice(from, 1);
+                      next.splice(to, 0, sourceId);
+                      return next;
+                    });
+                  }}
+                  onDragEnd={() => { setDraggingTabId(null); setDragOverTabId(null); }}
                   className={cn(
                     'group flex items-center gap-1.5 px-3 border-r border-border/40 cursor-pointer shrink-0 max-w-[200px] min-w-0 relative',
                     'text-[14px] font-semibold transition-colors duration-100 select-none',
                     isActive
                       ? 'bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary'
-                      : 'bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+                      : 'bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                    isDragging && 'opacity-40',
+                    isDragOver && 'border-l-2 border-l-primary',
                   )}
                 >
                   <span className="truncate flex-1 min-w-0">{tabFile.name}</span>
@@ -458,9 +510,8 @@ export function ResourcesTab({
           <div key={tabId} className={cn('flex-1 min-h-0 overflow-hidden', tabId !== selectedFileId && 'hidden')}>
             <PDFViewer
               url={tabFile.url}
-              pdfScale={getTabScale(tabId)}
+              pdfScale={tabId === selectedFileId && externalPdfScale !== undefined ? externalPdfScale : getTabScale(tabId)}
               onScaleChange={(s) => setTabScale(tabId, s)}
-              zoomInputRef={zoomInputRef}
             />
           </div>
         );

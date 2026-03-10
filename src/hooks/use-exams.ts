@@ -14,20 +14,20 @@ export const useExams = () => {
 
   // Subscribe to real-time changes
   useEffect(() => {
-    const setupSubscription = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+    let mounted = true;
+    let channel: { unsubscribe: () => void } | null = null;
 
-      const channel = examsService.subscribeToChanges(user.id, () => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!mounted || !user) return;
+      channel = examsService.subscribeToChanges(user.id, () => {
         queryClient.invalidateQueries({ queryKey: ['exams'] });
       });
+    });
 
-      return () => {
-        channel.unsubscribe();
-      };
+    return () => {
+      mounted = false;
+      channel?.unsubscribe();
     };
-
-    setupSubscription();
   }, [queryClient]);
 
   return {

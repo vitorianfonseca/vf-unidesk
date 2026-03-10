@@ -1,16 +1,18 @@
 import React from "react";
 import { format } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
-import { Trash2, Clock, MapPin, AlignLeft, Pencil, Loader2 } from "lucide-react";
+import { Trash2, Clock, MapPin, AlignLeft, Pencil, Loader2, CalendarIcon, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { EventFormData, EventCategory, ClassType, ScheduleEvent, timeSlots, dayKeys, categoryColors } from "./types";
+import { EventFormData, EventCategory, ClassType, ScheduleEvent, timeSlots, dayKeys } from "./types";
 
 interface EventDialogProps {
   open: boolean;
@@ -19,12 +21,14 @@ interface EventDialogProps {
   eventForm: EventFormData;
   setEventForm: React.Dispatch<React.SetStateAction<EventFormData>>;
   selectedDate: Date;
+  onDateChange: (date: Date) => void;
   language: string;
   t: (key: string) => string;
   onSave: () => void;
   onDelete: (id: string) => void;
   viewMode?: boolean;
   onSwitchToEdit?: () => void;
+  onNavigateToSource?: () => void;
   isSaving?: boolean;
 }
 
@@ -35,19 +39,28 @@ export function EventDialog({
   eventForm,
   setEventForm,
   selectedDate,
+  onDateChange,
   language,
   t,
   onSave,
   onDelete,
   viewMode = false,
   onSwitchToEdit,
+  onNavigateToSource,
   isSaving = false,
 }: EventDialogProps) {
   // Freeze viewMode during close animation to prevent flash of edit form
   const [stableViewMode, setStableViewMode] = React.useState(viewMode);
+  const [datePickerOpen, setDatePickerOpen] = React.useState(false);
+
   React.useEffect(() => {
     if (open) setStableViewMode(viewMode);
   }, [open, viewMode]);
+
+  // Close date picker when dialog closes
+  React.useEffect(() => {
+    if (!open) setDatePickerOpen(false);
+  }, [open]);
 
   // 00:00 is always valid (next-day midnight). Otherwise end must be after start.
   const isInvalidTimeRange = eventForm.endTime !== '00:00' && (() => {
@@ -61,7 +74,6 @@ export function EventDialog({
     : '';
 
   if (stableViewMode && editingEvent) {
-    const colors = categoryColors[editingEvent.category];
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-sm" onInteractOutside={() => {}}>
@@ -110,14 +122,29 @@ export function EventDialog({
           </div>
 
           <div className="flex gap-2 pt-1 justify-between">
-            <Button size="sm" variant="ghost" className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => { onDelete(editingEvent.id); onOpenChange(false); }}>
-              <Trash2 className="h-3.5 w-3.5" />
-              {language === 'pt' ? 'Eliminar' : 'Delete'}
-            </Button>
-            <Button size="sm" onClick={onSwitchToEdit} className="gap-1.5">
-              <Pencil className="h-3.5 w-3.5" />
-              {language === 'pt' ? 'Editar' : 'Edit'}
-            </Button>
+            {editingEvent.isSynced ? (
+              <p className="text-xs text-muted-foreground self-center">
+                {language === 'pt' ? 'Sincronizado automaticamente' : 'Synced automatically'}
+              </p>
+            ) : (
+              <Button size="sm" variant="ghost" className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => { onDelete(editingEvent.id); onOpenChange(false); }}>
+                <Trash2 className="h-3.5 w-3.5" />
+                {language === 'pt' ? 'Eliminar' : 'Delete'}
+              </Button>
+            )}
+            {editingEvent.isSynced ? (
+              <Button size="sm" variant="outline" onClick={() => { onOpenChange(false); onNavigateToSource?.(); }} className="gap-1.5">
+                <ExternalLink className="h-3.5 w-3.5" />
+                {editingEvent.category === 'exam'
+                  ? (language === 'pt' ? 'Ir para Exames' : 'Go to Exams')
+                  : (language === 'pt' ? 'Ir para Trabalhos' : 'Go to Assignments')}
+              </Button>
+            ) : (
+              <Button size="sm" onClick={onSwitchToEdit} className="gap-1.5">
+                <Pencil className="h-3.5 w-3.5" />
+                {language === 'pt' ? 'Editar' : 'Edit'}
+              </Button>
+            )}
           </div>
         </DialogContent>
       </Dialog>
@@ -257,9 +284,31 @@ export function EventDialog({
           )}
 
           {!eventForm.recurring && (
-            <p className="text-sm text-muted-foreground">
-              {t('schedule.selectDate')}: {format(selectedDate, 'PPP', { locale: language === 'pt' ? pt : enUS })}
-            </p>
+            <div className="space-y-2">
+              <Label>{t('schedule.selectDate')}</Label>
+              <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4 text-muted-foreground" />
+                    {format(selectedDate, 'PPP', { locale: language === 'pt' ? pt : enUS })}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={(date) => {
+                      if (date) { onDateChange(date); setDatePickerOpen(false); }
+                    }}
+                    locale={language === 'pt' ? pt : enUS}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
           )}
 
           <div className="flex gap-2 justify-between">

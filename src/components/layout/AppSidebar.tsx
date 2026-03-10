@@ -41,8 +41,8 @@ interface AppSidebarProps {
 }
 
 const MIN_WIDTH = 200;
-const MAX_WIDTH = 300;
-const DEFAULT_WIDTH = 220;
+const MAX_WIDTH = 320;
+const DEFAULT_WIDTH = 240;
 
 export function AppSidebar({
   collapsed,
@@ -132,16 +132,20 @@ export function AppSidebar({
     </NavLink>
   );
 
+  // Computed here so sidebarContent (used by both mobile Sheet and desktop) can reference it
+  const isEffectivelyCollapsed = collapsed;
+  const sidebarWidth = isEffectivelyCollapsed ? (navContent ? 32 : 64) : width;
+
   // Shared sidebar content used by both desktop and mobile
   const sidebarContent = (
     <>
       {/* Logo and Toggle */}
       <div className={cn(
         "h-12 border-b border-sidebar-border flex items-center",
-        (!isMobile && collapsed && !navContent) ? "justify-center px-2" : "pl-4 pr-2"
+        (!isMobile && isEffectivelyCollapsed) ? "justify-center px-2" : "pl-4 pr-2"
       )}>
-        {(!isMobile && collapsed && !navContent) ? (
-          /* Collapsed icon-only: expand button centered */
+        {(!isMobile && isEffectivelyCollapsed) ? (
+          /* Collapsed: expand button centered */
           <Button
             variant="ghost"
             onClick={onToggle}
@@ -150,7 +154,6 @@ export function AppSidebar({
             <ArrowRight className="h-4 w-4" />
           </Button>
         ) : (
-          /* Expanded or navContent: [Name] [flex] [headerRight?] [arrow] */
           <>
             <span className="text-[20px] font-semibold tracking-tight text-foreground whitespace-nowrap">
               Unidesk
@@ -160,13 +163,22 @@ export function AppSidebar({
               <div className="shrink-0 mr-1">{headerRight}</div>
             )}
             {!isMobile && (
-              <Button
-                variant="ghost"
-                onClick={navContent ? onBack : onToggle}
-                className="h-8 w-8 p-0 shrink-0 text-muted-foreground hover:text-foreground"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
+              navContent ? (
+                <button
+                  onClick={onBack}
+                  className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50 hover:text-foreground/75 px-2 py-1 rounded transition-colors shrink-0"
+                >
+                  ← Voltar
+                </button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  onClick={onToggle}
+                  className="h-8 w-8 p-0 shrink-0 text-muted-foreground hover:text-foreground"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+              )
             )}
           </>
         )}
@@ -174,7 +186,10 @@ export function AppSidebar({
 
       {navContent ? (
         /* Subject mode: show custom content (notes sidebar) */
-        <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+        <div className={cn(
+          "flex-1 overflow-hidden flex flex-col min-h-0 transition-opacity duration-200",
+          isEffectivelyCollapsed && "opacity-0 pointer-events-none"
+        )}>
           {navContent}
         </div>
       ) : (
@@ -269,10 +284,6 @@ export function AppSidebar({
   }
 
   // Desktop: Fixed sidebar
-  // When showing navContent (e.g. notes sidebar), never enter icon-only collapsed mode
-  const isEffectivelyCollapsed = navContent ? false : collapsed;
-  const sidebarWidth = isEffectivelyCollapsed ? 64 : width;
-
   return (
     <aside
       className="h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed left-0 top-0 transition-[width] duration-200 ease-out"

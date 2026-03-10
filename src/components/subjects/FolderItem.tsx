@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { FolderOpen, FolderPlus, MoreHorizontal, Plus, Edit, Trash2, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { FolderOpen, FolderPlus, MoreHorizontal, Plus, Edit, Trash2, ChevronRight, Upload, File, FileImage } from 'lucide-react';
+import type { ResourceFile } from '@/services/resource-folders.service';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +21,7 @@ interface FolderItemProps {
   onDeleteNote: (id: string, e?: React.MouseEvent) => void;
   onRenameNote: (id: string, title: string) => void;
   onCreateNote: () => void;
+  onUploadResource?: () => void;
   onCreateSubfolder: () => void;
   onRenameFolder: () => void;
   onDeleteFolder: () => void;
@@ -30,8 +32,11 @@ interface FolderItemProps {
   toggleFolder: (id: string) => void;
   depth?: number;
   onMoveNote?: (noteId: string, targetFolderId: string | null) => void;
+  onMoveResource?: (resourceId: string, targetFolderId: string) => void;
   searchQuery?: string;
   onFolderFocus?: (id: string) => void;
+  resources?: ResourceFile[];
+  onSelectResource?: (id: string) => void;
 }
 
 export const FolderItem = React.memo(function FolderItem({
@@ -44,6 +49,7 @@ export const FolderItem = React.memo(function FolderItem({
   onDeleteNote,
   onRenameNote,
   onCreateNote,
+  onUploadResource,
   onCreateSubfolder,
   onRenameFolder,
   onDeleteFolder,
@@ -54,10 +60,57 @@ export const FolderItem = React.memo(function FolderItem({
   toggleFolder,
   depth = 0,
   onMoveNote,
+  onMoveResource,
   searchQuery = '',
   onFolderFocus,
+  resources = [],
+  onSelectResource,
 }: FolderItemProps) {
   const [isDragOver, setIsDragOver] = useState(false);
+
+  // Native event listeners on the outer wrapper (full area) — bypass React event delegation
+  const outerRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const cbRef = useRef({ folder, onMoveNote, onMoveResource, setIsDragOver });
+  cbRef.current = { folder, onMoveNote, onMoveResource, setIsDragOver };
+
+  useEffect(() => {
+    const el = outerRef.current;
+    if (!el) return;
+    const onDragOver = (e: DragEvent) => {
+      const types = e.dataTransfer?.types ? Array.from(e.dataTransfer.types) : [];
+      const isNote = types.includes('application/note-id');
+      const isResource = types.includes('application/resource-id');
+      if (!isNote && !isResource) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      cbRef.current.setIsDragOver(true);
+    };
+    const onDragLeave = (e: DragEvent) => {
+      if (!el.contains(e.relatedTarget as Node)) cbRef.current.setIsDragOver(false);
+    };
+    const onDrop = (e: DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      cbRef.current.setIsDragOver(false);
+      const noteId = e.dataTransfer?.getData('application/note-id') ?? '';
+      const resourceId = e.dataTransfer?.getData('application/resource-id') ?? '';
+      const sourceFolderId = e.dataTransfer?.getData('application/note-folder') ?? '';
+      const { folder, onMoveNote, onMoveResource } = cbRef.current;
+      if (noteId && sourceFolderId !== folder.id && onMoveNote) onMoveNote(noteId, folder.id);
+      if (resourceId && onMoveResource) onMoveResource(resourceId, folder.id);
+    };
+    el.addEventListener('dragover', onDragOver);
+    el.addEventListener('dragleave', onDragLeave);
+    el.addEventListener('drop', onDrop);
+    return () => {
+      el.removeEventListener('dragover', onDragOver);
+      el.removeEventListener('dragleave', onDragLeave);
+      el.removeEventListener('drop', onDrop);
+    };
+  }, []);
+
   const allNotes = folder.notes || [];
   const notes = searchQuery
     ? allNotes.filter((n: any) => n.title.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -70,12 +123,19 @@ export const FolderItem = React.memo(function FolderItem({
   const iconColor = hasCustomColor ? folder.color : undefined;
   const iconColorClass = !hasCustomColor ? getFolderColor(folder.color || 'default') : undefined;
 
-  const hasChildren = notes.length > 0 || subfolders.length > 0;
+  const hasChildren = notes.length > 0 || subfolders.length > 0 || resources.length > 0;
+
+  const getResourceIcon = (type: string) => {
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(type))
+      return <FileImage className="notion-item-icon text-foreground/45" />;
+    return <File className="notion-item-icon text-foreground/45" />;
+  };
 
   return (
-    <div>
+    <div ref={outerRef}>
       {/* Folder row */}
       <div
+        ref={headerRef}
         role="button"
         className={cn(
           'notion-item notion-item--folder group',
@@ -90,31 +150,6 @@ export const FolderItem = React.memo(function FolderItem({
         }}
         onDragEnd={e => {
           (e.currentTarget as HTMLElement).style.opacity = '';
-        }}
-        onDragOver={e => {
-          if (e.dataTransfer.types.includes('application/note-id')) {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
-            setIsDragOver(true);
-          }
-        }}
-        onDragEnter={e => {
-          if (e.dataTransfer.types.includes('application/note-id')) {
-            e.preventDefault();
-            setIsDragOver(true);
-          }
-        }}
-        onDragLeave={e => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node)) setIsDragOver(false);
-        }}
-        onDrop={e => {
-          e.preventDefault();
-          setIsDragOver(false);
-          const noteId = e.dataTransfer.getData('application/note-id');
-          const sourceFolderId = e.dataTransfer.getData('application/note-folder');
-          if (noteId && sourceFolderId !== folder.id && onMoveNote) {
-            onMoveNote(noteId, folder.id);
-          }
         }}
       >
         {/* Chevron — always takes up space; visible on hover or when expanded */}
@@ -146,14 +181,26 @@ export const FolderItem = React.memo(function FolderItem({
         {/* Hover actions */}
         {!isReadMode && (
           <div className="notion-item-actions">
-            {/* Quick add note inside this folder */}
-            <button
-              className="notion-action-btn"
-              title="Nova nota"
-              onClick={e => { e.stopPropagation(); onCreateNote(); }}
-            >
-              <Plus className="h-4 w-4" />
-            </button>
+            {/* Quick add — dropdown with note or resource */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild onClick={e => e.stopPropagation()}>
+                <button className="notion-action-btn" title="Adicionar">
+                  <Plus className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem onClick={e => { e.stopPropagation(); onCreateNote(); }}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Nova nota
+                </DropdownMenuItem>
+                {onUploadResource && (
+                  <DropdownMenuItem onClick={e => { e.stopPropagation(); onUploadResource(); }}>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Adicionar recurso
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             {/* More options */}
             <DropdownMenu>
@@ -167,6 +214,12 @@ export const FolderItem = React.memo(function FolderItem({
                   <Plus className="mr-2 h-4 w-4" />
                   Nova nota
                 </DropdownMenuItem>
+                {onUploadResource && (
+                  <DropdownMenuItem onClick={e => { e.stopPropagation(); onUploadResource(); }}>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Adicionar recurso
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={e => { e.stopPropagation(); onCreateSubfolder(); }}>
                   <FolderPlus className="mr-2 h-4 w-4" />
                   Nova subpasta
@@ -232,6 +285,25 @@ export const FolderItem = React.memo(function FolderItem({
                   onRename={() => onRenameNote(n.id, n.title)}
                   isReadMode={isReadMode}
                 />
+              ))}
+              {resources.map((r: ResourceFile) => (
+                <div
+                  key={r.id}
+                  role="button"
+                  className="notion-item notion-item--note group"
+                  onClick={() => onSelectResource?.(r.id)}
+                  draggable
+                  onDragStart={e => {
+                    e.dataTransfer.setData('application/resource-id', r.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    (e.currentTarget as HTMLElement).style.opacity = '0.4';
+                  }}
+                  onDragEnd={e => { (e.currentTarget as HTMLElement).style.opacity = ''; }}
+                >
+                  <span className="notion-chevron-placeholder" />
+                  {getResourceIcon(r.type)}
+                  <span className="notion-item-title">{r.name || 'Sem nome'}</span>
+                </div>
               ))}
             </div>
           </div>

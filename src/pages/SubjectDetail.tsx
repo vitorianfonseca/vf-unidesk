@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 // Tabs replaced with custom underline-style buttons
 import type { Json } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
-import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Search, Sparkles, Upload, File, FileImage, Trash2, RotateCcw, X, ChevronRight, MoreHorizontal, Edit } from 'lucide-react';
+import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Search, Sparkles, Upload, File, FileImage, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSubject, useSubjectBySlug } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent, useTrashedNotes, useRestoreNote, usePermanentDeleteNote } from '@/hooks/use-notes';
@@ -31,6 +31,14 @@ import { ResourceFolderItem } from '@/components/subjects/ResourceFolderItem';
 import type { ResourceFolderNode } from '@/components/subjects/ResourceFolderItem';
 import { useResourceFiles, useCreateResourceFiles, useDeleteResourceFile, useRenameResourceFile, useReorderResourceFiles, useResourceFolders, useCreateResourceFolder, useDeleteResourceFolder, useRenameResourceFolder, useMoveResourceFileToFolder } from '@/hooks/use-resource-folders';
 import type { ResourceFile, ResourceFolder } from '@/services/resource-folders.service';
+import '@/components/subjects/modern-notes.css';
+
+// Unified sidebar item reference (top-level items only)
+type SidebarItemRef =
+  | { type: 'note-folder'; id: string }
+  | { type: 'note'; id: string }
+  | { type: 'resource-folder'; id: string }
+  | { type: 'resource'; id: string };
 
 // Folder icons and colors
 const FOLDER_ICONS = [
@@ -154,6 +162,8 @@ export default function SubjectDetail() {
   const [renameFolderId, setRenameFolderId] = useState<string | null>(null);
   const [renameFolderName, setRenameFolderName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Refs for Delete keyboard shortcut
   const selectedIdRef = useRef(selectedId);     // always tracks current selectedId
@@ -162,23 +172,36 @@ export default function SubjectDetail() {
   const deleteFolderRef = useRef<(id: string) => void>(() => {});
   const htmlImportInputRef = useRef<HTMLInputElement>(null);
 
-  // Tab state
-  const [activeTab, setActiveTab] = useState<'notas' | 'recursos' | 'lixo'>(() => {
+  // Ref to export the currently selected note as markdown (set by NotesTab)
+  const exportNoteRef = useRef<(() => void) | null>(null);
+
+  // PDF zoom state (for the active resource tab's PDF)
+  const [activePdfScale, setActivePdfScale] = useState(0.85);
+  const pdfZoomInputRef = useRef<HTMLInputElement>(null);
+  // Keep zoom input in sync when scale changes externally (pinch zoom, tab switch)
+  useEffect(() => {
+    if (pdfZoomInputRef.current && document.activeElement !== pdfZoomInputRef.current) {
+      pdfZoomInputRef.current.value = `${Math.round(activePdfScale * 100)}%`;
+    }
+  }, [activePdfScale]);
+
+  // Active content state (what to show in the main area)
+  const [activeContent, setActiveContent] = useState<'notas' | 'recursos' | 'lixo'>(() => {
     const saved = localStorage.getItem(`subject-tab-${subjectId}`);
     if (saved === 'recursos' || saved === 'lixo') return saved;
     return 'notas';
   });
 
-  // Keyboard shortcuts for tabs (Alt+1, Alt+2, Alt+3)
+  // Keyboard shortcuts for tabs (Alt+1, Alt+2)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
         if (e.key === '1') {
           e.preventDefault();
-          setActiveTab('notas');
+          setActiveContent('notas');
         } else if (e.key === '2') {
           e.preventDefault();
-          setActiveTab('recursos');
+          setActiveContent('recursos');
         }
       }
     };
@@ -197,7 +220,7 @@ export default function SubjectDetail() {
       if (tag === 'input' || tag === 'textarea') return;
       // Only block Delete when the user is actively editing inside the editor panel
       if ((active as HTMLElement).closest('.modern-editor-panel')) return;
-      if (activeTabRef.current !== 'notas') return;
+      if (activeContentRef.current !== 'notas') return;
       // Folder click takes priority; otherwise delete the selected note
       if (focusedFolderIdRef.current) {
         e.preventDefault();
@@ -213,8 +236,8 @@ export default function SubjectDetail() {
   }, []);
 
   // Arc-style trackpad horizontal swipe to switch tabs
-  const activeTabRef = useRef(activeTab);
-  activeTabRef.current = activeTab;
+  const activeContentRef = useRef(activeContent);
+  activeContentRef.current = activeContent;
 
   useEffect(() => {
     const TABS = ['notas', 'recursos'] as const;
@@ -231,13 +254,13 @@ export default function SubjectDetail() {
       accX += e.deltaX;
 
       if (Math.abs(accX) >= THRESHOLD) {
-        const cur = activeTabRef.current;
+        const cur = activeContentRef.current;
         if (cur === 'lixo') { accX = 0; return; }
         const idx = TABS.indexOf(cur);
         if (accX > 0 && idx < TABS.length - 1) {
-          setActiveTab(TABS[idx + 1]);
+          setActiveContent(TABS[idx + 1]);
         } else if (accX < 0 && idx > 0) {
-          setActiveTab(TABS[idx - 1]);
+          setActiveContent(TABS[idx - 1]);
         }
         accX = 0;
         cooldown = true;
@@ -260,7 +283,6 @@ export default function SubjectDetail() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showAddMenu, setShowAddMenu] = useState(false);
-  const [showAddResourceMenu, setShowAddResourceMenu] = useState(false);
 
   // Resources state
   const { data: resourceFiles = [], isLoading: resourcesLoading } = useResourceFiles(subjectId || '');
@@ -271,11 +293,63 @@ export default function SubjectDetail() {
   const [selectedResourceId, setSelectedResourceId] = useState<string | null>(() => {
     return localStorage.getItem(`selectedResource-${subjectId}`) || null;
   });
+
+  // Unified tab list — holds both note tabs and resource tabs in order of opening
+  type UnifiedTab = { type: 'note'; id: string } | { type: 'resource'; id: string };
+  const [openUnifiedTabs, setOpenUnifiedTabs] = useState<UnifiedTab[]>([]);
+
+  // Add note tab when a note is selected
+  useEffect(() => {
+    if (!selectedId) return;
+    setOpenUnifiedTabs(prev => {
+      if (prev.some(t => t.type === 'note' && t.id === selectedId)) return prev;
+      return [...prev, { type: 'note', id: selectedId }];
+    });
+  }, [selectedId]);
+
+  // Add resource tab when a resource is selected
+  useEffect(() => {
+    if (!selectedResourceId) return;
+    setOpenUnifiedTabs(prev => {
+      if (prev.some(t => t.type === 'resource' && t.id === selectedResourceId)) return prev;
+      return [...prev, { type: 'resource', id: selectedResourceId }];
+    });
+  }, [selectedResourceId]);
+
+  // Clean up deleted note tabs
+  useEffect(() => {
+    if (notesLoading) return;
+    setOpenUnifiedTabs(prev => prev.filter(t => t.type !== 'note' || notes.some(n => n.id === t.id)));
+  }, [notes, notesLoading]);
+
+  // Clean up deleted resource tabs
+  useEffect(() => {
+    if (resourcesLoading) return;
+    setOpenUnifiedTabs(prev => prev.filter(t => t.type !== 'resource' || resourceFiles.some(f => f.id === t.id)));
+  }, [resourceFiles, resourcesLoading]);
+
+  const selectUnifiedTab = (tab: UnifiedTab) => {
+    if (tab.type === 'note') { setSelectedId(tab.id); setActiveContent('notas'); }
+    else { setSelectedResourceId(tab.id); setActiveContent('recursos'); }
+  };
+
+  const closeUnifiedTab = (tab: UnifiedTab, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const idx = openUnifiedTabs.findIndex(t => t.type === tab.type && t.id === tab.id);
+    const newTabs = openUnifiedTabs.filter(t => !(t.type === tab.type && t.id === tab.id));
+    setOpenUnifiedTabs(newTabs);
+    const isActive = (tab.type === 'note' && selectedId === tab.id) || (tab.type === 'resource' && selectedResourceId === tab.id);
+    if (isActive) {
+      const next = newTabs[Math.min(idx, newTabs.length - 1)];
+      if (next) selectUnifiedTab(next);
+      else { setSelectedId(''); setSelectedResourceId(null); setActiveContent('notas'); }
+    }
+  };
+
   const [showResourceUpload, setShowResourceUpload] = useState(false);
+  const [uploadTargetFolderId, setUploadTargetFolderId] = useState<string | null>(null);
   const [renamingResourceId, setRenamingResourceId] = useState<string | null>(null);
   const [resourceRenameValue, setResourceRenameValue] = useState('');
-  const [resourceDragOverId, setResourceDragOverId] = useState<string | null>(null);
-  const [resourceDragPosition, setResourceDragPosition] = useState<'above' | 'below'>('below');
   const resourceDraggingRef = useRef<string | null>(null);
 
   // Resource folders
@@ -311,9 +385,10 @@ export default function SubjectDetail() {
     try {
       await createResourceFiles.mutateAsync({
         subjectId: subjectId || '',
-        files: uploaded.map(f => ({ subject_id: subjectId || '', name: f.name, url: f.url, file_type: f.type })),
+        files: uploaded.map(f => ({ subject_id: subjectId || '', name: f.name, url: f.url, file_type: f.type, folder_id: uploadTargetFolderId })),
       });
       setShowResourceUpload(false);
+      setUploadTargetFolderId(null);
     } catch {
       toast.error('Erro ao guardar ficheiros.');
     }
@@ -404,6 +479,32 @@ export default function SubjectDetail() {
     }
   };
 
+  // Move a resource when dropped on a note-folder: find/create a matching resource-folder by name
+  const handleMoveResourceToNoteFolder = async (resourceId: string, noteFolderId: string) => {
+    const findInTree = (nodes: any[], id: string): any => {
+      for (const n of nodes) {
+        if (n.id === id) return n;
+        const found = findInTree(n.children || n.subfolders || [], id);
+        if (found) return found;
+      }
+      return null;
+    };
+    const noteFolder = findInTree(folderTree, noteFolderId);
+    if (!noteFolder) return;
+
+    let rFolder = resourceFolders.find(f => f.name === noteFolder.name && !f.parent_id);
+    if (!rFolder) {
+      try {
+        const newId = await createResourceFolder.mutateAsync({ subjectId: subjectId || '', name: noteFolder.name });
+        await handleMoveResourceFileToFolder(resourceId, newId);
+      } catch {
+        toast.error('Erro ao mover ficheiro.');
+      }
+      return;
+    }
+    await handleMoveResourceFileToFolder(resourceId, rFolder.id);
+  };
+
   const toggleResourceFolder = (id: string) => {
     setExpandedResourceFolders(prev => {
       const next = new Set(prev);
@@ -416,10 +517,18 @@ export default function SubjectDetail() {
     setExpandedResourceFolders(prev => new Set([...prev, id]));
   };
 
-  // Drag-to-reorder (local session order — persists within the tab)
-  const [localFolderOrder, setLocalFolderOrder] = useState<string[] | null>(null);
-  const [localRootNoteOrder, setLocalRootNoteOrder] = useState<string[] | null>(null);
-  // Combined drag-over state — single object avoids double re-renders; ref skips redundant updates
+  // Unified sidebar order — persists to localStorage; null = default order
+  const [unifiedOrder, setUnifiedOrder] = useState<SidebarItemRef[] | null>(() => {
+    if (!subjectId) return null;
+    const saved = localStorage.getItem(`sidebar-order-${subjectId}`);
+    if (saved) try { return JSON.parse(saved) as SidebarItemRef[]; } catch { return null; }
+    return null;
+  });
+  // Which item is being dragged (composite key "type:id")
+  const [draggingSidebarKey, setDraggingSidebarKey] = useState<string | null>(null);
+  // Ref to track current unified drag item — avoids relying on dataTransfer.types
+  const draggingSidebarItemRef = useRef<SidebarItemRef | null>(null);
+  // Drop-over state — single object avoids double re-renders; ref skips redundant updates
   const [sidebarDropTarget, setSidebarDropTarget] = useState<{ id: string; pos: 'before' | 'after' } | null>(null);
   const sidebarDropTargetRef = useRef<{ id: string; pos: 'before' | 'after' } | null>(null);
   const setDropTarget = useCallback((id: string | null, pos: 'before' | 'after' = 'after') => {
@@ -430,6 +539,15 @@ export default function SubjectDetail() {
       if (cur?.id !== id || cur?.pos !== pos) { const next = { id, pos }; sidebarDropTargetRef.current = next; setSidebarDropTarget(next); }
     }
   }, []);
+
+  // Loading bar — fires whenever the selected note or resource changes
+  useEffect(() => {
+    if (!selectedId && !selectedResourceId) return;
+    setIsTransitioning(true);
+    if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+    transitionTimerRef.current = setTimeout(() => setIsTransitioning(false), 500);
+    return () => { if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current); };
+  }, [selectedId, selectedResourceId]);
 
   // Persist selected note
   useEffect(() => {
@@ -449,10 +567,19 @@ export default function SubjectDetail() {
     if (!resourceFiles.some(f => f.id === selectedResourceId)) setSelectedResourceId(null);
   }, [resourceFiles, selectedResourceId]);
 
+  // Load unified order from localStorage when subjectId first becomes available
+  const unifiedOrderLoadedRef = useRef(false);
+  useEffect(() => {
+    if (!subjectId || unifiedOrderLoadedRef.current) return;
+    unifiedOrderLoadedRef.current = true;
+    const saved = localStorage.getItem(`sidebar-order-${subjectId}`);
+    if (saved) try { setUnifiedOrder(JSON.parse(saved) as SidebarItemRef[]); } catch {}
+  }, [subjectId]);
+
   // Persist states
   useEffect(() => {
-    localStorage.setItem(`subject-tab-${subjectId}`, activeTab);
-  }, [activeTab, subjectId]);
+    localStorage.setItem(`subject-tab-${subjectId}`, activeContent);
+  }, [activeContent, subjectId]);
 
   useEffect(() => {
     if (!remoteNotes || remoteNotes.length === 0) return;
@@ -473,21 +600,6 @@ export default function SubjectDetail() {
     return notes.find(n => n.id === selectedId) || null;
   }, [notes, selectedId]);
 
-  // Derived display arrays respecting local drag-to-reorder order
-  const displayFolders = useMemo(() =>
-    localFolderOrder
-      ? localFolderOrder.map(id => folderTree.find(f => f.id === id)).filter((f): f is typeof folderTree[0] => !!f)
-      : folderTree,
-  [localFolderOrder, folderTree]);
-
-  const displayRootNotes = useMemo(() => {
-    // Root notes: no folder, not pinned, no parent (sub-pages are excluded — shown under their parent)
-    const base = notes.filter(n => !n.isPinned && !n.folder_id && !n.parent_id && (!searchQuery || n.title.toLowerCase().includes(searchQuery.toLowerCase())));
-    return localRootNoteOrder
-      ? localRootNoteOrder.map(id => base.find(n => n.id === id)).filter((n): n is typeof base[0] => !!n)
-      : base;
-  }, [localRootNoteOrder, notes, searchQuery]);
-
   // Map parentId → direct child notes (sub-pages)
   const childNotesByParent = useMemo(() => {
     const map = new Map<string, LocalNote[]>();
@@ -500,15 +612,50 @@ export default function SubjectDetail() {
     return map;
   }, [notes]);
 
-  const reorderById = useCallback(<T extends { id: string }>(list: T[], dragId: string, overId: string, pos: 'before' | 'after'): T[] => {
-    const dragged = list.find(i => i.id === dragId);
-    if (!dragged) return list;
-    const without = list.filter(i => i.id !== dragId);
-    const overIdx = without.findIndex(i => i.id === overId);
-    if (overIdx === -1) return list;
-    const insertAt = pos === 'after' ? overIdx + 1 : overIdx;
-    return [...without.slice(0, insertAt), dragged, ...without.slice(insertAt)];
-  }, []);
+  // Note folder names — used to hide matching resource folders from top level
+  const noteFolderNames = useMemo(() => new Set(folderTree.map((f: any) => f.name as string)), [folderTree]);
+
+  // Unified display list — all top-level sidebar items in one ordered list
+  const displayUnifiedItems = useMemo((): SidebarItemRef[] => {
+    const rootNotes = notes.filter(n => !n.folder_id && !n.parent_id && (!searchQuery || n.title.toLowerCase().includes(searchQuery.toLowerCase())));
+    const rootResourceFiles = resourceFiles.filter(f => !f.folder_id);
+    // Hide resource folders that have a same-name note folder — their files are shown inside the note folder
+    const rootResourceFolders = resourceFolderTree.filter(f => !noteFolderNames.has(f.name));
+
+    const currentItems: SidebarItemRef[] = [
+      ...folderTree.map(f => ({ type: 'note-folder' as const, id: f.id })),
+      ...rootNotes.map(n => ({ type: 'note' as const, id: n.id })),
+      ...rootResourceFolders.map(f => ({ type: 'resource-folder' as const, id: f.id })),
+      ...rootResourceFiles.map(f => ({ type: 'resource' as const, id: f.id })),
+    ];
+
+    if (!unifiedOrder) return currentItems;
+
+    const currentSet = new Set(currentItems.map(i => `${i.type}:${i.id}`));
+    const orderedSet = new Set(unifiedOrder.map(i => `${i.type}:${i.id}`));
+    const ordered = unifiedOrder.filter(i => currentSet.has(`${i.type}:${i.id}`));
+    const newItems = currentItems.filter(i => !orderedSet.has(`${i.type}:${i.id}`));
+    return [...ordered, ...newItems];
+  }, [unifiedOrder, folderTree, notes, resourceFolderTree, resourceFiles, searchQuery, noteFolderNames]);
+
+  // Persist unified order
+  useEffect(() => {
+    if (!subjectId || !unifiedOrder) return;
+    localStorage.setItem(`sidebar-order-${subjectId}`, JSON.stringify(unifiedOrder));
+  }, [unifiedOrder, subjectId]);
+
+  const reorderUnified = useCallback((dragged: SidebarItemRef, target: SidebarItemRef, pos: 'before' | 'after') => {
+    setUnifiedOrder(prev => {
+      const current = prev ?? displayUnifiedItems;
+      const draggedKey = `${dragged.type}:${dragged.id}`;
+      const targetKey = `${target.type}:${target.id}`;
+      const without = current.filter(i => `${i.type}:${i.id}` !== draggedKey);
+      const targetIdx = without.findIndex(i => `${i.type}:${i.id}` === targetKey);
+      if (targetIdx === -1) return current;
+      const insertAt = pos === 'before' ? targetIdx : targetIdx + 1;
+      return [...without.slice(0, insertAt), dragged, ...without.slice(insertAt)];
+    });
+  }, [displayUnifiedItems]);
 
   // Note handlers
   const createNote = (folderId?: string) => {
@@ -772,7 +919,8 @@ export default function SubjectDetail() {
   selectedIdRef.current = selectedId;
 
   const selectNote = useCallback((id: string) => {
-    setSelectedId(id);
+    setSelectedId(prev => prev === id ? '' : id);
+    setActiveContent('notas');
     focusedFolderIdRef.current = null; // note click clears folder priority
   }, []);
 
@@ -873,49 +1021,21 @@ export default function SubjectDetail() {
   const renderSidebarNote = (n: LocalNote, depth = 0): React.ReactNode => {
     const children = childNotesByParent.get(n.id) ?? [];
     const isExpanded = expandedNotes.has(n.id);
-    const noteJsx = (
-      <NoteItem
-        note={n}
-        isSelected={selectedId === n.id}
-        onSelect={() => selectNote(n.id)}
-        onTogglePin={e => togglePin(n.id, e)}
-        onDelete={e => deleteNote(n.id, e)}
-        onRename={() => startRenameNote(n.id, n.title)}
-        hasChildren={children.length > 0}
-        isExpanded={isExpanded}
-        onToggleExpand={() => toggleNoteExpand(n.id)}
-        onCreateSubPage={() => createSubPage(n.id)}
-        isReadMode={isReadMode}
-      />
-    );
     return (
       <div key={n.id} style={depth > 0 ? { paddingLeft: `${depth * 14}px` } : undefined}>
-        {depth === 0 ? (
-          <div
-            onDragOver={e => {
-              if (!e.dataTransfer.types.includes('application/note-id')) return;
-              e.preventDefault(); e.stopPropagation();
-              const rect = e.currentTarget.getBoundingClientRect();
-              setDropTarget(n.id, e.clientY < rect.top + rect.height / 2 ? 'before' : 'after');
-            }}
-            onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropTarget(null); }}
-            onDrop={e => {
-              const noteId = e.dataTransfer.getData('application/note-id');
-              const srcFolder = e.dataTransfer.getData('application/note-folder');
-              if (noteId && noteId !== n.id && srcFolder === '') {
-                e.preventDefault(); e.stopPropagation();
-                const rect = e.currentTarget.getBoundingClientRect();
-                const pos: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-                setLocalRootNoteOrder(reorderById(displayRootNotes, noteId, n.id, pos).map(x => x.id));
-                setDropTarget(null);
-              }
-            }}
-          >
-            {sidebarDropTarget?.id === n.id && sidebarDropTarget.pos === 'before' && <div className="sidebar-drop-indicator" />}
-            {noteJsx}
-            {sidebarDropTarget?.id === n.id && sidebarDropTarget.pos === 'after' && <div className="sidebar-drop-indicator" />}
-          </div>
-        ) : noteJsx}
+        <NoteItem
+          note={n}
+          isSelected={selectedId === n.id}
+          onSelect={() => selectNote(n.id)}
+          onTogglePin={e => togglePin(n.id, e)}
+          onDelete={e => deleteNote(n.id, e)}
+          onRename={() => startRenameNote(n.id, n.title)}
+          hasChildren={children.length > 0}
+          isExpanded={isExpanded}
+          onToggleExpand={() => toggleNoteExpand(n.id)}
+          onCreateSubPage={() => createSubPage(n.id)}
+          isReadMode={isReadMode}
+        />
         {isExpanded && children.map(child => renderSidebarNote(child, depth + 1))}
       </div>
     );
@@ -939,282 +1059,261 @@ export default function SubjectDetail() {
           e.target.value = '';
         }}
       />
-      {/* Tab switcher */}
-      <div className="h-11 flex items-stretch px-2 border-b border-border/40 bg-card shrink-0">
-        <button
-          onClick={() => setActiveTab('notas')}
-          className={cn(
-            "flex-1 flex items-center justify-center gap-1.5 px-2 text-[13px] font-semibold relative transition-colors duration-150",
-            activeTab === 'notas'
-              ? "text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
-              : "text-foreground/40 hover:text-foreground/65"
-          )}
-        >
-          Notas
-        </button>
-        <button
-          onClick={() => setActiveTab('recursos')}
-          className={cn(
-            "flex-1 flex items-center justify-center gap-1.5 px-2 text-[13px] font-semibold relative transition-colors duration-150",
-            activeTab === 'recursos'
-              ? "text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
-              : "text-foreground/40 hover:text-foreground/65"
-          )}
-        >
-          Recursos
-        </button>
+      {/* Tab header */}
+      <div className="h-11 flex items-center border-b border-border/40 bg-card shrink-0 px-3">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/55 whitespace-nowrap">
+          Notas / Recursos
+        </p>
       </div>
 
-      {/* Notes / folders tree */}
-      {activeTab === 'notas' && (
-        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-3 pb-1 px-2 notion-sidebar-list">
-          {(notesLoading || subjectLoading || foldersLoading) ? (
+      {/* Scrollable area — both sections visible simultaneously */}
+
+      <div className="flex-1 overflow-y-auto overflow-x-hidden notion-sidebar-list">
+
+        {/* ── UNIFIED CONTENT LIST ─────────────────────────────── */}
+        <div className="pt-3 px-2 pb-1">
+          {(notesLoading || subjectLoading || foldersLoading || resourcesLoading) ? (
             <div className="space-y-0.5 px-1 py-1">
               {[1,2,3,4].map(i => <div key={i} className="h-[27px] rounded-[4px] bg-foreground/[0.05] modern-skeleton" />)}
             </div>
           ) : (
             <div className="modern-notes-appear">
-              {folderTree.length === 0 && notes.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-8 px-3 text-center">
-                  <FileText className="h-10 w-10 text-foreground/30 mb-3" />
-                  <p className="text-sm text-foreground/50 mb-3">Nenhuma nota ainda</p>
-                  {!isReadMode && (
-                    <button onClick={() => createNote()} className="notion-item justify-center text-foreground/55 hover:text-foreground">
-                      <Plus className="h-3.5 w-3.5 mr-1" /><span className="text-sm">Nova nota</span>
-                    </button>
-                  )}
+              {displayUnifiedItems.length === 0 && (
+                <div className="flex flex-col items-center py-4 px-3 text-center">
+                  <p className="text-xs text-foreground/40">Nenhum conteúdo ainda</p>
                 </div>
               )}
-              {notes.filter(n => n.isPinned && !n.folder_id && (!searchQuery || n.title.toLowerCase().includes(searchQuery.toLowerCase()))).map(n => (
-                <NoteItem key={n.id} note={n} isSelected={selectedId === n.id} onSelect={() => selectNote(n.id)} onTogglePin={e => togglePin(n.id, e)} onDelete={e => deleteNote(n.id, e)} onRename={() => startRenameNote(n.id, n.title)} isReadMode={isReadMode} />
-              ))}
-              {displayFolders.map(folder => (
-                <div
-                  key={folder.id}
-                  onDragOver={e => {
-                    if (!e.dataTransfer.types.includes('application/folder-id')) return;
-                    e.preventDefault(); e.stopPropagation();
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    setDropTarget(folder.id, e.clientY < rect.top + rect.height / 2 ? 'before' : 'after');
-                  }}
-                  onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropTarget(null); }}
-                  onDrop={e => {
-                    if (!e.dataTransfer.types.includes('application/folder-id')) return;
-                    e.preventDefault(); e.stopPropagation();
-                    const dragId = e.dataTransfer.getData('application/folder-id');
-                    if (dragId && dragId !== folder.id) {
+              {displayUnifiedItems.map(item => {
+                const itemKey = `${item.type}:${item.id}`;
+                const isDropTarget = sidebarDropTarget?.id === itemKey;
+                const isDragging = draggingSidebarKey === itemKey;
+                return (
+                  <div
+                    key={itemKey}
+                    className={cn('relative', isDragging && 'opacity-40')}
+                    onDragStart={e => {
+                      // Bubbles from inner draggable — track via ref (avoids dataTransfer conflicts)
+                      draggingSidebarItemRef.current = item;
+                      setDraggingSidebarKey(itemKey);
+                    }}
+                    onDragEnd={() => {
+                      draggingSidebarItemRef.current = null;
+                      setDraggingSidebarKey(null);
+                      setDropTarget(null);
+                    }}
+                    onDragOver={e => {
+                      const dragged = draggingSidebarItemRef.current;
+                      if (!dragged) return;
+                      // Use dataTransfer.types (always accurate regardless of drag source nesting)
+                      // to yield to inner folder drop handlers
+                      if (item.type === 'note-folder' && (e.dataTransfer.types.includes('application/note-id') || e.dataTransfer.types.includes('application/resource-id'))) return;
+                      if (item.type === 'resource-folder' && e.dataTransfer.types.includes('application/resource-id')) return;
+                      e.preventDefault();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setDropTarget(itemKey, e.clientY < rect.top + rect.height / 2 ? 'before' : 'after');
+                    }}
+                    onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropTarget(null); }}
+                    onDrop={e => {
+                      const dragged = draggingSidebarItemRef.current;
+                      if (!dragged) return;
+                      // Use dataTransfer.types to yield to inner folder drop handlers
+                      if (item.type === 'note-folder' && (e.dataTransfer.types.includes('application/note-id') || e.dataTransfer.types.includes('application/resource-id'))) { setDropTarget(null); return; }
+                      if (item.type === 'resource-folder' && e.dataTransfer.types.includes('application/resource-id')) { setDropTarget(null); return; }
+                      e.preventDefault();
+                      setDropTarget(null);
+                      setDraggingSidebarKey(null);
+                      draggingSidebarItemRef.current = null;
+                      const draggedKey = `${dragged.type}:${dragged.id}`;
+                      if (draggedKey === itemKey) return;
                       const rect = e.currentTarget.getBoundingClientRect();
                       const pos: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-                      setLocalFolderOrder(reorderById(displayFolders, dragId, folder.id, pos).map(f => f.id));
-                    }
-                    setDropTarget(null);
-                  }}
-                >
-                  {sidebarDropTarget?.id === folder.id && sidebarDropTarget.pos === 'before' && <div className="sidebar-drop-indicator" />}
-                  <FolderItem
-                    folder={folder}
-                    expanded={expandedFolders.has(folder.id)}
-                    onToggle={() => toggleFolder(folder.id)}
-                    selectedNoteId={selectedId}
-                    onNoteSelect={selectNote}
-                    onTogglePin={togglePin}
-                    onDeleteNote={deleteNote}
-                    onRenameNote={startRenameNote}
-                    onCreateNote={() => createNote(folder.id)}
-                    onCreateSubfolder={() => { setNewFolderParentId(folder.id); setShowNewFolder(true); }}
-                    onRenameFolder={() => startRenameFolder(folder.id, folder.name)}
-                    onDeleteFolder={() => deleteFolder(folder.id)}
-                    isReadMode={isReadMode}
-                    getFolderIcon={getFolderIcon}
-                    getFolderColor={getFolderColor}
-                    expandedFolders={expandedFolders}
-                    toggleFolder={toggleFolder}
-                    onMoveNote={handleMoveNote}
-                    searchQuery={searchQuery}
-                    onFolderFocus={handleFolderFocus}
-                  />
-                  {sidebarDropTarget?.id === folder.id && sidebarDropTarget.pos === 'after' && <div className="sidebar-drop-indicator" />}
-                </div>
-              ))}
-              <div
-                onDragOver={e => { if (e.dataTransfer.types.includes('application/note-id')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }}
-                onDrop={e => { e.preventDefault(); const noteId = e.dataTransfer.getData('application/note-id'); const src = e.dataTransfer.getData('application/note-folder'); if (noteId && src) handleMoveNote(noteId, null); }}
-              >
-                {displayRootNotes.map(n => renderSidebarNote(n, 0))}
+                      reorderUnified(dragged, item, pos);
+                    }}
+                  >
+                    {isDropTarget && sidebarDropTarget?.pos === 'before' && <div className="sidebar-drop-indicator" />}
+
+                    {/* Item content */}
+                    {item.type === 'note-folder' && (() => {
+                      const folder = folderTree.find(f => f.id === item.id);
+                      if (!folder) return null;
+                      // Find a matching resource folder by name and pass its files
+                      const matchingRFolder = resourceFolders.find(rf => rf.name === folder.name && !rf.parent_id);
+                      const folderResources = matchingRFolder ? resourceFiles.filter(f => f.folder_id === matchingRFolder.id) : [];
+                      return (
+                        <FolderItem
+                          folder={folder}
+                          expanded={expandedFolders.has(folder.id)}
+                          onToggle={() => toggleFolder(folder.id)}
+                          selectedNoteId={selectedId}
+                          onNoteSelect={selectNote}
+                          onTogglePin={togglePin}
+                          onDeleteNote={deleteNote}
+                          onRenameNote={startRenameNote}
+                          onCreateNote={() => createNote(folder.id)}
+                          onUploadResource={() => { setUploadTargetFolderId(matchingRFolder?.id ?? null); setShowResourceUpload(true); }}
+                          onCreateSubfolder={() => { setNewFolderParentId(folder.id); setShowNewFolder(true); }}
+                          onRenameFolder={() => startRenameFolder(folder.id, folder.name)}
+                          onDeleteFolder={() => deleteFolder(folder.id)}
+                          isReadMode={isReadMode}
+                          getFolderIcon={getFolderIcon}
+                          getFolderColor={getFolderColor}
+                          expandedFolders={expandedFolders}
+                          toggleFolder={toggleFolder}
+                          onMoveNote={handleMoveNote}
+                          onMoveResource={handleMoveResourceToNoteFolder}
+                          searchQuery={searchQuery}
+                          onFolderFocus={handleFolderFocus}
+                          resources={folderResources}
+                          onSelectResource={id => {
+                            if (selectedResourceId === id) { setSelectedResourceId(null); setActiveContent('notas'); }
+                            else { setSelectedResourceId(id); setActiveContent('recursos'); }
+                          }}
+                        />
+                      );
+                    })()}
+
+                    {item.type === 'note' && (() => {
+                      const note = notes.find(n => n.id === item.id);
+                      if (!note) return null;
+                      return renderSidebarNote(note, 0);
+                    })()}
+
+                    {item.type === 'resource-folder' && (() => {
+                      const folder = resourceFolderTree.find(f => f.id === item.id);
+                      if (!folder) return null;
+                      return (
+                        <ResourceFolderItem
+                          folder={folder}
+                          allFiles={resourceFiles}
+                          allFolders={resourceFolders}
+                          expandedFolders={expandedResourceFolders}
+                          onToggle={toggleResourceFolder}
+                          onExpand={expandResourceFolder}
+                          selectedFileId={selectedResourceId}
+                          onSelectFile={id => { setSelectedResourceId(id); setActiveContent('recursos'); }}
+                          renamingFileId={renamingResourceId}
+                          renameFileValue={resourceRenameValue}
+                          onRenameFileStart={file => { setRenamingResourceId(file.id); setResourceRenameValue(file.name); }}
+                          onRenameFileChange={setResourceRenameValue}
+                          onRenameFileCommit={(fileId, originalName) => {
+                            const trimmed = resourceRenameValue.trim();
+                            if (trimmed && trimmed !== originalName) handleResourceRename(fileId, trimmed);
+                            setRenamingResourceId(null);
+                          }}
+                          onDeleteFile={handleResourceDelete}
+                          onMoveFileToFolder={(fileId, folderId) => handleMoveResourceFileToFolder(fileId, folderId)}
+                          folderDragOverId={folderDragOverId}
+                          onFolderDragOver={setFolderDragOverId}
+                          onFolderDragLeave={() => setFolderDragOverId(null)}
+                          onFolderDrop={(folderId, fileId) => {
+                            setFolderDragOverId(null);
+                            const id = fileId || resourceDraggingRef.current || '';
+                            if (!id) return;
+                            const file = resourceFiles.find(f => f.id === id);
+                            if (file && file.folder_id !== folderId) handleMoveResourceFileToFolder(id, folderId);
+                          }}
+                          onRenameFolder={handleStartRenameResourceFolder}
+                          onDeleteFolder={handleDeleteResourceFolder}
+                          onCreateSubfolder={parentId => {
+                            setNewResourceFolderParentId(parentId);
+                            setNewResourceFolderName('');
+                            setShowNewResourceFolder(true);
+                          }}
+                          onUpload={() => { setUploadTargetFolderId(folder.id); setShowResourceUpload(true); }}
+                        />
+                      );
+                    })()}
+
+                    {item.type === 'resource' && (() => {
+                      const file = resourceFiles.find(f => f.id === item.id);
+                      if (!file) return null;
+                      return (
+                        <ResourceItem
+                          file={file}
+                          isSelected={selectedResourceId === file.id}
+                          isRenaming={renamingResourceId === file.id}
+                          renameValue={resourceRenameValue}
+                          onSelect={() => { setSelectedResourceId(file.id === selectedResourceId ? null : file.id); setActiveContent('recursos'); }}
+                          onRenameStart={() => { setRenamingResourceId(file.id); setResourceRenameValue(file.name); }}
+                          onRenameChange={setResourceRenameValue}
+                          onRenameCommit={() => {
+                            const trimmed = resourceRenameValue.trim();
+                            if (trimmed && trimmed !== file.name) handleResourceRename(file.id, trimmed);
+                            setRenamingResourceId(null);
+                          }}
+                          onDelete={() => handleResourceDelete(file)}
+                          onMoveToFolder={(folderId) => handleMoveResourceFileToFolder(file.id, folderId)}
+                          folders={resourceFolders}
+                          onDragStart={e => {
+                            resourceDraggingRef.current = file.id;
+                            e.dataTransfer.setData('application/resource-id', file.id);
+                            e.dataTransfer.effectAllowed = 'move';
+                            (e.currentTarget as HTMLElement).style.opacity = '0.4';
+                          }}
+                          onDragEnd={e => {
+                            resourceDraggingRef.current = null;
+                            (e.currentTarget as HTMLElement).style.opacity = '';
+                          }}
+                          onDragOver={e => {
+                            if (!e.dataTransfer.types.includes('application/resource-id')) return;
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = 'move';
+                          }}
+                          onDrop={e => { e.preventDefault(); }}
+                          dropIndicator={null}
+                        />
+                      );
+                    })()}
+
+                    {isDropTarget && sidebarDropTarget?.pos === 'after' && <div className="sidebar-drop-indicator" />}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* ── LIXO section (shown when active) ────────────────── */}
+        {activeContent === 'lixo' && (
+          <div className="px-2 pt-1 pb-2">
+            <div className="flex items-center gap-1 px-1 py-0.5 mb-1">
+              <span className="flex-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/40 select-none">Apagados</span>
+            </div>
+            {trashedNotes.length === 0 ? (
+              <div className="flex flex-col items-center py-4 px-3 text-center">
+                <p className="text-xs text-foreground/40">Lixo vazio</p>
               </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Resources file list in sidebar */}
-      {activeTab === 'recursos' && (
-        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-3 pb-1 px-2 notion-sidebar-list">
-          {resourcesLoading ? (
-            <div className="space-y-0.5 px-1 py-1">
-              {[1,2,3].map(i => <div key={i} className="h-[27px] rounded-[4px] bg-foreground/[0.05] modern-skeleton" />)}
-            </div>
-          ) : resourceFiles.length === 0 && resourceFolders.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 px-3 text-center">
-              <FileText className="h-10 w-10 text-foreground/30 mb-3" />
-              <p className="text-sm text-foreground/50 mb-3">Sem recursos ainda</p>
-              <button onClick={() => setShowAddResourceMenu(v => !v)} className="notion-item justify-center text-foreground/55 hover:text-foreground">
-                <Plus className="h-3.5 w-3.5 mr-1" /><span className="text-sm">Adicionar recurso</span>
-              </button>
-            </div>
-          ) : (
-            <div className="modern-notes-appear">
-              {/* Folders (recursive, supports sub-folders) */}
-              {resourceFolderTree.map(folder => (
-                <ResourceFolderItem
-                  key={folder.id}
-                  folder={folder}
-                  allFiles={resourceFiles}
-                  allFolders={resourceFolders}
-                  expandedFolders={expandedResourceFolders}
-                  onToggle={toggleResourceFolder}
-                  onExpand={expandResourceFolder}
-                  selectedFileId={selectedResourceId}
-                  onSelectFile={id => setSelectedResourceId(id)}
-                  renamingFileId={renamingResourceId}
-                  renameFileValue={resourceRenameValue}
-                  onRenameFileStart={file => { setRenamingResourceId(file.id); setResourceRenameValue(file.name); }}
-                  onRenameFileChange={setResourceRenameValue}
-                  onRenameFileCommit={(fileId, originalName) => {
-                    const trimmed = resourceRenameValue.trim();
-                    if (trimmed && trimmed !== originalName) handleResourceRename(fileId, trimmed);
-                    setRenamingResourceId(null);
-                  }}
-                  onDeleteFile={handleResourceDelete}
-                  onMoveFileToFolder={(fileId, folderId) => handleMoveResourceFileToFolder(fileId, folderId)}
-                  folderDragOverId={folderDragOverId}
-                  onFolderDragOver={setFolderDragOverId}
-                  onFolderDragLeave={() => setFolderDragOverId(null)}
-                  onFolderDrop={(folderId, fileId) => {
-                    setFolderDragOverId(null);
-                    const file = resourceFiles.find(f => f.id === fileId);
-                    if (file && file.folder_id !== folderId) handleMoveResourceFileToFolder(fileId, folderId);
-                  }}
-                  onRenameFolder={handleStartRenameResourceFolder}
-                  onDeleteFolder={handleDeleteResourceFolder}
-                  onCreateSubfolder={parentId => {
-                    setNewResourceFolderParentId(parentId);
-                    setNewResourceFolderName('');
-                    setShowNewResourceFolder(true);
-                  }}
-                />
-              ))}
-              {/* Root-level files (no folder) */}
-              {resourceFiles.filter(f => !f.folder_id).map(file => (
-                <ResourceItem
-                  key={file.id}
-                  file={file}
-                  isSelected={selectedResourceId === file.id}
-                  isRenaming={renamingResourceId === file.id}
-                  renameValue={resourceRenameValue}
-                  onSelect={() => setSelectedResourceId(file.id === selectedResourceId ? null : file.id)}
-                  onRenameStart={() => { setRenamingResourceId(file.id); setResourceRenameValue(file.name); }}
-                  onRenameChange={setResourceRenameValue}
-                  onRenameCommit={() => {
-                    const trimmed = resourceRenameValue.trim();
-                    if (trimmed && trimmed !== file.name) handleResourceRename(file.id, trimmed);
-                    setRenamingResourceId(null);
-                  }}
-                  onDelete={() => handleResourceDelete(file)}
-                  onMoveToFolder={(folderId) => handleMoveResourceFileToFolder(file.id, folderId)}
-                  folders={resourceFolders}
-                  onDragStart={e => {
-                    resourceDraggingRef.current = file.id;
-                    e.dataTransfer.setData('application/resource-id', file.id);
-                    e.dataTransfer.effectAllowed = 'move';
-                    (e.currentTarget as HTMLElement).style.opacity = '0.4';
-                  }}
-                  onDragEnd={e => {
-                    resourceDraggingRef.current = null;
-                    setResourceDragOverId(null);
-                    (e.currentTarget as HTMLElement).style.opacity = '';
-                  }}
-                  onDragOver={e => {
-                    if (!e.dataTransfer.types.includes('application/resource-id')) return;
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'move';
-                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                    setResourceDragOverId(file.id);
-                    setResourceDragPosition(e.clientY < rect.top + rect.height / 2 ? 'above' : 'below');
-                  }}
-                  onDrop={e => {
-                    e.preventDefault();
-                    const sourceId = e.dataTransfer.getData('application/resource-id');
-                    setResourceDragOverId(null);
-                    if (!sourceId || sourceId === file.id) return;
-                    const rootFiles = resourceFiles.filter(f => !f.folder_id);
-                    const fromIdx = rootFiles.findIndex(f => f.id === sourceId);
-                    const toIdx = rootFiles.findIndex(f => f.id === file.id);
-                    if (fromIdx === -1 || toIdx === -1) return;
-                    const reordered = [...rootFiles];
-                    const [moved] = reordered.splice(fromIdx, 1);
-                    const insertAt = resourceDragPosition === 'above' ? toIdx : toIdx + 1;
-                    reordered.splice(insertAt > fromIdx ? insertAt - 1 : insertAt, 0, moved);
-                    handleResourceReorder(reordered.map((f, i) => ({ ...f, position: i })));
-                  }}
-                  dropIndicator={resourceDragOverId === file.id ? resourceDragPosition : null}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Trash panel */}
-      {activeTab === 'lixo' && (
-        <div className="flex-1 overflow-y-auto overflow-x-hidden py-2 px-2 notion-sidebar-list">
-          {trashedNotes.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 px-3 text-center">
-              <Trash2 className="h-12 w-12 text-foreground/35 mb-3" />
-              <p className="text-base font-medium text-foreground/60">Lixo vazio</p>
-              <p className="text-sm text-foreground/45 mt-1">Itens apagados ficam aqui por 15 dias</p>
-            </div>
-          ) : (
-            <div className="space-y-0.5">
-              {trashedNotes.map(note => (
-                <div
-                  key={note.id}
-                  className={cn(
-                    "notion-item group cursor-pointer",
-                    previewTrashNote?.id === note.id && "notion-item--selected"
-                  )}
-                  onClick={() => setPreviewTrashNote(note)}
-                >
-                  <File className="notion-item-icon opacity-60" />
-                  <span className="notion-item-title opacity-75 flex-1 truncate">{note.title}</span>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleRestoreNote(note); }}
-                    title="Restaurar"
-                    className="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-primary hover:bg-primary/10 transition-all shrink-0"
+            ) : (
+              <div className="space-y-0.5">
+                {trashedNotes.map(note => (
+                  <div
+                    key={note.id}
+                    className={cn("notion-item group cursor-pointer", previewTrashNote?.id === note.id && "notion-item--selected")}
+                    onClick={() => setPreviewTrashNote(note)}
                   >
-                    <RotateCcw className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handlePermanentDeleteNote(note); }}
-                    title="Apagar definitivamente"
-                    className="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-destructive hover:bg-destructive/10 transition-all shrink-0"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+                    <File className="notion-item-icon opacity-60" />
+                    <span className="notion-item-title opacity-75 flex-1 truncate">{note.title}</span>
+                    <button onClick={(e) => { e.stopPropagation(); handleRestoreNote(note); }} title="Restaurar" className="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-primary hover:bg-primary/10 transition-all shrink-0">
+                      <RotateCcw className="h-4 w-4" />
+                    </button>
+                    <button onClick={(e) => { e.stopPropagation(); handlePermanentDeleteNote(note); }} title="Apagar definitivamente" className="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-destructive hover:bg-destructive/10 transition-all shrink-0">
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
-      {/* Notion-style bottom action bar — only on Notas tab */}
-      {activeTab === 'notas' && !isReadMode && (
+      </div>
+
+      {/* ── Unified bottom action bar ────────────────────────── */}
+      {!isReadMode && (
         <div className="shrink-0 border-t border-border/30">
-          {/* Sliding menu panel — expands upward with ruler effect */}
           <div
             className="overflow-hidden transition-all duration-200 ease-out"
-            style={{ maxHeight: showAddMenu ? '120px' : '0px', opacity: showAddMenu ? 1 : 0 }}
+            style={{ maxHeight: showAddMenu ? '210px' : '0px', opacity: showAddMenu ? 1 : 0 }}
           >
             <div className="border-b border-border/20">
               <button
@@ -1222,25 +1321,24 @@ export default function SubjectDetail() {
                 className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
               >
                 <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>Nova nota</span>
+                <span>Adicionar nota</span>
               </button>
               <button
                 onClick={() => { setNewFolderParentId(null); setShowNewFolder(true); setShowAddMenu(false); }}
                 className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
               >
                 <FolderPlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>Nova pasta</span>
+                <span>Adicionar pasta</span>
               </button>
               <button
-                onClick={() => { htmlImportInputRef.current?.click(); setShowAddMenu(false); }}
+                onClick={() => { setShowResourceUpload(true); setShowAddMenu(false); }}
                 className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
               >
                 <Upload className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>Importar HTML</span>
+                <span>Adicionar recurso</span>
               </button>
             </div>
           </div>
-          {/* Action row */}
           <div className="flex items-center">
             <button
               onClick={() => setShowAddMenu(v => !v)}
@@ -1253,61 +1351,24 @@ export default function SubjectDetail() {
         </div>
       )}
 
-      {/* Resources bottom action bar */}
-      {activeTab === 'recursos' && (
-        <div className="shrink-0 border-t border-border/30">
-          <div
-            className="overflow-hidden transition-all duration-200 ease-out"
-            style={{ maxHeight: showAddResourceMenu ? '88px' : '0px', opacity: showAddResourceMenu ? 1 : 0 }}
-          >
-            <div className="border-b border-border/20">
-              <button
-                onClick={() => { setShowResourceUpload(true); setShowAddResourceMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
-              >
-                <Upload className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>Carregar recurso</span>
-              </button>
-              <button
-                onClick={() => { setShowNewResourceFolder(true); setShowAddResourceMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
-              >
-                <FolderPlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>Nova pasta</span>
-              </button>
-            </div>
-          </div>
-          <div className="flex items-center">
-            <button
-              onClick={() => setShowAddResourceMenu(v => !v)}
-              className="flex-1 flex items-center gap-2 px-4 py-2.5 text-[14px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
-            >
-              <Plus className={cn("h-3.5 w-3.5 shrink-0 transition-transform duration-200", showAddResourceMenu && "rotate-45")} />
-              <span>Adicionar</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Bottom bar: Trash + Settings */}
+      {/* Bottom bar: Trash */}
       <div className="shrink-0 border-t border-border/40 flex flex-col px-2 py-1.5 gap-0.5">
         <button
-          onClick={() => setActiveTab(activeTab === 'lixo' ? 'notas' : 'lixo')}
+          onClick={() => setActiveContent(activeContent === 'lixo' ? 'notas' : 'lixo')}
           title="Apagados"
           className={cn(
-            "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-ui-nav font-medium transition-colors duration-150 relative",
-            activeTab === 'lixo'
+            "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors duration-150 relative",
+            activeContent === 'lixo'
               ? "text-foreground bg-foreground/[0.07]"
-              : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
+              : "text-muted-foreground/60 hover:text-foreground hover:bg-foreground/[0.05]"
           )}
         >
-          <Trash2 className="h-[18px] w-[18px] shrink-0" />
+          <Trash2 className="h-3.5 w-3.5 shrink-0" />
           <span>Apagados</span>
           {trashedNotes.length > 0 && (
             <span className="ml-auto w-1.5 h-1.5 rounded-full bg-destructive/60" />
           )}
         </button>
-
       </div>
     </div>
   );
@@ -1337,9 +1398,16 @@ export default function SubjectDetail() {
         }
       />
       <div
-        className="flex-1 flex flex-col overflow-hidden"
-        style={{ marginLeft: isMobile ? 0 : sidebarWidth }}
+        className="flex-1 flex flex-col overflow-hidden relative"
+        style={{ marginLeft: isMobile ? 0 : (sidebarCollapsed ? 32 : sidebarWidth) }}
       >
+        {/* Transition progress bar */}
+        <div className={cn(
+          'absolute top-0 left-0 right-0 h-[2px] z-50 overflow-hidden pointer-events-none',
+          isTransitioning ? 'opacity-100' : 'opacity-0 transition-opacity duration-300'
+        )}>
+          <div className="h-full bg-primary subject-loading-bar" />
+        </div>
         {/* Mobile top bar — hamburger + subject name */}
         {isMobile && (
           <div className="h-11 border-b border-border bg-card/80 backdrop-blur-sm flex items-center gap-3 px-4 shrink-0 sticky top-0 z-10">
@@ -1358,11 +1426,117 @@ export default function SubjectDetail() {
             </button>
           </div>
         )}
+        {/* Subject name bar — desktop only, above tab bar */}
+        {!isMobile && (
+          <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center justify-center px-4">
+            <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate">{subject?.name || ''}</span>
+          </div>
+        )}
+        {/* Unified tab bar — note + resource tabs together, desktop only */}
+        {!isMobile && openUnifiedTabs.length > 0 && (
+          <div className="flex items-stretch h-11 shrink-0 border-b border-border/50 bg-card overflow-x-auto notes-tabbar">
+            {openUnifiedTabs.map(tab => {
+              const isNote = tab.type === 'note';
+              const isActive = isNote
+                ? activeContent === 'notas' && selectedId === tab.id
+                : activeContent === 'recursos' && selectedResourceId === tab.id;
+              const title = isNote
+                ? (notes.find(n => n.id === tab.id)?.title || 'Sem título')
+                : (resourceFiles.find(f => f.id === tab.id)?.name || 'Sem título');
+              return (
+                <div
+                  key={`${tab.type}:${tab.id}`}
+                  role="button"
+                  onClick={() => selectUnifiedTab(tab)}
+                  className={cn(
+                    "group flex items-center gap-1.5 px-3 border-r border-border/40 cursor-pointer shrink-0 max-w-[180px] min-w-0 relative",
+                    "text-[14px] font-semibold transition-colors duration-100 select-none",
+                    isActive
+                      ? "bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
+                      : "bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                  )}
+                >
+                  {!isNote && <File className="h-3.5 w-3.5 shrink-0 opacity-60" />}
+                  <span className="truncate flex-1 min-w-0">{title}</span>
+                  <button
+                    onClick={e => closeUnifiedTab(tab, e)}
+                    className={cn(
+                      "shrink-0 rounded p-0.5 transition-all",
+                      isActive ? "opacity-40 hover:opacity-100" : "opacity-0 group-hover:opacity-100",
+                      "hover:bg-foreground/10 text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              );
+            })}
+            {/* Note export — shown when active tab is a note */}
+            {activeContent === 'notas' && selectedId && (
+              <div className="flex items-center shrink-0 px-2 border-l border-border/30 ml-auto">
+                <button
+                  className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
+                  title="Exportar nota (.md)"
+                  onClick={() => exportNoteRef.current?.()}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+            {/* PDF zoom controls — shown when active tab is a PDF resource */}
+            {(() => {
+              const activeFile = activeContent === 'recursos' && selectedResourceId
+                ? resourceFiles.find(f => f.id === selectedResourceId)
+                : null;
+              if (!activeFile || activeFile.type !== 'pdf') return null;
+              return (
+                <div className="flex items-center gap-0.5 shrink-0 px-2 border-l border-border/30 ml-auto">
+                  <button
+                    className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
+                    onClick={() => setActivePdfScale(s => +(Math.max(0.25, s - 0.25)).toFixed(2))}
+                    title="Diminuir zoom"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" />
+                  </button>
+                  <input
+                    ref={pdfZoomInputRef}
+                    type="text"
+                    className="text-[13px] text-muted-foreground min-w-[44px] text-center bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-border rounded px-1"
+                    defaultValue={`${Math.round(activePdfScale * 100)}%`}
+                    onFocus={e => e.target.select()}
+                    onBlur={e => {
+                      const n = parseFloat(e.target.value.replace('%', '').trim());
+                      if (!isNaN(n) && n >= 10 && n <= 500) setActivePdfScale(+(n / 100).toFixed(2));
+                      else e.target.value = `${Math.round(activePdfScale * 100)}%`;
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                      if (e.key === 'Escape') { (e.target as HTMLInputElement).value = `${Math.round(activePdfScale * 100)}%`; (e.target as HTMLInputElement).blur(); }
+                    }}
+                  />
+                  <button
+                    className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
+                    onClick={() => setActivePdfScale(s => +(Math.min(5, s + 0.25)).toFixed(2))}
+                    title="Aumentar zoom"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </button>
+                  <div className="w-px h-4 bg-border/40 mx-0.5" />
+                  <a href={activeFile.url} target="_blank" rel="noopener noreferrer" title="Abrir em nova aba"
+                    className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              );
+            })()}
+          </div>
+        )}
         {/* Content area — all tabs kept mounted, animated with opacity + translate */}
         <div className="relative flex-1 min-h-0 overflow-hidden w-full">
           <div className={cn(
             "absolute inset-0 overflow-hidden transition-[opacity,transform] duration-200 ease-out",
-            activeTab === 'notas'
+            activeContent === 'notas' || (activeContent === 'recursos' && !selectedResourceId)
               ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
               : 'opacity-0 translate-y-1 z-0 pointer-events-none'
           )}>
@@ -1401,33 +1575,41 @@ export default function SubjectDetail() {
               getFolderColor={getFolderColor}
               subjectId={subjectId}
               activeTab='notas'
-              onTabChange={setActiveTab as (tab: 'notas' | 'avaliacoes') => void}
+              onTabChange={setActiveContent as (tab: 'notas' | 'avaliacoes') => void}
               hideSidebar
+              hideTabBar
+              hideSubjectBar
               subjectName={subject?.name}
+              onUploadResource={() => setShowResourceUpload(true)}
+              exportNoteRef={exportNoteRef}
             />
           </div>
 
           <div className={cn(
             "absolute inset-0 overflow-hidden transition-[opacity,transform] duration-200 ease-out",
-            activeTab === 'recursos'
+            activeContent === 'recursos' && !!selectedResourceId
               ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
               : 'opacity-0 translate-y-1 z-0 pointer-events-none'
           )}>
             <ResourcesTab
               resourceFiles={resourceFiles}
               selectedFileId={selectedResourceId}
-              onSelectFile={setSelectedResourceId}
+              onSelectFile={id => { setSelectedResourceId(id); if (id) setActivePdfScale(0.85); }}
               onUpload={() => setShowResourceUpload(true)}
               onRenameFile={handleResourceRename}
               onDeleteFile={id => handleResourceDelete(resourceFiles.find(f => f.id === id)!)}
               onReorderFiles={handleResourceReorder}
               subjectName={subject?.name}
+              hideTabBar
+              hideSubjectBar
+              externalPdfScale={activePdfScale}
+              onExternalPdfScaleChange={setActivePdfScale}
             />
           </div>
 
           <div className={cn(
             "absolute inset-0 flex flex-col bg-muted/30 transition-[opacity,transform] duration-200 ease-out",
-            activeTab === 'lixo'
+            activeContent === 'lixo'
               ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
               : 'opacity-0 translate-y-1 z-0 pointer-events-none'
           )}>
@@ -1611,7 +1793,7 @@ export default function SubjectDetail() {
       </Dialog>
 
       {/* Resource upload dialog */}
-      <Dialog open={showResourceUpload} onOpenChange={setShowResourceUpload}>
+      <Dialog open={showResourceUpload} onOpenChange={v => { setShowResourceUpload(v); if (!v) setUploadTargetFolderId(null); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Carregar ficheiros</DialogTitle>

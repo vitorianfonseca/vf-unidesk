@@ -162,6 +162,7 @@
   min-width: 0;
   font-size: 14px;
   letter-spacing: -0.01em;
+  color: hsl(var(--foreground) / 0.8) !important;
 }
 
 /* ============================================================
@@ -384,6 +385,16 @@
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes loading-bar-slide {
+  0%   { transform: translateX(-100%); }
+  60%  { transform: translateX(20%); }
+  100% { transform: translateX(110%); }
+}
+
+.subject-loading-bar {
+  animation: loading-bar-slide 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .modern-empty-editor {

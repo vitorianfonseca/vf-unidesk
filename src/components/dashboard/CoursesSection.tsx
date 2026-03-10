@@ -114,9 +114,9 @@ export function CoursesSection() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="flex gap-4 overflow-x-hidden">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-32 rounded-xl bg-muted/50 animate-pulse" />
+            <div key={i} className="flex-none w-72 h-32 rounded-xl bg-muted/50 animate-pulse" />
           ))}
         </div>
       ) : displaySubjects.length === 0 ? (
@@ -131,9 +131,9 @@ export function CoursesSection() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="flex gap-4 overflow-x-auto pb-1 -mb-1 snap-x snap-mandatory scrollbar-none">
           {displaySubjects.map((subject, index) => (
-            <a key={subject.id} href={`/cadeiras/${subject.slug}`} style={{ textDecoration: 'none' }}>
+            <a key={subject.id} href={`/cadeiras/${subject.slug}`} style={{ textDecoration: 'none' }} className="flex-none w-72 snap-start">
               <CourseCard
                 name={subject.name}
                 code={subject.abbreviation || subject.name.substring(0, 3).toUpperCase()}

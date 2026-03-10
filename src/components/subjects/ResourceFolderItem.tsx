@@ -1,5 +1,5 @@
-import React from 'react';
-import { ChevronRight, Edit, Folder, FolderOpen, FolderPlus, MoreHorizontal, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { ChevronRight, Edit, Folder, FolderOpen, FolderPlus, MoreHorizontal, Plus, Trash2, Upload } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +36,7 @@ interface ResourceFolderItemProps {
   onRenameFolder: (folder: ResourceFolder) => void;
   onDeleteFolder: (folder: ResourceFolder) => void;
   onCreateSubfolder: (parentId: string) => void;
+  onUpload?: () => void;
 }
 
 export const ResourceFolderItem = React.memo(function ResourceFolderItem({
@@ -61,10 +62,51 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
   onRenameFolder,
   onDeleteFolder,
   onCreateSubfolder,
+  onUpload,
 }: ResourceFolderItemProps) {
   const folderFiles = allFiles.filter(f => f.folder_id === folder.id);
   const isExpanded = expandedFolders.has(folder.id);
   const hasChildren = folderFiles.length > 0 || folder.children.length > 0;
+
+  // Native event listeners bypass React's synthetic event delegation,
+  // guaranteeing preventDefault/stopPropagation work correctly for drag-and-drop.
+  const outerRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const cbRef = useRef({ onFolderDragOver, onFolderDragLeave, onFolderDrop, onExpand, folder });
+  cbRef.current = { onFolderDragOver, onFolderDragLeave, onFolderDrop, onExpand, folder };
+
+  useEffect(() => {
+    const el = outerRef.current;
+    if (!el) return;
+
+    const onDragOver = (e: DragEvent) => {
+      if (!e.dataTransfer?.types || !Array.from(e.dataTransfer.types).includes('application/resource-id')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      cbRef.current.onFolderDragOver(cbRef.current.folder.id);
+    };
+    const onDragLeave = (e: DragEvent) => {
+      if (!outerRef.current?.contains(e.relatedTarget as Node)) cbRef.current.onFolderDragLeave();
+    };
+    const onDrop = (e: DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      cbRef.current.onFolderDragLeave();
+      const fileId = e.dataTransfer?.getData('application/resource-id') ?? '';
+      cbRef.current.onFolderDrop(cbRef.current.folder.id, fileId);
+      cbRef.current.onExpand(cbRef.current.folder.id);
+    };
+
+    el.addEventListener('dragover', onDragOver);
+    el.addEventListener('dragleave', onDragLeave);
+    el.addEventListener('drop', onDrop);
+    return () => {
+      el.removeEventListener('dragover', onDragOver);
+      el.removeEventListener('dragleave', onDragLeave);
+      el.removeEventListener('drop', onDrop);
+    };
+  }, []); // stable — all callbacks accessed via cbRef
 
   const sharedItemProps = (file: ResourceFile) => ({
     file,
@@ -92,28 +134,12 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
   });
 
   return (
-    <div>
+    <div ref={outerRef}>
       <div
+        ref={headerRef}
         role="button"
         className={cn('notion-item notion-item--folder group', folderDragOverId === folder.id && 'notion-item--drag-over')}
         onClick={() => onToggle(folder.id)}
-        onDragOver={e => {
-          if (!e.dataTransfer.types.includes('application/resource-id')) return;
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'move';
-          onFolderDragOver(folder.id);
-        }}
-        onDragLeave={e => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node)) onFolderDragLeave();
-        }}
-        onDrop={e => {
-          e.preventDefault();
-          const fileId = e.dataTransfer.getData('application/resource-id');
-          if (fileId) {
-            onFolderDrop(folder.id, fileId);
-            onExpand(folder.id);
-          }
-        }}
       >
         <ChevronRight className={cn('notion-chevron', isExpanded && 'notion-chevron--expanded', !hasChildren && 'invisible')} />
         {isExpanded
@@ -122,6 +148,15 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
         }
         <span className="notion-item-title notion-folder-title">{folder.name}</span>
         <div className="notion-item-actions">
+          {onUpload && (
+            <button
+              className="notion-action-btn"
+              title="Adicionar recurso"
+              onClick={e => { e.stopPropagation(); onUpload(); }}
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={e => e.stopPropagation()}>
               <button className="notion-action-btn" title="Mais opções">
@@ -129,6 +164,15 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
+              {onUpload && (
+                <>
+                  <DropdownMenuItem onClick={e => { e.stopPropagation(); onUpload(); }}>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Adicionar recurso
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               <DropdownMenuItem onClick={e => { e.stopPropagation(); onCreateSubfolder(folder.id); }}>
                 <FolderPlus className="mr-2 h-4 w-4" />
                 Nova subpasta

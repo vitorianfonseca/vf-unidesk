@@ -266,16 +266,15 @@
     @apply transition-colors duration-150 ease-out;
   }
 
-  /* Base font size (18px) + smooth scroll */
+  /* Base font size (16px) + smooth scroll */
   html {
     scroll-behavior: smooth;
-    font-size: 112.5%; /* 18px base */
+    font-size: 100%; /* 16px base */
   }
 
   /* Global font-size modes — toggled by FontSizeProvider */
-  html.font-compact { font-size: 100%; }   /* 16px */
-  html.font-normal  { font-size: 112.5%; } /* 18px */
-  html.font-large   { font-size: 125%; }   /* 20px */
+  html.font-normal { font-size: 100%; }   /* 16px */
+  html.font-large  { font-size: 112.5%; } /* 18px */
 
   /* Optimize rendering performance — skip notion items to avoid compositing conflicts with opacity children */
   button:not(.notion-action-btn):hover,

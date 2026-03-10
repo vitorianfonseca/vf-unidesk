@@ -372,7 +372,7 @@ export function WeekView({
                                 {!evt.isSynced && <GripVertical className="h-3 w-3 shrink-0 opacity-0 group-hover:opacity-50 transition-opacity" />}
                                 {evt.isSynced && evt.category === 'exam' && <BookOpen className="h-3 w-3 shrink-0 text-muted-foreground" />}
                                 {evt.isSynced && evt.category === 'delivery' && <FileText className="h-3 w-3 shrink-0 text-muted-foreground" />}
-                                <span className="font-semibold text-sm leading-tight truncate">{evt.title}</span>
+                                <span className="font-semibold text-sm leading-tight truncate">{evt.abbreviation || evt.title}</span>
                               </div>
                               {!isShort && (
                                 <Badge className={cn("text-[10px] px-1.5 py-0 border-0 shrink-0", colors.badge)}>

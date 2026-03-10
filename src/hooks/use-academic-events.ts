@@ -13,20 +13,20 @@ export const useAcademicEvents = () => {
 
   // Subscribe to real-time changes
   useEffect(() => {
-    const setupSubscription = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+    let mounted = true;
+    let channel: { unsubscribe: () => void } | null = null;
 
-      const channel = academicEventsService.subscribeToChanges(user.id, () => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!mounted || !user) return;
+      channel = academicEventsService.subscribeToChanges(user.id, () => {
         queryClient.invalidateQueries({ queryKey: ['academic-events'] });
       });
+    });
 
-      return () => {
-        channel.unsubscribe();
-      };
+    return () => {
+      mounted = false;
+      channel?.unsubscribe();
     };
-
-    setupSubscription();
   }, [queryClient]);
 
   return {
