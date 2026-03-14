@@ -67,6 +67,7 @@
     "lucide-react": "^0.462.0",
     "next-themes": "^0.3.0",
     "playwright": "^1.41.0",
+    "prosemirror-highlight": "^0.15.0",
     "prosemirror-state": "^1.4.4",
     "prosemirror-view": "^1.41.6",
     "react": "^18.3.1",
