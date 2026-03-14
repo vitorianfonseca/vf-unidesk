@@ -176,12 +176,10 @@ const Schedule = () => {
     setEditingEvent(null);
     resetForm();
     if (dayIndex !== undefined && time) {
-      setEventForm(prev => ({
-        ...prev,
-        day: dayIndex,
-        startTime: time,
-        endTime: `${parseInt(time.split(':')[0]) + 1}:00`,
-      }));
+      const startHour = parseInt(time.split(':')[0]);
+      const nextHour = startHour + 1;
+      const endTime = nextHour >= 24 ? '00:00' : `${String(nextHour).padStart(2, '0')}:00`;
+      setEventForm(prev => ({ ...prev, day: dayIndex, startTime: time, endTime }));
     }
     setIsEventDialogOpen(true);
   };
@@ -204,6 +202,25 @@ const Schedule = () => {
       });
     }
     setIsEventViewMode(true);
+    setIsEventDialogOpen(true);
+  };
+
+  // Open event directly in edit mode (double-click shortcut)
+  const openEditDirectly = (evt: ScheduleEvent) => {
+    setEditingEvent(evt);
+    setEventForm({
+      title: evt.title,
+      abbreviation: evt.abbreviation || '',
+      description: evt.description || '',
+      location: evt.location || '',
+      category: evt.category,
+      classType: evt.classType || 'theoretical',
+      startTime: evt.startTime,
+      endTime: evt.endTime,
+      day: evt.day ?? 0,
+      recurring: evt.recurring || false,
+    });
+    setIsEventViewMode(false);
     setIsEventDialogOpen(true);
   };
 
@@ -495,6 +512,7 @@ const Schedule = () => {
           draggedEvent={draggedEvent}
           onCellClick={handleCellClick}
           onEventClick={openViewEvent}
+          onEventDoubleClick={openEditDirectly}
           onDragStart={handleEventDragStart}
           onDrop={handleEventDrop}
           isMobile={isMobile}

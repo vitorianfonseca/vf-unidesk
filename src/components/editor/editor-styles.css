@@ -86,10 +86,50 @@
   @apply ml-4;
 }
 
-/* Code blocks */
+/* ─── Code Blocks (Shiki syntax highlighting) ────────────────────────────── */
+
+/* Override BlockNote's hardcoded dark background (rgb(22 22 22) in Block.css) */
 .bn-block-content[data-content-type="codeBlock"] {
-  @apply bg-secondary/30 rounded-md p-4 font-mono text-sm;
+  background-color: hsl(var(--secondary) / 0.35) !important;
+  color: hsl(var(--foreground)) !important;
   border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.dark .bn-block-content[data-content-type="codeBlock"] {
+  background-color: hsl(220 13% 10%) !important;
+  color: #e1e4e8 !important;
+}
+
+/* Language select: fix BlockNote's hardcoded white color */
+.bn-block-content[data-content-type="codeBlock"] > div > select {
+  color: hsl(var(--muted-foreground)) !important;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.bn-block-content[data-content-type="codeBlock"]:hover > div > select,
+.bn-block-content[data-content-type="codeBlock"] > div > select:focus {
+  opacity: 0.7 !important;
+}
+
+.dark .bn-block-content[data-content-type="codeBlock"] > div > select {
+  color: #8b949e !important;
+}
+
+/* Select option text readable in all themes */
+.bn-block-content[data-content-type="codeBlock"] > div > select > option {
+  color: #24292e;
+  background: #ffffff;
+}
+
+/* Apply dual-theme token colors via CSS variables (set by Shiki as inline vars) */
+.bn-block-content[data-content-type="codeBlock"] span.shiki {
+  color: var(--shiki-light);
+}
+.dark .bn-block-content[data-content-type="codeBlock"] span.shiki {
+  color: var(--shiki-dark);
 }
 
 /* Quotes */

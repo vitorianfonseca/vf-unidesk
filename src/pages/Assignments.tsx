@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { examSchema } from '@/schemas/exams.schema';
 import { assignmentSchema } from '@/schemas/assignments.schema';
 import type { z } from 'zod';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
+import { useExams, useCreateExam, useUpdateExam, useDeleteExam, useMarkExamCompleted } from '@/hooks/use-exams';
 import { useAssignments, useCreateAssignment, useUpdateAssignment, useDeleteAssignment, useUpdateAssignmentStatus } from '@/hooks/use-assignments';
 import { useSubjects } from '@/hooks/use-subjects';
-import type { Assignment, AssignmentStatus, Priority } from '@/types/subjects';
+import type { Exam, Assignment, AssignmentStatus, Priority } from '@/types/subjects';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,125 +20,234 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarUI } from '@/components/ui/calendar';
-import { FileText, Plus, Clock, CheckCircle2, AlertTriangle, Upload, Trash2, Pencil, Calendar, Loader2 } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ExamMaterialSelector, saveExamMaterials, loadExamMaterials, deleteExamMaterials } from '@/components/exams/ExamMaterialSelector';
+import type { ExamMaterial } from '@/components/exams/ExamMaterialSelector';
+import {
+  GraduationCap, FileText, Plus, Clock, CheckCircle2, AlertTriangle,
+  Trash2, Pencil, Calendar, Loader2, Paperclip, MoreHorizontal, MapPin,
+} from 'lucide-react';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { format, differenceInDays, parseISO } from 'date-fns';
-import { pt, enUS } from 'date-fns/locale';
+import { pt as ptLocale, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 
+type ExamFormData = z.infer<typeof examSchema>;
 type AssignmentFormData = z.infer<typeof assignmentSchema>;
+
+type FilterTab = 'all' | 'exams' | 'assignments' | 'completed';
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function daysUntilColor(days: number) {
+  if (days < 0) return 'hsl(var(--muted-foreground))';
+  if (days <= 3) return 'hsl(var(--destructive))';
+  if (days <= 7) return 'hsl(var(--warning))';
+  return 'hsl(var(--muted-foreground))';
+}
+
+function daysLabel(days: number, lang: string) {
+  if (days < 0) return lang === 'pt' ? 'Passou' : 'Past';
+  if (days === 0) return lang === 'pt' ? 'Hoje' : 'Today';
+  if (days === 1) return lang === 'pt' ? 'Amanhã' : 'Tomorrow';
+  return `${days}d`;
+}
+
+// ── Main Component ─────────────────────────────────────────────────────────────
 
 export default function Assignments() {
   const { language } = useLanguage();
-  const { assignments, isLoading } = useAssignments();
+  const pt = language === 'pt';
+
+  const { exams, isLoading: examsLoading } = useExams();
+  const { assignments, isLoading: assignmentsLoading } = useAssignments();
   const { subjects = [] } = useSubjects();
+
+  const createExamMutation = useCreateExam();
+  const updateExamMutation = useUpdateExam();
+  const deleteExamMutation = useDeleteExam();
+  const markExamCompletedMutation = useMarkExamCompleted();
+
   const createAssignmentMutation = useCreateAssignment();
   const updateAssignmentMutation = useUpdateAssignment();
   const deleteAssignmentMutation = useDeleteAssignment();
   const updateStatusMutation = useUpdateAssignmentStatus();
 
   const { confirm, confirmDialogJsx } = useConfirmDialog();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const [tab, setTab] = useState<FilterTab>('all');
+
+  // Exam dialog state
+  const [examDialogOpen, setExamDialogOpen] = useState(false);
+  const [editingExam, setEditingExam] = useState<Exam | null>(null);
+  const [selectedMaterials, setSelectedMaterials] = useState<ExamMaterial[]>([]);
+  const [examDatePickerOpen, setExamDatePickerOpen] = useState(false);
+
+  // Assignment dialog state
+  const [assignmentDialogOpen, setAssignmentDialogOpen] = useState(false);
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
-  const [filter, setFilter] = useState<'all' | AssignmentStatus>('all');
-  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [assignmentDatePickerOpen, setAssignmentDatePickerOpen] = useState(false);
 
-  const form = useForm<AssignmentFormData>({
+  const examForm = useForm<ExamFormData>({
+    resolver: zodResolver(examSchema),
+    defaultValues: { title: '', subject_id: '', date: '', time: '09:00', room: '', type: 'normal', notes: '', duration: 120 },
+  });
+
+  const assignmentForm = useForm<AssignmentFormData>({
     resolver: zodResolver(assignmentSchema),
-    defaultValues: {
-      title: '',
-      subject_id: '',
-      description: '',
-      due_date: '',
-      priority: 'medium',
-    },
+    defaultValues: { title: '', subject_id: '', description: '', due_date: '', priority: 'medium' },
   });
 
-  // Helper to get subject info
-  const getSubject = (subjectId: string | null) => {
-    return subjects.find(s => s.id === subjectId);
+  const getSubject = (id: string | null) => subjects.find(s => s.id === id);
+
+  // ── Stats ──────────────────────────────────────────────────────────────────
+
+  const upcomingExams = exams.filter(e => !e.is_completed && differenceInDays(parseISO(e.date), new Date()) >= 0);
+  const nextExam = [...upcomingExams].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0] ?? null;
+  const pendingAssignments = assignments.filter(a => a.status !== 'completed');
+  const urgentCount = [
+    ...upcomingExams.filter(e => differenceInDays(parseISO(e.date), new Date()) <= 3),
+    ...pendingAssignments.filter(a => a.due_date && differenceInDays(parseISO(a.due_date), new Date()) <= 3),
+  ].length;
+
+  // ── Unified list ──────────────────────────────────────────────────────────
+
+  type ListItem =
+    | { kind: 'exam'; item: Exam; date: Date | null; done: boolean }
+    | { kind: 'assignment'; item: Assignment; date: Date | null; done: boolean };
+
+  const allItems: ListItem[] = [
+    ...exams.map(e => ({ kind: 'exam' as const, item: e, date: parseISO(e.date), done: e.is_completed })),
+    ...assignments.map(a => ({ kind: 'assignment' as const, item: a, date: a.due_date ? parseISO(a.due_date) : null, done: a.status === 'completed' })),
+  ].sort((a, b) => {
+    // Pending first, sorted by date asc; done items at end sorted by date desc
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    const da = a.date?.getTime() ?? Infinity;
+    const db = b.date?.getTime() ?? Infinity;
+    return a.done ? db - da : da - db;
+  });
+
+  const filteredItems = allItems.filter(x => {
+    if (tab === 'all') return true;
+    if (tab === 'exams') return x.kind === 'exam';
+    if (tab === 'assignments') return x.kind === 'assignment';
+    if (tab === 'completed') return x.done;
+    return true;
+  });
+
+  // ── Exam handlers ─────────────────────────────────────────────────────────
+
+  const openNewExam = () => {
+    setEditingExam(null);
+    setSelectedMaterials([]);
+    setExamDatePickerOpen(false);
+    examForm.reset({ title: '', subject_id: '', date: '', time: '09:00', room: '', type: 'normal', notes: '', duration: 120 });
+    setExamDialogOpen(true);
   };
 
-  const getPriorityColor = (priority: Priority) => {
-    switch (priority) {
-      case 'high': return 'bg-destructive/20 text-red-700';
-      case 'medium': return 'bg-warning/20 text-amber-700';
-      case 'low': return 'bg-success/20 text-green-700';
+  const openEditExam = (exam: Exam) => {
+    setEditingExam(exam);
+    setSelectedMaterials(loadExamMaterials(exam.id));
+    const d = parseISO(exam.date);
+    examForm.reset({
+      title: exam.title,
+      subject_id: exam.subject_id || '',
+      date: format(d, 'yyyy-MM-dd'),
+      time: format(d, 'HH:mm'),
+      room: exam.room || '',
+      type: (exam.type || 'normal') as 'normal' | 'resit' | 'special',
+      notes: exam.notes || '',
+      duration: exam.duration || 120,
+    });
+    setExamDialogOpen(true);
+  };
+
+  const saveExam = async (data: ExamFormData) => {
+    const examDateTime = new Date(`${data.date}T${data.time}`);
+    const payload = {
+      title: data.title,
+      subject_id: data.subject_id || null,
+      date: examDateTime.toISOString(),
+      room: data.room || null,
+      type: data.type,
+      notes: data.notes || null,
+      duration: data.duration || null,
+      is_completed: false,
+    };
+    try {
+      if (editingExam) {
+        await updateExamMutation.mutateAsync({ id: editingExam.id, updates: payload });
+        saveExamMaterials(editingExam.id, selectedMaterials);
+        toast.success(pt ? 'Exame atualizado' : 'Exam updated');
+      } else {
+        const newExam = await createExamMutation.mutateAsync(payload);
+        if (newExam && selectedMaterials.length > 0) saveExamMaterials(newExam.id, selectedMaterials);
+        toast.success(pt ? 'Exame adicionado' : 'Exam added');
+      }
+      setExamDialogOpen(false);
+      examForm.reset();
+      setSelectedMaterials([]);
+    } catch (err) {
+      logger.error('Error saving exam', err);
+      toast.error(pt ? 'Erro ao guardar exame' : 'Error saving exam');
     }
   };
 
-  const getStatusBadge = (assignment: Assignment) => {
-    const dueDate = assignment.due_date ? parseISO(assignment.due_date) : null;
-    const daysUntil = dueDate ? differenceInDays(dueDate, new Date()) : null;
-
-    switch (assignment.status) {
-      case 'completed':
-        return (
-          <Badge className="bg-success/20 text-green-700">
-            <CheckCircle2 className="h-3 w-3 mr-1" />
-            {assignment.grade ? `${assignment.grade}/${assignment.max_grade || 20}` : (language === 'pt' ? 'Concluído' : 'Completed')}
-          </Badge>
-        );
-      case 'in_progress':
-        return <Badge className="bg-secondary text-foreground">{language === 'pt' ? 'Em Progresso' : 'In Progress'}</Badge>;
-      default:
-        if (daysUntil !== null && daysUntil < 0) {
-          return <Badge className="bg-destructive/20 text-red-700">{language === 'pt' ? 'Atrasado' : 'Overdue'}</Badge>;
-        }
-        if (daysUntil !== null && daysUntil <= 2) {
-          return (
-            <Badge className="bg-destructive/20 text-red-700 animate-pulse">
-              <AlertTriangle className="h-3 w-3 mr-1" />
-              {daysUntil === 0 ? (language === 'pt' ? 'Hoje!' : 'Today!') : `${daysUntil}d`}
-            </Badge>
-          );
-        }
-        return <Badge variant="outline">{language === 'pt' ? 'Por Fazer' : 'To Do'}</Badge>;
+  const deleteExam = async (id: string) => {
+    const ok = await confirm({
+      title: pt ? 'Eliminar exame' : 'Delete exam',
+      description: pt ? 'Esta ação não pode ser revertida.' : 'This action cannot be undone.',
+      confirmLabel: pt ? 'Eliminar' : 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteExamMutation.mutateAsync(id);
+      deleteExamMaterials(id);
+      toast.success(pt ? 'Exame removido' : 'Exam removed');
+    } catch (err) {
+      logger.error('Error deleting exam', err);
+      toast.error(pt ? 'Erro ao eliminar' : 'Error deleting');
     }
   };
 
-  const filteredAssignments = assignments.filter(a => {
-    if (filter === 'all') return true;
-    return a.status === filter;
-  }).sort((a, b) => {
-    // Sort by status first (pending/in_progress before completed), then by date
-    const statusOrder = { pending: 0, in_progress: 1, completed: 2 };
-    if (statusOrder[a.status] !== statusOrder[b.status]) {
-      return statusOrder[a.status] - statusOrder[b.status];
+  const markExamDone = async (id: string) => {
+    try {
+      await markExamCompletedMutation.mutateAsync({ id });
+      toast.success(pt ? 'Exame concluído' : 'Exam completed');
+    } catch (err) {
+      logger.error('Error completing exam', err);
     }
-    const dateA = a.due_date ? new Date(a.due_date).getTime() : Infinity;
-    const dateB = b.due_date ? new Date(b.due_date).getTime() : Infinity;
-    return dateA - dateB;
-  });
+  };
 
-  const pendingAssignments = assignments.filter(a => a.status === 'pending' || a.status === 'in_progress');
-  const urgentAssignments = pendingAssignments.filter(a => {
-    if (!a.due_date) return false;
-    return differenceInDays(parseISO(a.due_date), new Date()) <= 3;
-  });
+  // ── Assignment handlers ───────────────────────────────────────────────────
 
   const openNewAssignment = () => {
     setEditingAssignment(null);
-    form.reset({ title: '', subject_id: '', description: '', due_date: '', priority: 'medium' });
-    setIsDialogOpen(true);
+    assignmentForm.reset({ title: '', subject_id: '', description: '', due_date: '', priority: 'medium' });
+    setAssignmentDialogOpen(true);
   };
 
-  const openEditAssignment = (assignment: Assignment) => {
-    setEditingAssignment(assignment);
-    form.reset({
-      title: assignment.title,
-      subject_id: assignment.subject_id || '',
-      description: assignment.description || '',
-      due_date: assignment.due_date ? format(parseISO(assignment.due_date), 'yyyy-MM-dd') : '',
-      priority: assignment.priority,
+  const openEditAssignment = (a: Assignment) => {
+    setEditingAssignment(a);
+    assignmentForm.reset({
+      title: a.title,
+      subject_id: a.subject_id || '',
+      description: a.description || '',
+      due_date: a.due_date ? format(parseISO(a.due_date), 'yyyy-MM-dd') : '',
+      priority: a.priority,
     });
-    setIsDialogOpen(true);
+    setAssignmentDialogOpen(true);
   };
 
-  const saveAssignment = form.handleSubmit(async (data) => {
-    const assignmentData = {
+  const saveAssignment = assignmentForm.handleSubmit(async (data) => {
+    const payload = {
       title: data.title,
       subject_id: data.subject_id || null,
       description: data.description || null,
@@ -146,55 +257,48 @@ export default function Assignments() {
       grade: null,
       max_grade: null,
     };
-
     try {
       if (editingAssignment) {
-        await updateAssignmentMutation.mutateAsync({ id: editingAssignment.id, updates: assignmentData });
-        toast.success(language === 'pt' ? 'Trabalho atualizado' : 'Assignment updated');
+        await updateAssignmentMutation.mutateAsync({ id: editingAssignment.id, updates: payload });
+        toast.success(pt ? 'Trabalho atualizado' : 'Assignment updated');
       } else {
-        await createAssignmentMutation.mutateAsync(assignmentData);
-        toast.success(language === 'pt' ? 'Trabalho adicionado' : 'Assignment added');
+        await createAssignmentMutation.mutateAsync(payload);
+        toast.success(pt ? 'Trabalho adicionado' : 'Assignment added');
       }
-      form.reset();
-      setIsDialogOpen(false);
-    } catch (error) {
-      logger.error('Error saving assignment', error);
-      toast.error(language === 'pt' ? 'Erro ao guardar trabalho' : 'Error saving assignment');
+      assignmentForm.reset();
+      setAssignmentDialogOpen(false);
+    } catch (err) {
+      logger.error('Error saving assignment', err);
+      toast.error(pt ? 'Erro ao guardar trabalho' : 'Error saving assignment');
     }
   });
 
   const deleteAssignment = async (id: string) => {
-    const confirmed = await confirm({
-      title: language === 'pt' ? 'Eliminar trabalho' : 'Delete assignment',
-      description: language === 'pt'
-        ? 'Tens a certeza que queres eliminar este trabalho? Esta ação não pode ser revertida.'
-        : 'Are you sure you want to delete this assignment? This action cannot be undone.',
-      confirmLabel: language === 'pt' ? 'Eliminar' : 'Delete',
+    const ok = await confirm({
+      title: pt ? 'Eliminar trabalho' : 'Delete assignment',
+      description: pt ? 'Esta ação não pode ser revertida.' : 'This action cannot be undone.',
+      confirmLabel: pt ? 'Eliminar' : 'Delete',
       destructive: true,
     });
-    if (!confirmed) return;
+    if (!ok) return;
     try {
       await deleteAssignmentMutation.mutateAsync(id);
-      toast.success(language === 'pt' ? 'Trabalho removido' : 'Assignment removed');
-    } catch (error) {
-      logger.error('Error deleting assignment', error);
-      toast.error(language === 'pt' ? 'Erro ao remover trabalho' : 'Error removing assignment');
+      toast.success(pt ? 'Trabalho removido' : 'Assignment removed');
+    } catch (err) {
+      logger.error('Error deleting assignment', err);
+      toast.error(pt ? 'Erro ao eliminar' : 'Error deleting');
     }
   };
 
-  const updateStatus = async (id: string, status: AssignmentStatus) => {
+  const updateAssignmentStatus = async (id: string, status: AssignmentStatus) => {
     try {
       await updateStatusMutation.mutateAsync({ id, status });
-      toast.success(language === 'pt' ? 'Estado atualizado' : 'Status updated');
-    } catch (error) {
-      logger.error('Error updating status', error);
-      toast.error(language === 'pt' ? 'Erro ao atualizar estado' : 'Error updating status');
+    } catch (err) {
+      logger.error('Error updating status', err);
     }
   };
 
-  const markAsCompleted = async (id: string) => {
-    await updateStatus(id, 'completed');
-  };
+  const isLoading = examsLoading || assignmentsLoading;
 
   if (isLoading) {
     return (
@@ -206,318 +310,444 @@ export default function Assignments() {
     );
   }
 
+  // ── Render ────────────────────────────────────────────────────────────────
+
   return (
     <DashboardLayout>
-      {/* Hero */}
-      <section className="relative rounded-2xl overflow-hidden mb-6 animate-fade-in" style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}>
-        <div className="absolute inset-0">
-          <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%), radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%), linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)` }} />
-          <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
-        </div>
-        <div className="relative px-4 sm:px-8 py-6 sm:py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="space-y-6 animate-fade-in px-4 sm:px-8 py-6 sm:py-8">
+
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <p className="text-muted-foreground mb-1 text-sm">{language === 'pt' ? 'As tuas entregas e prazos' : 'Your deliveries and deadlines'}</p>
-            <h1 className="text-2xl font-semibold text-foreground mb-3">{language === 'pt' ? 'Trabalhos' : 'Assignments'}</h1>
-            <p className="text-muted-foreground max-w-xl text-sm leading-relaxed">
-              {language === 'pt'
-                ? 'Gere os teus trabalhos e entregas, acompanha os prazos e mantém o controlo do que está por fazer.'
-                : 'Manage your assignments and deliveries, track deadlines and keep control of what is left to do.'}
+            <h1 className="text-2xl font-semibold text-foreground">
+              {pt ? 'Exames & Trabalhos' : 'Exams & Assignments'}
+            </h1>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              {pt ? 'Datas, prazos e o que está por fazer' : "Dates, deadlines and what's left to do"}
             </p>
           </div>
-          <Button onClick={openNewAssignment} className="shrink-0">
-            <Plus className="h-4 w-4 mr-2" />
-            {language === 'pt' ? 'Novo Trabalho' : 'New Assignment'}
-          </Button>
-        </div>
-      </section>
-      <div className="space-y-6 animate-fade-in">
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[
-            {
-              label: language === 'pt' ? 'Pendentes' : 'Pending',
-              value: pendingAssignments.length,
-              icon: Clock,
-              color: 'hsl(var(--warning))',
-            },
-            {
-              label: language === 'pt' ? 'Urgentes' : 'Urgent',
-              value: urgentAssignments.length,
-              icon: AlertTriangle,
-              color: 'hsl(var(--destructive))',
-            },
-            {
-              label: language === 'pt' ? 'Concluídos' : 'Completed',
-              value: assignments.filter(a => a.status === 'completed').length,
-              icon: CheckCircle2,
-              color: 'hsl(var(--success))',
-            },
-          ].map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <Card
-                key={stat.label}
-                className="px-4 py-2 overflow-hidden transition-all duration-200 hover:shadow-md"
-                style={{ borderLeft: `3px solid ${stat.color}` }}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <p className="text-xl font-semibold tabular-nums">{stat.value}</p>
-                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{stat.label}</p>
-                  </div>
-                  <Icon className="h-4 w-4 text-muted-foreground/40" />
-                </div>
-              </Card>
-            );
-          })}
+          <div className="flex gap-2 self-start sm:self-auto">
+            <Button variant="outline" size="sm" onClick={openNewExam} className="gap-1.5">
+              <GraduationCap className="h-4 w-4" />
+              {pt ? 'Exame' : 'Exam'}
+            </Button>
+            <Button size="sm" onClick={openNewAssignment} className="gap-1.5">
+              <Plus className="h-4 w-4" />
+              {pt ? 'Trabalho' : 'Assignment'}
+            </Button>
+          </div>
         </div>
 
-        {/* Filter Tabs */}
-        <div className="flex gap-2 flex-wrap border-b border-border">
-          {(['all', 'pending', 'in_progress', 'completed'] as const).map((f) => (
-            <button
-              key={f}
-              className={cn(
-                "px-4 py-2 text-sm font-medium transition-all",
-                filter === f
-                  ? "text-foreground border-b-2 border-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-              onClick={() => setFilter(f)}
-            >
-              {f === 'all' && (language === 'pt' ? 'Todos' : 'All')}
-              {f === 'pending' && (language === 'pt' ? 'Por Fazer' : 'To Do')}
-              {f === 'in_progress' && (language === 'pt' ? 'Em Progresso' : 'In Progress')}
-              {f === 'completed' && (language === 'pt' ? 'Concluídos' : 'Completed')}
-            </button>
-          ))}
+        {/* Stats */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Card className="px-4 py-3">
+            <p className="text-xs text-muted-foreground mb-1">{pt ? 'Próximo exame' : 'Next exam'}</p>
+            {nextExam ? (
+              <>
+                <p className="font-semibold text-sm truncate">{getSubject(nextExam.subject_id)?.abbreviation || nextExam.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {format(parseISO(nextExam.date), 'dd MMM', { locale: pt ? ptLocale : enUS })}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">—</p>
+            )}
+          </Card>
+          <Card className="px-4 py-3">
+            <p className="text-xs text-muted-foreground mb-1">{pt ? 'Exames por fazer' : 'Upcoming exams'}</p>
+            <p className="text-2xl font-bold leading-none">{upcomingExams.length}</p>
+          </Card>
+          <Card className="px-4 py-3">
+            <p className="text-xs text-muted-foreground mb-1">{pt ? 'Trabalhos pendentes' : 'Pending work'}</p>
+            <p className="text-2xl font-bold leading-none">{pendingAssignments.length}</p>
+          </Card>
+          <Card className="px-4 py-3">
+            <p className="text-xs text-muted-foreground mb-1">{pt ? 'Urgentes (≤3 dias)' : 'Urgent (≤3 days)'}</p>
+            <p className="text-2xl font-bold leading-none" style={{ color: urgentCount > 0 ? 'hsl(var(--destructive))' : undefined }}>
+              {urgentCount}
+            </p>
+          </Card>
         </div>
 
-        {/* Assignments List */}
-        <div className="space-y-3">
-          {filteredAssignments.map((assignment) => {
-            const dueDate = assignment.due_date ? parseISO(assignment.due_date) : null;
-            const daysUntil = dueDate ? differenceInDays(dueDate, new Date()) : null;
-            const subject = getSubject(assignment.subject_id);
+        {/* Tabs + list */}
+        <div>
+          <Tabs value={tab} onValueChange={v => setTab(v as FilterTab)} className="mb-4">
+            <TabsList className="h-9">
+              <TabsTrigger value="all" className="text-xs">{pt ? 'Todos' : 'All'}</TabsTrigger>
+              <TabsTrigger value="exams" className="text-xs">{pt ? 'Exames' : 'Exams'}</TabsTrigger>
+              <TabsTrigger value="assignments" className="text-xs">{pt ? 'Trabalhos' : 'Assignments'}</TabsTrigger>
+              <TabsTrigger value="completed" className="text-xs">{pt ? 'Concluídos' : 'Completed'}</TabsTrigger>
+            </TabsList>
+          </Tabs>
 
-            return (
-              <Card
-                key={assignment.id}
-                className="p-4 transition-all hover:shadow-md"
-              >
-                <div className="flex items-start gap-4">
-                  {/* Icon */}
-                  <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center shrink-0">
-                    <FileText className="h-6 w-6 text-muted-foreground" />
-                  </div>
+          {filteredItems.length === 0 ? (
+            <Card className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center mb-4">
+                <FileText className="h-7 w-7 text-muted-foreground/40" />
+              </div>
+              <p className="font-medium text-foreground/80 mb-1">{pt ? 'Nada por aqui' : 'Nothing here'}</p>
+              <p className="text-sm text-muted-foreground">
+                {pt ? 'Adiciona um exame ou trabalho para começar.' : 'Add an exam or assignment to get started.'}
+              </p>
+            </Card>
+          ) : (
+            <div className="space-y-1.5">
+              {filteredItems.map(({ kind, item, date, done }) => {
+                const days = date ? differenceInDays(date, new Date()) : null;
+                const subject = getSubject(item.subject_id ?? null);
+                const isExam = kind === 'exam';
+                const exam = isExam ? (item as Exam) : null;
+                const assignment = !isExam ? (item as Assignment) : null;
 
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-semibold">{assignment.title}</h3>
-                          <Badge className={getPriorityColor(assignment.priority)} variant="secondary">
-                            {assignment.priority === 'high' && (language === 'pt' ? 'Alta' : 'High')}
-                            {assignment.priority === 'medium' && (language === 'pt' ? 'Média' : 'Medium')}
-                            {assignment.priority === 'low' && (language === 'pt' ? 'Baixa' : 'Low')}
-                          </Badge>
-                        </div>
-                        {subject && (
-                          <p className="text-sm text-muted-foreground">{subject.name}</p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {getStatusBadge(assignment)}
-                      </div>
+                return (
+                  <div
+                    key={`${kind}-${item.id}`}
+                    className={cn(
+                      'group flex items-center gap-3 px-4 py-3 rounded-xl border border-border/50 bg-card transition-all duration-150',
+                      done ? 'opacity-60' : 'hover:bg-primary/[0.03] hover:border-border'
+                    )}
+                  >
+                    {/* Type icon */}
+                    <div className={cn(
+                      'w-8 h-8 rounded-lg flex items-center justify-center shrink-0',
+                      isExam ? 'bg-primary/10' : 'bg-secondary'
+                    )}>
+                      {isExam
+                        ? <GraduationCap className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
+                        : <FileText className="h-4 w-4 text-muted-foreground" />
+                      }
                     </div>
 
-                    {assignment.description && (
-                      <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{assignment.description}</p>
-                    )}
-
-                    {/* Due Date & Actions */}
-                    <div className="mt-3 flex items-center justify-between">
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        {dueDate && (
-                          <span className="flex items-center gap-1">
-                            <Calendar className="h-3.5 w-3.5" />
-                            {format(dueDate, 'PPP', { locale: language === 'pt' ? pt : enUS })}
+                    {/* Info */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={cn('font-medium text-sm', done && 'line-through text-muted-foreground')}>
+                          {item.title}
+                        </span>
+                        {subject && (
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 shrink-0">
+                            {subject.abbreviation || subject.name}
+                          </Badge>
+                        )}
+                        {isExam && exam?.type && exam.type !== 'normal' && (
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 shrink-0">
+                            {exam.type === 'resit' ? (pt ? 'Recurso' : 'Resit') : (pt ? 'Especial' : 'Special')}
+                          </Badge>
+                        )}
+                        {assignment && (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                            style={{
+                              backgroundColor: assignment.priority === 'high'
+                                ? 'hsl(var(--destructive) / 0.12)'
+                                : assignment.priority === 'medium'
+                                ? 'hsl(var(--warning) / 0.12)'
+                                : 'hsl(var(--muted))',
+                              color: assignment.priority === 'high'
+                                ? 'hsl(var(--destructive))'
+                                : assignment.priority === 'medium'
+                                ? 'hsl(var(--warning))'
+                                : 'hsl(var(--muted-foreground))',
+                            }}
+                          >
+                            {assignment.priority === 'high' ? (pt ? 'Alta' : 'High')
+                              : assignment.priority === 'medium' ? (pt ? 'Média' : 'Med')
+                              : (pt ? 'Baixa' : 'Low')}
                           </span>
                         )}
                       </div>
-
-                      {/* Actions */}
-                      <div className="flex items-center gap-1">
-                        {assignment.status !== 'completed' && (
-                          <>
-                            {assignment.status === 'pending' && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => updateStatus(assignment.id, 'in_progress')}
-                                className="hidden sm:flex"
-                              >
-                                {language === 'pt' ? 'Iniciar' : 'Start'}
-                              </Button>
-                            )}
-                            <Button size="sm" variant="outline" onClick={() => markAsCompleted(assignment.id)} className="hidden sm:flex">
-                              <Upload className="h-3.5 w-3.5 mr-1" />
-                              {language === 'pt' ? 'Concluir' : 'Complete'}
-                            </Button>
-                            <Button size="icon" variant="ghost" onClick={() => markAsCompleted(assignment.id)} className="sm:hidden">
-                              <Upload className="h-4 w-4" />
-                            </Button>
-                          </>
+                      <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
+                        {date && (
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            {format(date, 'PPP', { locale: pt ? ptLocale : enUS })}
+                          </span>
                         )}
-                        <Button variant="ghost" size="icon" onClick={() => openEditAssignment(assignment)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => deleteAssignment(assignment.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        {exam?.room && (
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {exam.room}
+                          </span>
+                        )}
+                        {isExam && loadExamMaterials(item.id).length > 0 && (
+                          <span className="flex items-center gap-1">
+                            <Paperclip className="h-3 w-3" />
+                            {loadExamMaterials(item.id).length}
+                          </span>
+                        )}
+                        {assignment?.status === 'in_progress' && (
+                          <span className="text-primary font-medium">{pt ? 'Em progresso' : 'In progress'}</span>
+                        )}
                       </div>
                     </div>
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
 
-          {filteredAssignments.length === 0 && (
-            <Card className="p-8 text-center">
-              <FileText className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
-              <p className="text-muted-foreground">
-                {language === 'pt' ? 'Nenhum trabalho encontrado' : 'No assignments found'}
-              </p>
-            </Card>
+                    {/* Days pill */}
+                    {!done && days !== null && (
+                      <span
+                        className="text-xs font-semibold tabular-nums shrink-0 px-2 py-0.5 rounded-full"
+                        style={{
+                          color: daysUntilColor(days),
+                          backgroundColor: days <= 3 && days >= 0
+                            ? 'hsl(var(--destructive) / 0.08)'
+                            : 'transparent',
+                        }}
+                      >
+                        {daysLabel(days, language)}
+                      </span>
+                    )}
+
+                    {/* Done indicator */}
+                    {done && (
+                      <CheckCircle2 className="h-4 w-4 text-muted-foreground/40 shrink-0" />
+                    )}
+
+                    {/* Actions */}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost" size="sm"
+                          className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {isExam && !done && (
+                          <DropdownMenuItem onClick={() => markExamDone(item.id)}>
+                            <CheckCircle2 className="h-4 w-4 mr-2" />
+                            {pt ? 'Marcar concluído' : 'Mark completed'}
+                          </DropdownMenuItem>
+                        )}
+                        {!isExam && assignment?.status !== 'completed' && (
+                          <>
+                            {assignment?.status === 'pending' && (
+                              <DropdownMenuItem onClick={() => updateAssignmentStatus(item.id, 'in_progress')}>
+                                <Clock className="h-4 w-4 mr-2" />
+                                {pt ? 'Iniciar' : 'Start'}
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem onClick={() => updateAssignmentStatus(item.id, 'completed')}>
+                              <CheckCircle2 className="h-4 w-4 mr-2" />
+                              {pt ? 'Concluir' : 'Complete'}
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                        <DropdownMenuItem onClick={() => isExam ? openEditExam(item as Exam) : openEditAssignment(item as Assignment)}>
+                          <Pencil className="h-4 w-4 mr-2" />
+                          {pt ? 'Editar' : 'Edit'}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => isExam ? deleteExam(item.id) : deleteAssignment(item.id)}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          {pt ? 'Eliminar' : 'Delete'}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>
 
       {confirmDialogJsx}
 
-      {/* Add/Edit Assignment Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      {/* ── Exam Dialog ─────────────────────────────────────────────────────── */}
+      <Dialog open={examDialogOpen} onOpenChange={setExamDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editingAssignment
-                ? (language === 'pt' ? 'Editar Trabalho' : 'Edit Assignment')
-                : (language === 'pt' ? 'Novo Trabalho' : 'New Assignment')
-              }
+              {editingExam ? (pt ? 'Editar Exame' : 'Edit Exam') : (pt ? 'Novo Exame' : 'New Exam')}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 pt-4">
+          <form onSubmit={examForm.handleSubmit(saveExam)} className="space-y-4 pt-2">
             <div className="space-y-2">
-              <Label>{language === 'pt' ? 'Título' : 'Title'}</Label>
-              <Input
-                {...form.register('title')}
-                placeholder={language === 'pt' ? 'Projeto Final' : 'Final Project'}
-              />
-              {form.formState.errors.title && (
-                <p className="text-destructive text-sm">{form.formState.errors.title.message}</p>
+              <Label>{pt ? 'Título' : 'Title'}</Label>
+              <Input {...examForm.register('title')} placeholder={pt ? 'Exame de Análise Matemática I' : 'Math Analysis I Exam'} />
+              {examForm.formState.errors.title && (
+                <p className="text-sm text-destructive">{examForm.formState.errors.title.message}</p>
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>{language === 'pt' ? 'Cadeira' : 'Subject'}</Label>
-                <Select
-                  value={form.watch('subject_id')}
-                  onValueChange={(v) => form.setValue('subject_id', v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={language === 'pt' ? 'Selecionar...' : 'Select...'} />
-                  </SelectTrigger>
+                <Label>{pt ? 'Cadeira' : 'Subject'}</Label>
+                <Select value={examForm.watch('subject_id')} onValueChange={v => examForm.setValue('subject_id', v)}>
+                  <SelectTrigger><SelectValue placeholder={pt ? 'Selecionar...' : 'Select...'} /></SelectTrigger>
                   <SelectContent>
-                    {subjects.map((subject) => (
-                      <SelectItem key={subject.id} value={subject.id}>
-                        {subject.abbreviation} - {subject.name}
-                      </SelectItem>
+                    {subjects.map(s => (
+                      <SelectItem key={s.id} value={s.id}>{s.abbreviation} – {s.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {form.formState.errors.subject_id && (
-                  <p className="text-destructive text-sm">{form.formState.errors.subject_id.message}</p>
+              </div>
+              <div className="space-y-2">
+                <Label>{pt ? 'Época' : 'Type'}</Label>
+                <Select value={examForm.watch('type')} onValueChange={v => examForm.setValue('type', v as 'normal' | 'resit' | 'special')}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="normal">{pt ? 'Normal' : 'Normal'}</SelectItem>
+                    <SelectItem value="resit">{pt ? 'Recurso' : 'Resit'}</SelectItem>
+                    <SelectItem value="special">{pt ? 'Especial' : 'Special'}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>{pt ? 'Data' : 'Date'}</Label>
+                <Popover open={examDatePickerOpen} onOpenChange={setExamDatePickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button type="button" variant="outline" className={cn('w-full justify-start text-left font-normal', !examForm.watch('date') && 'text-muted-foreground')}>
+                      <Calendar className="mr-2 h-4 w-4" />
+                      {examForm.watch('date')
+                        ? format(parseISO(examForm.watch('date')), 'PPP', { locale: pt ? ptLocale : enUS })
+                        : (pt ? 'Selecionar data' : 'Pick a date')}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <CalendarUI
+                      mode="single"
+                      selected={examForm.watch('date') ? parseISO(examForm.watch('date')) : undefined}
+                      onSelect={d => { examForm.setValue('date', d ? format(d, 'yyyy-MM-dd') : '', { shouldValidate: true }); setExamDatePickerOpen(false); }}
+                      locale={pt ? ptLocale : enUS}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+                {examForm.formState.errors.date && (
+                  <p className="text-sm text-destructive">{examForm.formState.errors.date.message}</p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label>{language === 'pt' ? 'Prioridade' : 'Priority'}</Label>
-                <Select value={form.watch('priority')} onValueChange={(v) => form.setValue('priority', v as Priority)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">{language === 'pt' ? 'Baixa' : 'Low'}</SelectItem>
-                    <SelectItem value="medium">{language === 'pt' ? 'Média' : 'Medium'}</SelectItem>
-                    <SelectItem value="high">{language === 'pt' ? 'Alta' : 'High'}</SelectItem>
-                  </SelectContent>
-                </Select>
-                {form.formState.errors.priority && (
-                  <p className="text-destructive text-sm">{form.formState.errors.priority.message}</p>
-                )}
+                <Label>{pt ? 'Hora' : 'Time'}</Label>
+                <Input type="time" {...examForm.register('time')} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>{pt ? 'Local' : 'Location'}</Label>
+                <Input {...examForm.register('room')} placeholder="Pavilhão 1" />
+              </div>
+              <div className="space-y-2">
+                <Label>{pt ? 'Duração (min)' : 'Duration (min)'}</Label>
+                <Input type="number" {...examForm.register('duration', { valueAsNumber: true })} placeholder="120" />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label>{language === 'pt' ? 'Data de Entrega' : 'Due Date'}</Label>
-              <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+              <Label>{pt ? 'Notas' : 'Notes'}</Label>
+              <Textarea {...examForm.register('notes')} placeholder={pt ? 'Notas adicionais...' : 'Additional notes...'} rows={2} />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="flex items-center gap-1.5">
+                <Paperclip className="h-3.5 w-3.5" />
+                {pt ? 'Recursos' : 'Resources'}
+                {selectedMaterials.length > 0 && (
+                  <span className="text-xs text-muted-foreground font-normal">({selectedMaterials.length})</span>
+                )}
+              </Label>
+              <ExamMaterialSelector
+                subjectId={examForm.watch('subject_id') || null}
+                selectedMaterials={selectedMaterials}
+                onSelectionChange={setSelectedMaterials}
+                language={language}
+              />
+            </div>
+
+            <div className="flex gap-2 justify-end pt-2">
+              <Button type="button" variant="ghost" onClick={() => setExamDialogOpen(false)}>{pt ? 'Cancelar' : 'Cancel'}</Button>
+              <Button type="submit" disabled={createExamMutation.isPending || updateExamMutation.isPending}>
+                {(createExamMutation.isPending || updateExamMutation.isPending) && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {pt ? 'Guardar' : 'Save'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Assignment Dialog ────────────────────────────────────────────────── */}
+      <Dialog open={assignmentDialogOpen} onOpenChange={setAssignmentDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editingAssignment ? (pt ? 'Editar Trabalho' : 'Edit Assignment') : (pt ? 'Novo Trabalho' : 'New Assignment')}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div className="space-y-2">
+              <Label>{pt ? 'Título' : 'Title'}</Label>
+              <Input {...assignmentForm.register('title')} placeholder={pt ? 'Projeto Final' : 'Final Project'} />
+              {assignmentForm.formState.errors.title && (
+                <p className="text-destructive text-sm">{assignmentForm.formState.errors.title.message}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>{pt ? 'Cadeira' : 'Subject'}</Label>
+                <Select value={assignmentForm.watch('subject_id')} onValueChange={v => assignmentForm.setValue('subject_id', v)}>
+                  <SelectTrigger><SelectValue placeholder={pt ? 'Selecionar...' : 'Select...'} /></SelectTrigger>
+                  <SelectContent>
+                    {subjects.map(s => (
+                      <SelectItem key={s.id} value={s.id}>{s.abbreviation} – {s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>{pt ? 'Prioridade' : 'Priority'}</Label>
+                <Select value={assignmentForm.watch('priority')} onValueChange={v => assignmentForm.setValue('priority', v as Priority)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">{pt ? 'Baixa' : 'Low'}</SelectItem>
+                    <SelectItem value="medium">{pt ? 'Média' : 'Medium'}</SelectItem>
+                    <SelectItem value="high">{pt ? 'Alta' : 'High'}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>{pt ? 'Data de Entrega' : 'Due Date'}</Label>
+              <Popover open={assignmentDatePickerOpen} onOpenChange={setAssignmentDatePickerOpen}>
                 <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={cn(
-                      'w-full justify-start text-left font-normal',
-                      !form.watch('due_date') && 'text-muted-foreground'
-                    )}
-                  >
+                  <Button type="button" variant="outline" className={cn('w-full justify-start text-left font-normal', !assignmentForm.watch('due_date') && 'text-muted-foreground')}>
                     <Calendar className="mr-2 h-4 w-4" />
-                    {form.watch('due_date')
-                      ? format(parseISO(form.watch('due_date')), 'PPP', { locale: language === 'pt' ? pt : enUS })
-                      : (language === 'pt' ? 'Selecionar data' : 'Pick a date')}
+                    {assignmentForm.watch('due_date')
+                      ? format(parseISO(assignmentForm.watch('due_date')), 'PPP', { locale: pt ? ptLocale : enUS })
+                      : (pt ? 'Selecionar data' : 'Pick a date')}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
                   <CalendarUI
                     mode="single"
-                    selected={form.watch('due_date') ? parseISO(form.watch('due_date')) : undefined}
-                    onSelect={(date) => {
-                      form.setValue('due_date', date ? format(date, 'yyyy-MM-dd') : '', { shouldValidate: true });
-                      setDatePickerOpen(false);
-                    }}
-                    locale={language === 'pt' ? pt : enUS}
+                    selected={assignmentForm.watch('due_date') ? parseISO(assignmentForm.watch('due_date')) : undefined}
+                    onSelect={d => { assignmentForm.setValue('due_date', d ? format(d, 'yyyy-MM-dd') : '', { shouldValidate: true }); setAssignmentDatePickerOpen(false); }}
+                    locale={pt ? ptLocale : enUS}
                     initialFocus
                   />
                 </PopoverContent>
               </Popover>
-              {form.formState.errors.due_date && (
-                <p className="text-destructive text-sm">{form.formState.errors.due_date.message}</p>
-              )}
             </div>
 
             <div className="space-y-2">
-              <Label>{language === 'pt' ? 'Descrição' : 'Description'}</Label>
-              <Textarea
-                {...form.register('description')}
-                placeholder={language === 'pt' ? 'Descreve o trabalho...' : 'Describe the assignment...'}
-                rows={3}
-              />
-              {form.formState.errors.description && (
-                <p className="text-destructive text-sm">{form.formState.errors.description.message}</p>
-              )}
+              <Label>{pt ? 'Descrição' : 'Description'}</Label>
+              <Textarea {...assignmentForm.register('description')} placeholder={pt ? 'Descreve o trabalho...' : 'Describe the assignment...'} rows={3} />
             </div>
 
-            <div className="flex gap-2 justify-end pt-4">
-              <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-                {language === 'pt' ? 'Cancelar' : 'Cancel'}
-              </Button>
+            <div className="flex gap-2 justify-end pt-2">
+              <Button variant="ghost" onClick={() => setAssignmentDialogOpen(false)}>{pt ? 'Cancelar' : 'Cancel'}</Button>
               <Button onClick={saveAssignment} disabled={createAssignmentMutation.isPending || updateAssignmentMutation.isPending}>
-                {(createAssignmentMutation.isPending || updateAssignmentMutation.isPending) && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
-                {language === 'pt' ? 'Guardar' : 'Save'}
+                {(createAssignmentMutation.isPending || updateAssignmentMutation.isPending) && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {pt ? 'Guardar' : 'Save'}
               </Button>
             </div>
           </div>

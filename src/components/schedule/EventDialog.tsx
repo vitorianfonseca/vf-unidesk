@@ -62,12 +62,29 @@ export function EventDialog({
     if (!open) setDatePickerOpen(false);
   }, [open]);
 
-  // 00:00 is always valid (next-day midnight). Otherwise end must be after start.
-  const isInvalidTimeRange = eventForm.endTime !== '00:00' && (() => {
+  // Valid end times: slots strictly after startTime, plus 00:00 (next-day midnight)
+  const validEndTimes = React.useMemo(() => {
     const [sh, sm] = eventForm.startTime.split(':').map(Number);
+    const startTotal = sh * 60 + sm;
+    return timeSlots.filter(ts => {
+      if (ts === '00:00') return true;
+      const [eh, em] = ts.split(':').map(Number);
+      return (eh * 60 + em) > startTotal;
+    });
+  }, [eventForm.startTime]);
+
+  const isInvalidTimeRange = false; // endTime select is filtered so invalid options can't be chosen
+
+  const handleStartTimeChange = (v: string) => {
+    const [sh] = v.split(':').map(Number);
+    const nextH = sh + 1;
+    const autoEnd = nextH >= 24 ? '00:00' : `${String(nextH).padStart(2, '0')}:00`;
+    // Only auto-correct if current endTime is no longer valid for the new startTime
     const [eh, em] = eventForm.endTime.split(':').map(Number);
-    return (eh * 60 + em) <= (sh * 60 + sm);
-  })();
+    const [nsh, nsm] = v.split(':').map(Number);
+    const currentEndStillValid = eventForm.endTime === '00:00' || (eh * 60 + em) > (nsh * 60 + nsm);
+    setEventForm(prev => ({ ...prev, startTime: v, endTime: currentEndStillValid ? prev.endTime : autoEnd }));
+  };
 
   const categoryLabel = editingEvent
     ? t(`schedule.category${editingEvent.category.charAt(0).toUpperCase() + editingEvent.category.slice(1)}`)
@@ -231,30 +248,25 @@ export function EventDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>{t('schedule.startTime')}</Label>
-              <Select value={eventForm.startTime} onValueChange={(v) => setEventForm(prev => ({ ...prev, startTime: v }))}>
+              <Select value={eventForm.startTime} onValueChange={handleStartTimeChange}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {timeSlots.map(ts => <SelectItem key={ts} value={ts}>{ts}</SelectItem>)}
+                  {timeSlots.filter(ts => ts !== '00:00').map(ts => <SelectItem key={ts} value={ts}>{ts}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
               <Label>{t('schedule.endTime')}</Label>
               <Select value={eventForm.endTime} onValueChange={(v) => setEventForm(prev => ({ ...prev, endTime: v }))}>
-                <SelectTrigger className={cn(isInvalidTimeRange && 'border-destructive focus:ring-destructive/30')}>
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {timeSlots.map(ts => <SelectItem key={ts} value={ts}>{ts}</SelectItem>)}
+                  {validEndTimes.map(ts => <SelectItem key={ts} value={ts}>{ts}</SelectItem>)}
                 </SelectContent>
               </Select>
-              {isInvalidTimeRange && (
-                <p className="text-[12px] text-destructive">
-                  {language === 'pt' ? 'A hora de fim deve ser depois da hora de início.' : 'End time must be after start time.'}
-                </p>
-              )}
             </div>
           </div>
 

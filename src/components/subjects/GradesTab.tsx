@@ -26,6 +26,11 @@ export interface GradesTabRef {
   openNewGrade: () => void;
 }
 
+const gradeColor = (normalized: number): string =>
+  normalized >= 14 ? 'hsl(var(--primary))' :
+  normalized >= 10 ? 'hsl(var(--warning))' :
+  'hsl(var(--destructive))';
+
 export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function GradesTab({ subjectId }, ref) {
   const { grades, subjectAverage, isLoading: gradesLoading } = useSubjectGrades(subjectId);
   const createGradeMutation = useCreateGrade();
@@ -148,7 +153,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
               {/* Average Card */}
               <div className="col-span-1 md:col-span-2 p-5 rounded-xl border border-border bg-card modern-grade-summary hover:shadow-soft transition-shadow duration-300">
                 <div className="flex items-center gap-6">
-                  <div className="relative">
+                  <div className="relative shrink-0">
                     <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
                       <circle cx="50" cy="50" r="42" fill="none" stroke="hsl(var(--secondary))" strokeWidth="8" />
                       <circle
@@ -156,13 +161,8 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
                         strokeWidth="8"
                         strokeLinecap="round"
                         strokeDasharray={`${((subjectAverage || 0) / 20) * 264} 264`}
-                        className={cn(
-                          "transition-all duration-700 modern-grade-circle",
-                          (subjectAverage || 0) < 10 ? "stroke-red-500" :
-                          (subjectAverage || 0) < 14 ? "stroke-yellow-500" :
-                          (subjectAverage || 0) < 17 ? "stroke-green-500" :
-                          "stroke-blue-500"
-                        )}
+                        stroke={gradeColor(subjectAverage || 0)}
+                        className="transition-all duration-700 modern-grade-circle"
                       />
                     </svg>
                     <div className="absolute inset-0 flex items-center justify-center">
@@ -189,14 +189,20 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
               <div className="p-5 rounded-xl border border-border bg-card flex flex-col justify-center gap-3 modern-grade-summary hover:shadow-soft transition-shadow duration-300" style={{ animationDelay: '100ms' }}>
                 <div>
                   <p className="text-xs text-muted-foreground">Melhor nota</p>
-                  <p className="text-xl font-bold text-green-600">
+                  <p
+                    className="text-xl font-bold"
+                    style={{ color: 'hsl(var(--primary))' }}
+                  >
                     {Math.max(...grades.map(g => (g.grade / (g.max_grade || 20)) * 20)).toFixed(1)}
                   </p>
                 </div>
                 <div className="h-px bg-border" />
                 <div>
                   <p className="text-xs text-muted-foreground">Pior nota</p>
-                  <p className="text-xl font-bold text-red-500">
+                  <p
+                    className="text-xl font-bold"
+                    style={{ color: 'hsl(var(--destructive))' }}
+                  >
                     {Math.min(...grades.map(g => (g.grade / (g.max_grade || 20)) * 20)).toFixed(1)}
                   </p>
                 </div>
@@ -208,25 +214,16 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
               {grades.map((grade, index) => {
                 const normalizedGrade = (grade.grade / (grade.max_grade || 20)) * 20;
                 const percentage = (grade.grade / (grade.max_grade || 20)) * 100;
-                const gradeColor =
-                  normalizedGrade < 10 ? 'border-l-red-500' :
-                  normalizedGrade < 14 ? 'border-l-yellow-500' :
-                  normalizedGrade < 17 ? 'border-l-green-500' :
-                  'border-l-blue-500';
-                const progressColor =
-                  normalizedGrade < 10 ? 'bg-red-500' :
-                  normalizedGrade < 14 ? 'bg-yellow-500' :
-                  normalizedGrade < 17 ? 'bg-green-500' :
-                  'bg-blue-500';
+                const borderColor = gradeColor(normalizedGrade);
+                const progressColor = gradeColor(normalizedGrade);
 
                 return (
                   <div
                     key={grade.id}
                     className={cn(
-                      "p-4 rounded-xl border border-border border-l-[3px] bg-card hover:bg-secondary/20 transition-all duration-200 group modern-grade-card hover:-translate-y-0.5 hover:shadow-soft",
-                      gradeColor
+                      "p-4 rounded-xl border border-border border-l-[3px] bg-card hover:bg-secondary/20 transition-all duration-200 group modern-grade-card hover:-translate-y-0.5 hover:shadow-soft"
                     )}
-                    style={{ animationDelay: `${index * 60}ms` }}
+                    style={{ borderLeftColor: borderColor, animationDelay: `${index * 60}ms` }}
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1 min-w-0">
@@ -273,8 +270,11 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
                     {/* Progress bar */}
                     <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
                       <div
-                        className={cn("h-full rounded-full modern-grade-progress", progressColor)}
-                        style={{ width: `${Math.min(percentage, 100)}%` }}
+                        className="h-full rounded-full modern-grade-progress transition-all duration-500"
+                        style={{
+                          width: `${Math.min(percentage, 100)}%`,
+                          backgroundColor: progressColor,
+                        }}
                       />
                     </div>
                     {grade.notes && (

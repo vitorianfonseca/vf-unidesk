@@ -27,7 +27,6 @@ const Index = lazy(() => import("./pages/Index"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Schedule = lazy(() => import("./pages/Schedule"));
-const Exams = lazy(() => import("./pages/Exams"));
 const Assignments = lazy(() => import("./pages/Assignments"));
 const Grades = lazy(() => import("./pages/Grades"));
 const Subjects = lazy(() => import("./pages/Subjects"));
@@ -44,7 +43,6 @@ function RoutePrefetcher() {
   useEffect(() => {
     const t1 = setTimeout(() => {
       import('./pages/Schedule');
-      import('./pages/Exams');
       import('./pages/Assignments');
       import('./pages/Grades');
       import('./pages/Subjects');
@@ -125,8 +123,8 @@ const AppRoutes = () => (
       <Route path="/onboarding" element={<PageErrorBoundary pageName="Onboarding"><Onboarding /></PageErrorBoundary>} />
       <Route path="/" element={<ProtectedRoute><PageErrorBoundary pageName="Dashboard"><Index /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/horario" element={<ProtectedRoute><PageErrorBoundary pageName="Horário"><Schedule /></PageErrorBoundary></ProtectedRoute>} />
-      <Route path="/exames" element={<ProtectedRoute><PageErrorBoundary pageName="Exames"><Exams /></PageErrorBoundary></ProtectedRoute>} />
-      <Route path="/trabalhos" element={<ProtectedRoute><PageErrorBoundary pageName="Trabalhos"><Assignments /></PageErrorBoundary></ProtectedRoute>} />
+      <Route path="/exames" element={<Navigate to="/trabalhos" replace />} />
+      <Route path="/trabalhos" element={<ProtectedRoute><PageErrorBoundary pageName="Exames & Trabalhos"><Assignments /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/notas" element={<ProtectedRoute><PageErrorBoundary pageName="Notas"><Grades /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/cadeiras" element={<ProtectedRoute><PageErrorBoundary pageName="Cadeiras"><Subjects /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/cadeiras/:slug" element={<ProtectedRoute><PageErrorBoundary pageName="Detalhe da Cadeira"><SubjectDetail /></PageErrorBoundary></ProtectedRoute>} />

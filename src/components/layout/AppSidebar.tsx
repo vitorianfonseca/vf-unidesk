@@ -3,7 +3,6 @@ import { useRef, useCallback } from "react";
 import {
   LayoutDashboard,
   Calendar,
-  FileText,
   ClipboardList,
   TrendingUp,
   BookOpen,
@@ -66,8 +65,7 @@ export function AppSidebar({
   const academicItems = [
     { title: t('nav.courses'), url: "/cadeiras", icon: BookOpen },
     { title: t('nav.schedule'), url: "/horario", icon: Calendar },
-    { title: t('nav.assignments'), url: "/trabalhos", icon: ClipboardList },
-    { title: t('nav.exams'), url: "/exames", icon: FileText },
+    { title: t('nav.tasks'), url: "/trabalhos", icon: ClipboardList },
     { title: t('nav.grades'), url: "/notas", icon: TrendingUp },
     { title: t('nav.studyPlan'), url: "/plano", icon: GraduationCap },
   ];

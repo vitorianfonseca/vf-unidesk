@@ -1,12 +1,4 @@
-import { useRef, useMemo, useState, useCallback, useEffect } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
-
-interface TocItem {
-  id: string;
-  label: string;
-  num: string;
-}
+import { useRef, useEffect, useCallback, useMemo } from 'react';
 
 interface HtmlNoteViewerProps {
   html: string;
@@ -14,163 +6,85 @@ interface HtmlNoteViewerProps {
   onUpdateHtml?: (noteId: string, newHtml: string) => void;
 }
 
-function extractToc(html: string): TocItem[] {
-  try {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    const items: TocItem[] = [];
-    doc.querySelectorAll('a.sb-item').forEach(el => {
-      const href = el.getAttribute('href') ?? '';
-      const id = href.startsWith('#') ? href.slice(1) : href;
-      const numEl = el.querySelector('.sb-n');
-      const num = numEl?.textContent?.trim() ?? '';
-      const label = (el.textContent ?? '').replace(num, '').trim();
-      if (id && label) items.push({ id, label, num });
-    });
-    return items;
-  } catch {
-    return [];
-  }
-}
+function injectOverrides(html: string): string {
+  const script = `<script>
+    (function() {
+      // Theme sync: listen for set-theme from parent
+      window.addEventListener('message', function(e) {
+        if (e.data && e.data.type === 'set-theme') {
+          document.documentElement.classList.toggle('dark', e.data.dark);
+        }
+      });
 
-function injectHideSidebar(html: string): string {
-  const override = `<style>.sidebar{display:none!important}.main{margin-left:0!important}.topbar{background:var(--surface)!important}html{zoom:1.2!important}p,li,td,th{line-height:1.65!important}</style>`;
-  if (html.includes('</head>')) {
-    return html.replace('</head>', `${override}</head>`);
-  }
-  return override + html;
+      function fix() {
+        var sidebar = document.querySelector('.sidebar') ||
+                      document.querySelector('[class*="sidebar"]');
+        if (!sidebar) return;
+
+        // Hide title: first direct child with no anchor descendants
+        var first = sidebar.firstElementChild;
+        if (first && !first.querySelector('a')) {
+          first.style.display = 'none';
+        }
+
+        var w = sidebar.offsetWidth || 240;
+
+        // Move sidebar to the right
+        sidebar.style.setProperty('position', 'fixed', 'important');
+        sidebar.style.setProperty('left', 'auto', 'important');
+        sidebar.style.setProperty('right', '0', 'important');
+        sidebar.style.setProperty('top', '0', 'important');
+
+        // Adjust main content
+        var main = document.querySelector('.main') ||
+                   document.querySelector('[class*="main-content"]') ||
+                   document.querySelector('main');
+        if (main) {
+          main.style.setProperty('margin-left', '0', 'important');
+          main.style.setProperty('margin-right', w + 'px', 'important');
+          main.style.setProperty('max-width', '100%', 'important');
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', fix);
+      } else {
+        fix();
+      }
+    })();
+  <\/script>`;
+
+  return html.includes('</body>')
+    ? html.replace('</body>', `${script}</body>`)
+    : html + script;
 }
 
 export function HtmlNoteViewer({ html }: HtmlNoteViewerProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const tocRef = useRef<HTMLDivElement>(null);
-  const observerRef = useRef<IntersectionObserver | null>(null);
+  const processed = useMemo(() => injectOverrides(html), [html]);
 
-  const [tocCollapsed, setTocCollapsed] = useState(false);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const sendTheme = useCallback(() => {
+    const isDark = document.documentElement.classList.contains('dark');
+    iframeRef.current?.contentWindow?.postMessage({ type: 'set-theme', dark: isDark }, '*');
+  }, []);
 
-  const tocItems = useMemo(() => extractToc(html), [html]);
-  const modifiedHtml = useMemo(() => injectHideSidebar(html), [html]);
-
-  const scrollTo = (id: string) => {
-    const doc = iframeRef.current?.contentDocument;
-    if (!doc) return;
-    const el = doc.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const handleIframeLoad = useCallback(() => {
-    const doc = iframeRef.current?.contentDocument;
-    if (!doc) return;
-
-    observerRef.current?.disconnect();
-
-    const targets = doc.querySelectorAll<HTMLElement>('[id]');
-    const validIds = new Set(tocItems.map(t => t.id));
-    const observed = Array.from(targets).filter(el => validIds.has(el.id));
-
-    if (observed.length === 0) return;
-
-    observerRef.current = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter(e => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible.length > 0) {
-          setActiveId(visible[0].target.id);
-        }
-      },
-      {
-        root: doc,
-        rootMargin: '-5% 0px -60% 0px',
-        threshold: 0,
-      }
-    );
-
-    observed.forEach(el => observerRef.current!.observe(el));
-  }, [tocItems]);
-
-  // Auto-scroll TOC to keep active item visible
+  // Send theme whenever app theme changes
   useEffect(() => {
-    if (!activeId || !tocRef.current) return;
-    const btn = tocRef.current.querySelector<HTMLElement>(`[data-id="${activeId}"]`);
-    if (btn) btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [activeId]);
-
-  // Cleanup observer on unmount
-  useEffect(() => () => { observerRef.current?.disconnect(); }, []);
+    const observer = new MutationObserver(sendTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, [sendTheme]);
 
   return (
-    <div className="w-full h-full flex overflow-hidden">
-      {/* iframe area */}
-      <div className="flex-1 relative min-w-0 h-full overflow-hidden">
-        <iframe
-          ref={iframeRef}
-          srcDoc={modifiedHtml}
-          sandbox="allow-scripts allow-same-origin"
-          className="w-full h-full border-0"
-          title="Nota gerada por IA"
-          onLoad={handleIframeLoad}
-        />
-      </div>
-
-      {/* TOC sidebar */}
-      {tocItems.length > 0 && (
-        <div className={cn(
-          "shrink-0 border-l border-border/40 notes-toc bg-card flex flex-col overflow-hidden",
-          "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-          tocCollapsed ? "w-8" : "w-52"
-        )}>
-          {/* Header */}
-          <div className="shrink-0 px-2 py-3 border-b border-border/30 flex items-center gap-2 min-w-[2rem]">
-            <button
-              onClick={() => setTocCollapsed(!tocCollapsed)}
-              className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground/40 hover:text-foreground/70"
-              title={tocCollapsed ? "Mostrar índice" : "Esconder índice"}
-            >
-              {tocCollapsed
-                ? <ChevronLeft className="h-3.5 w-3.5" />
-                : <ChevronRight className="h-3.5 w-3.5" />}
-            </button>
-            <p className={cn(
-              "text-[12px] font-semibold uppercase tracking-widest text-muted-foreground/50 flex-1 text-right whitespace-nowrap transition-opacity duration-200",
-              tocCollapsed ? "opacity-0" : "opacity-100"
-            )}>
-              Índice
-            </p>
-          </div>
-
-          {/* TOC items */}
-          {!tocCollapsed && (
-            <div ref={tocRef} className="flex-1 overflow-y-auto py-2 px-1.5">
-              {tocItems.map((item) => {
-                const isActive = activeId === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    data-id={item.id}
-                    onClick={() => scrollTo(item.id)}
-                    className={cn(
-                      "w-full text-left flex items-center gap-2 px-2 py-1.5 rounded-md text-[0.9375rem] transition-colors group",
-                      isActive
-                        ? "text-primary font-semibold"
-                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
-                    )}
-                  >
-                    <span className={cn(
-                      "shrink-0 text-[0.75rem] font-mono w-5 text-right transition-colors",
-                      isActive ? "text-primary/70" : "text-muted-foreground/40 group-hover:text-muted-foreground/70"
-                    )}>
-                      {item.num}
-                    </span>
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+    <div className="w-full h-full">
+      <iframe
+        ref={iframeRef}
+        srcDoc={processed}
+        sandbox="allow-scripts allow-same-origin"
+        className="w-full h-full border-0"
+        title="Nota HTML"
+        onLoad={sendTheme}
+      />
     </div>
   );
 }

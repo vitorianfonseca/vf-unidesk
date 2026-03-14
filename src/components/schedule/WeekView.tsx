@@ -17,6 +17,7 @@ interface WeekViewProps {
   draggedEvent: ScheduleEvent | null;
   onCellClick: (dayIndex: number, time: string) => void;
   onEventClick: (event: ScheduleEvent) => void;
+  onEventDoubleClick?: (event: ScheduleEvent) => void;
   onDragStart: (e: DragEvent, event: ScheduleEvent) => void;
   onDrop: (dayIndex: number, time: string) => void;
   isMobile?: boolean;
@@ -32,6 +33,7 @@ export function WeekView({
   draggedEvent,
   onCellClick,
   onEventClick,
+  onEventDoubleClick,
   onDragStart,
   onDrop,
   isMobile = false,
@@ -306,6 +308,7 @@ export function WeekView({
                           draggable
                           onDragStart={(e) => onDragStart(e, cls)}
                           onClick={(e) => { e.stopPropagation(); onEventClick(cls); }}
+                          onDoubleClick={(e) => { e.stopPropagation(); onEventDoubleClick?.(cls); }}
                           className={cn(
                             "absolute left-1 right-1 rounded-lg border-l-2 overflow-hidden cursor-grab active:cursor-grabbing transition-all z-10 hover:shadow-md group backdrop-blur-sm",
                             isShort ? "p-1.5" : "p-2",
@@ -354,6 +357,7 @@ export function WeekView({
                           draggable={!evt.isSynced}
                           onDragStart={(e) => !evt.isSynced && onDragStart(e, evt)}
                           onClick={(e) => { e.stopPropagation(); onEventClick(evt); }}
+                          onDoubleClick={(e) => { e.stopPropagation(); if (!evt.isSynced) onEventDoubleClick?.(evt); }}
                           className={cn(
                             "absolute left-1 right-1 rounded-lg border-l-2 overflow-hidden transition-all z-20 hover:shadow-md group backdrop-blur-sm",
                             isShort ? "p-1.5" : "p-2",

@@ -9,7 +9,7 @@ export const foldersService = {
       .from('folders')
       .select('*')
       .eq('subject_id', subjectId)
-      .order('name');
+      .order('created_at');
 
     if (error) throw error;
     return data as Folder[];
@@ -21,7 +21,7 @@ export const foldersService = {
       .from('folders')
       .select('*')
       .eq('subject_id', subjectId)
-      .order('name');
+      .order('created_at');
 
     if (foldersError) throw foldersError;
 

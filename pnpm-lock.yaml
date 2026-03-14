@@ -161,6 +161,12 @@ importers:
       playwright:
         specifier: ^1.41.0
         version: 1.57.0
+      prosemirror-state:
+        specifier: ^1.4.4
+        version: 1.4.4
+      prosemirror-view:
+        specifier: ^1.41.6
+        version: 1.41.6
       react:
         specifier: ^18.3.1
         version: 18.3.1

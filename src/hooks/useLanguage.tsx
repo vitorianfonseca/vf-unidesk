@@ -15,6 +15,7 @@ const translations: Translations = {
   'nav.schedule': { pt: 'Horário', en: 'Schedule' },
   'nav.exams': { pt: 'Exames', en: 'Exams' },
   'nav.assignments': { pt: 'Trabalhos', en: 'Assignments' },
+  'nav.tasks': { pt: 'Exames & Trabalhos', en: 'Exams & Assignments' },
   'nav.grades': { pt: 'Notas', en: 'Grades' },
   'nav.courses': { pt: 'Cadeiras', en: 'Courses' },
   'nav.studyPlan': { pt: 'Planeamento', en: 'Planning' },

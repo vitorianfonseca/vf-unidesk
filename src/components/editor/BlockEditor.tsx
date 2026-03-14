@@ -1,11 +1,88 @@
 import { useMemo, useEffect, useRef, useCallback } from 'react';
 import { useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
+import { BlockNoteSchema, defaultBlockSpecs, createCodeBlockSpec, createExtension } from '@blocknote/core';
 import type { Block, PartialBlock } from '@blocknote/core';
+import { createHighlighter } from 'shiki';
+import { createHighlightPlugin } from 'prosemirror-highlight';
+import { createParser } from 'prosemirror-highlight/shiki';
 import '@blocknote/core/fonts/inter.css';
 import '@blocknote/mantine/style.css';
 import { useTheme } from '@/hooks/useTheme';
 import type { Json } from '@/integrations/supabase/types';
+
+// ─── Shiki-enhanced Code Block ────────────────────────────────────────────────
+
+const SUPPORTED_LANGUAGES = {
+  text: { name: 'Plain Text', aliases: ['plaintext', 'txt'] },
+  javascript: { name: 'JavaScript', aliases: ['js'] },
+  typescript: { name: 'TypeScript', aliases: ['ts'] },
+  jsx: { name: 'JSX', aliases: [] },
+  tsx: { name: 'TSX', aliases: [] },
+  html: { name: 'HTML', aliases: [] },
+  css: { name: 'CSS', aliases: [] },
+  scss: { name: 'SCSS', aliases: ['sass'] },
+  json: { name: 'JSON', aliases: [] },
+  python: { name: 'Python', aliases: ['py'] },
+  java: { name: 'Java', aliases: [] },
+  cpp: { name: 'C++', aliases: ['c++'] },
+  c: { name: 'C', aliases: [] },
+  rust: { name: 'Rust', aliases: ['rs'] },
+  go: { name: 'Go', aliases: [] },
+  sql: { name: 'SQL', aliases: [] },
+  bash: { name: 'Shell', aliases: ['sh', 'shell', 'zsh'] },
+  yaml: { name: 'YAML', aliases: ['yml'] },
+  markdown: { name: 'Markdown', aliases: ['md'] },
+  php: { name: 'PHP', aliases: [] },
+  ruby: { name: 'Ruby', aliases: ['rb'] },
+  kotlin: { name: 'Kotlin', aliases: ['kt'] },
+  swift: { name: 'Swift', aliases: [] },
+};
+
+// Code block WITHOUT built-in Shiki (we add our own dual-theme plugin below)
+const shikiCodeBlock = createCodeBlockSpec({
+  defaultLanguage: 'text',
+  supportedLanguages: SUPPORTED_LANGUAGES,
+  indentLineWithTab: true,
+});
+
+const editorSchema = BlockNoteSchema.create({
+  blockSpecs: { ...defaultBlockSpecs, codeBlock: shikiCodeBlock },
+});
+
+// ─── Dual-theme Shiki extension ───────────────────────────────────────────────
+// Loads github-light + github-dark and outputs CSS variables so light/dark mode
+// tokens are controlled purely by CSS (no hardcoded inline colors).
+
+const highlighterPromise = createHighlighter({
+  langs: Object.keys(SUPPORTED_LANGUAGES).filter(l => l !== 'text'),
+  themes: ['github-light', 'github-dark'],
+});
+
+let cachedParser: ReturnType<typeof createParser> | null = null;
+
+const dualThemeParser = (opts: Parameters<ReturnType<typeof createParser>>[0]) => {
+  if (!cachedParser) {
+    return highlighterPromise.then(h => {
+      cachedParser = createParser(h, {
+        themes: { light: 'github-light', dark: 'github-dark' },
+        defaultColor: false,
+      });
+    });
+  }
+  return cachedParser(opts);
+};
+
+const shikiExtension = createExtension({
+  key: 'shiki-dual-theme',
+  prosemirrorPlugins: [
+    createHighlightPlugin({
+      parser: dualThemeParser as any,
+      languageExtractor: (node) => node.attrs.language,
+      nodeTypes: ['codeBlock'],
+    }),
+  ],
+});
 
 export interface HeadingItem {
   id: string;
@@ -86,7 +163,7 @@ function convertNode(node: TiptapJSONContent): PartialBlock[] {
     case 'taskList':
       return (node.content ?? []).map(li => ({
         type: 'checkListItem' as const,
-        props: { checked: li.attrs?.checked ?? false },
+        props: { checked: (li.attrs?.checked ?? false) as boolean },
         content: convertInline(li.content?.[0]?.content),
       }));
     case 'blockquote':
@@ -155,18 +232,33 @@ export function BlockEditor({ content, onChange, readOnly = false, onHeadingsCha
 
   const initialContent = useMemo(() => normalizeToBlocks(content), []);
 
-  const editor = useCreateBlockNote({ initialContent, uploadFile });
+  const editor = useCreateBlockNote({ initialContent, uploadFile, schema: editorSchema, extensions: [shikiExtension] });
 
   // Expose handle to parent
   useEffect(() => {
     onReadyRef.current?.({
-      exportMarkdown: () => editor.blocksToMarkdownLossy(editor.document),
+      exportMarkdown: () => Promise.resolve(editor.blocksToMarkdownLossy(editor.document)),
     });
   }, [editor]);
 
   // Extract headings on mount
   useEffect(() => {
     onHeadingsRef.current?.(extractHeadingsFromBlocks(editor.document));
+  }, [editor]);
+
+  // Disable spellcheck on code block contenteditable areas
+  useEffect(() => {
+    const disableSpellcheck = () => {
+      const codeEditables = document.querySelectorAll<HTMLElement>(
+        '.bn-block-content[data-content-type="codeBlock"] code[contenteditable]'
+      );
+      codeEditables.forEach(el => { el.spellcheck = false; });
+    };
+    disableSpellcheck();
+    const observer = new MutationObserver(disableSpellcheck);
+    const editorEl = editor.domElement;
+    if (editorEl) observer.observe(editorEl, { subtree: true, childList: true });
+    return () => observer.disconnect();
   }, [editor]);
 
   // Flush pending save on unmount

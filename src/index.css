@@ -266,6 +266,29 @@
     @apply transition-colors duration-150 ease-out;
   }
 
+  /* Hide scrollbars on Windows/Linux (they're always visible unlike macOS) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.4);
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
   /* Base font size (16px) + smooth scroll */
   html {
     scroll-behavior: smooth;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { FolderOpen, FolderPlus, MoreHorizontal, Plus, Edit, Trash2, ChevronRight, Upload, File, FileImage } from 'lucide-react';
 import type { ResourceFile } from '@/services/resource-folders.service';
 import {
@@ -67,49 +67,39 @@ export const FolderItem = React.memo(function FolderItem({
   onSelectResource,
 }: FolderItemProps) {
   const [isDragOver, setIsDragOver] = useState(false);
-
-  // Native event listeners on the outer wrapper (full area) — bypass React event delegation
   const outerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
-  const cbRef = useRef({ folder, onMoveNote, onMoveResource, setIsDragOver });
-  cbRef.current = { folder, onMoveNote, onMoveResource, setIsDragOver };
 
-  useEffect(() => {
-    const el = outerRef.current;
-    if (!el) return;
-    const onDragOver = (e: DragEvent) => {
-      const types = e.dataTransfer?.types ? Array.from(e.dataTransfer.types) : [];
-      const isNote = types.includes('application/note-id');
-      const isResource = types.includes('application/resource-id');
-      if (!isNote && !isResource) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-      cbRef.current.setIsDragOver(true);
-    };
-    const onDragLeave = (e: DragEvent) => {
-      if (!el.contains(e.relatedTarget as Node)) cbRef.current.setIsDragOver(false);
-    };
-    const onDrop = (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      cbRef.current.setIsDragOver(false);
-      const noteId = e.dataTransfer?.getData('application/note-id') ?? '';
-      const resourceId = e.dataTransfer?.getData('application/resource-id') ?? '';
-      const sourceFolderId = e.dataTransfer?.getData('application/note-folder') ?? '';
-      const { folder, onMoveNote, onMoveResource } = cbRef.current;
-      if (noteId && sourceFolderId !== folder.id && onMoveNote) onMoveNote(noteId, folder.id);
-      if (resourceId && onMoveResource) onMoveResource(resourceId, folder.id);
-    };
-    el.addEventListener('dragover', onDragOver);
-    el.addEventListener('dragleave', onDragLeave);
-    el.addEventListener('drop', onDrop);
-    return () => {
-      el.removeEventListener('dragover', onDragOver);
-      el.removeEventListener('dragleave', onDragLeave);
-      el.removeEventListener('drop', onDrop);
-    };
-  }, []);
+  const handleDragOver = (e: React.DragEvent) => {
+    const types = Array.from(e.dataTransfer.types);
+    const isNote = types.includes('application/note-id');
+    const isResource = types.includes('application/resource-id');
+    if (!isNote && !isResource) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    if (!outerRef.current?.contains(e.relatedTarget as Node)) setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    const types = Array.from(e.dataTransfer.types);
+    const isNote = types.includes('application/note-id');
+    const isResource = types.includes('application/resource-id');
+    // Only handle note/resource drops — let folder reorder bubble to parent
+    if (!isNote && !isResource) { setIsDragOver(false); return; }
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+    const noteId = e.dataTransfer.getData('application/note-id') ?? '';
+    const resourceId = e.dataTransfer.getData('application/resource-id') ?? '';
+    const sourceFolderId = e.dataTransfer.getData('application/note-folder') ?? '';
+    if (noteId && sourceFolderId !== folder.id && onMoveNote) onMoveNote(noteId, folder.id);
+    if (resourceId && onMoveResource) onMoveResource(resourceId, folder.id);
+  };
 
   const allNotes = folder.notes || [];
   const notes = searchQuery
@@ -132,7 +122,12 @@ export const FolderItem = React.memo(function FolderItem({
   };
 
   return (
-    <div ref={outerRef}>
+    <div
+      ref={outerRef}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       {/* Folder row */}
       <div
         ref={headerRef}

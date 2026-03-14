@@ -972,6 +972,18 @@ export default function SubjectDetail() {
 
   // Move note between folders (drag & drop)
   const handleMoveNote = async (noteId: string, targetFolderId: string | null) => {
+    // Optimistic update — reflect the move immediately in local state
+    setNotes(prev => prev.map(n =>
+      n.id === noteId ? { ...n, folder_id: targetFolderId || undefined } : n
+    ));
+    // Auto-expand the target folder so the moved note is visible
+    if (targetFolderId) {
+      setExpandedFolders(prev => {
+        const next = new Set(prev);
+        next.add(targetFolderId);
+        return next;
+      });
+    }
     try {
       await updateNoteMutation.mutateAsync({
         id: noteId,
@@ -981,6 +993,8 @@ export default function SubjectDetail() {
       queryClient.invalidateQueries({ queryKey: ['folders', 'tree', subjectId] });
       toast.success(targetFolderId ? 'Nota movida para a pasta' : 'Nota movida para a raiz');
     } catch {
+      // Revert optimistic update by refetching
+      queryClient.invalidateQueries({ queryKey: ['notes', 'subject', subjectId] });
       toast.error('Erro ao mover nota');
     }
   };
@@ -1336,6 +1350,13 @@ export default function SubjectDetail() {
               >
                 <Upload className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span>Adicionar recurso</span>
+              </button>
+              <button
+                onClick={() => { htmlImportInputRef.current?.click(); setShowAddMenu(false); }}
+                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
+              >
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span>Importar HTML</span>
               </button>
             </div>
           </div>
