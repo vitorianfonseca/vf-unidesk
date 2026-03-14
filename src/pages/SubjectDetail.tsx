@@ -492,7 +492,7 @@ export default function SubjectDetail() {
     const noteFolder = findInTree(folderTree, noteFolderId);
     if (!noteFolder) return;
 
-    let rFolder = resourceFolders.find(f => f.name === noteFolder.name && !f.parent_id);
+    const rFolder = resourceFolders.find(f => f.name === noteFolder.name && !f.parent_id);
     if (!rFolder) {
       try {
         const newId = await createResourceFolder.mutateAsync({ subjectId: subjectId || '', name: noteFolder.name });
@@ -573,7 +573,7 @@ export default function SubjectDetail() {
     if (!subjectId || unifiedOrderLoadedRef.current) return;
     unifiedOrderLoadedRef.current = true;
     const saved = localStorage.getItem(`sidebar-order-${subjectId}`);
-    if (saved) try { setUnifiedOrder(JSON.parse(saved) as SidebarItemRef[]); } catch {}
+    if (saved) try { setUnifiedOrder(JSON.parse(saved) as SidebarItemRef[]); } catch (_) { /* ignore parse errors */ }
   }, [subjectId]);
 
   // Persist states

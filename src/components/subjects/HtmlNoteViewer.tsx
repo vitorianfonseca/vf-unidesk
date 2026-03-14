@@ -58,7 +58,7 @@ function injectOverrides(html: string): string {
         fix();
       }
     })();
-  <\/script>`;
+  </script>`;
 
   return html.includes('</body>')
     ? html.replace('</body>', `${script}</body>`)
