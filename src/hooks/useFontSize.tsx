@@ -14,10 +14,7 @@ export const fontSizeOptions: { value: FontSize; label: string }[] = [
   { value: 'large',  label: 'Grande' },
 ];
 
-// Migrate old values from 3-option system
 function migrateStoredValue(stored: string): FontSize {
-  if (stored === 'compact') return 'normal';
-  if (stored === 'normal') return 'large';
   if (stored === 'large') return 'large';
   return 'normal';
 }
