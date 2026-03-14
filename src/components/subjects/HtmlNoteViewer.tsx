@@ -35,14 +35,20 @@ function injectOverrides(html: string): string {
         sidebar.style.setProperty('right', '0', 'important');
         sidebar.style.setProperty('top', '0', 'important');
 
-        // Adjust main content
+        // Reserve space for fixed sidebar, then center main content
+        document.body.style.setProperty('margin-right', w + 'px', 'important');
+
         var main = document.querySelector('.main') ||
                    document.querySelector('[class*="main-content"]') ||
                    document.querySelector('main');
         if (main) {
-          main.style.setProperty('margin-left', '0', 'important');
-          main.style.setProperty('margin-right', w + 'px', 'important');
-          main.style.setProperty('max-width', '100%', 'important');
+          main.style.setProperty('margin-left', 'auto', 'important');
+          main.style.setProperty('margin-right', 'auto', 'important');
+          main.style.setProperty('max-width', '1100px', 'important');
+          main.style.setProperty('width', '100%', 'important');
+          main.style.setProperty('box-sizing', 'border-box', 'important');
+          main.style.setProperty('font-size', '18px', 'important');
+          main.style.setProperty('line-height', '1.7', 'important');
         }
       }
 
