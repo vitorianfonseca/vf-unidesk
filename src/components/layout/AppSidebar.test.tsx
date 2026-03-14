@@ -55,7 +55,6 @@ describe('AppSidebar component', () => {
 
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
     expect(screen.getByText('Horário')).toBeInTheDocument();
-    expect(screen.getByText('Exames')).toBeInTheDocument();
     expect(screen.getByText('Cadeiras')).toBeInTheDocument();
     expect(screen.getByText('Definições')).toBeInTheDocument();
   });

@@ -52,7 +52,7 @@ describe('foldersService', () => {
   });
 
   describe('getBySubject', () => {
-    it('should return folders for a subject ordered by name', async () => {
+    it('should return folders for a subject ordered by created_at', async () => {
       const mockFolders = [
         { id: 'f1', name: 'Alpha', subject_id: 'sub-1' },
         { id: 'f2', name: 'Beta', subject_id: 'sub-1' },
@@ -67,7 +67,7 @@ describe('foldersService', () => {
       expect(mockFrom).toHaveBeenCalledWith('folders');
       expect(chain.select).toHaveBeenCalledWith('*');
       expect(chain.eq).toHaveBeenCalledWith('subject_id', 'sub-1');
-      expect(chain.order).toHaveBeenCalledWith('name');
+      expect(chain.order).toHaveBeenCalledWith('created_at');
       expect(result).toEqual(mockFolders);
     });
 

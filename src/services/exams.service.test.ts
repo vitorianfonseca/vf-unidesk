@@ -319,8 +319,8 @@ describe('examsService', () => {
       expect(result).toEqual(completedExam);
     });
 
-    it('should mark an exam as completed even when grade is passed (grade is not stored in update)', async () => {
-      const completedExam = { ...mockExam, is_completed: true };
+    it('should mark an exam as completed and include grade when passed', async () => {
+      const completedExam = { ...mockExam, is_completed: true, grade: 18 };
 
       const mockSingle = vi.fn().mockResolvedValue({ data: completedExam, error: null });
       const mockSelect = vi.fn().mockReturnValue({ single: mockSingle });
@@ -333,9 +333,7 @@ describe('examsService', () => {
       const result = await examsService.markCompleted('exam-1', 18);
 
       expect(supabase.from).toHaveBeenCalledWith('exams');
-      // The actual implementation only sets is_completed: true,
-      // the grade parameter is not included in the update
-      expect(mockUpdate).toHaveBeenCalledWith({ is_completed: true });
+      expect(mockUpdate).toHaveBeenCalledWith({ is_completed: true, grade: 18 });
       expect(result).toEqual(completedExam);
     });
 
