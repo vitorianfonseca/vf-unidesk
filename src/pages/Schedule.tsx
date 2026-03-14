@@ -569,6 +569,7 @@ const Schedule = () => {
           else if (editingEvent?.category === 'delivery') navigate('/trabalhos');
         }}
         isSaving={createEventMutation.isPending || updateEventMutation.isPending}
+        subjects={subjects}
       />
 
       {/* Task Dialog */}

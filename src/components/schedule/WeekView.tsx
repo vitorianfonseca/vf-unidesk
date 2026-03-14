@@ -196,7 +196,7 @@ export function WeekView({
                         "flex items-start gap-3 p-3 rounded-xl border-l-2 cursor-pointer active:opacity-70 transition-opacity",
                         colors.border
                       )}
-                      style={{ backgroundColor: `hsl(var(--event-${evt.category}-bg) / 0.15)` }}
+                      style={{ backgroundColor: `hsl(var(--event-${evt.category}) / 0.12)` }}
                     >
                       <div className="text-xs text-muted-foreground pt-0.5 w-10 shrink-0">
                         {evt.startTime}
@@ -316,7 +316,7 @@ export function WeekView({
                           )}
                           style={{
                             height: `calc(${duration * 60}px - 8px)`,
-                            backgroundColor: `hsl(var(--event-${cls.category}-bg) / 0.55)`
+                            backgroundColor: `hsl(var(--event-${cls.category}) / 0.15)`
                           }}
                         >
                           <div className="flex flex-col h-full min-h-0">
@@ -367,7 +367,7 @@ export function WeekView({
                           style={{
                             height: `calc(${duration * 60}px - 8px)`,
                             top: classesStartingHere.length > 0 ? `${classesStartingHere.length * 64}px` : undefined,
-                            backgroundColor: `hsl(var(--event-${evt.category}-bg) / 0.15)`
+                            backgroundColor: `hsl(var(--event-${evt.category}) / 0.12)`
                           }}
                         >
                           <div className="flex flex-col h-full min-h-0">

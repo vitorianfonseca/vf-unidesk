@@ -13,6 +13,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { EventFormData, EventCategory, ClassType, ScheduleEvent, timeSlots, dayKeys } from "./types";
+import type { Subject } from "@/types/subjects";
 
 interface EventDialogProps {
   open: boolean;
@@ -30,6 +31,7 @@ interface EventDialogProps {
   onSwitchToEdit?: () => void;
   onNavigateToSource?: () => void;
   isSaving?: boolean;
+  subjects?: Subject[];
 }
 
 export function EventDialog({
@@ -48,6 +50,7 @@ export function EventDialog({
   onSwitchToEdit,
   onNavigateToSource,
   isSaving = false,
+  subjects = [],
 }: EventDialogProps) {
   // Freeze viewMode during close animation to prevent flash of edit form
   const [stableViewMode, setStableViewMode] = React.useState(viewMode);
@@ -98,7 +101,7 @@ export function EventDialog({
             <div className="flex items-center gap-2 mb-1">
               <div
                 className="w-2.5 h-2.5 rounded-full shrink-0"
-                style={{ backgroundColor: `hsl(var(--event-${editingEvent.category}-bg))` }}
+                style={{ backgroundColor: `hsl(var(--event-${editingEvent.category}))` }}
               />
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                 {categoryLabel}
@@ -175,6 +178,36 @@ export function EventDialog({
           <DialogTitle>{editingEvent ? t('schedule.editEvent') : t('schedule.addEvent')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 pt-4">
+          {subjects.length > 0 && (
+            <div className="space-y-2">
+              <Label>{language === 'pt' ? 'Cadeira (opcional)' : 'Subject (optional)'}</Label>
+              <Select
+                value=""
+                onValueChange={(id) => {
+                  const sub = subjects.find(s => s.id === id);
+                  if (!sub) return;
+                  setEventForm(prev => ({
+                    ...prev,
+                    title: sub.name,
+                    abbreviation: sub.abbreviation || sub.name.slice(0, 3).toUpperCase(),
+                    location: sub.room || prev.location,
+                    category: 'class' as EventCategory,
+                  }));
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={language === 'pt' ? 'Preencher a partir de uma cadeira…' : 'Fill from a subject…'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {subjects.map(s => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.abbreviation ? `${s.abbreviation} — ${s.name}` : s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>{t('schedule.eventTitle')}</Label>
