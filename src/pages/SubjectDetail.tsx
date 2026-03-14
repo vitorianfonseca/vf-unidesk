@@ -1327,7 +1327,7 @@ export default function SubjectDetail() {
         <div className="shrink-0 border-t border-border/30">
           <div
             className="overflow-hidden transition-all duration-200 ease-out"
-            style={{ maxHeight: showAddMenu ? '210px' : '0px', opacity: showAddMenu ? 1 : 0 }}
+            style={{ maxHeight: showAddMenu ? '280px' : '0px', opacity: showAddMenu ? 1 : 0 }}
           >
             <div className="border-b border-border/20">
               <button
