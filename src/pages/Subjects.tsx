@@ -21,7 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Folder, Plus, Search, ChevronRight, MoreVertical, Trash2, Edit, FileText, GraduationCap } from 'lucide-react';
+import { Folder, Plus, Search, ChevronRight, MoreVertical, Trash2, Edit, FileText, GraduationCap, GripVertical } from 'lucide-react';
 import { useSubjects, useCreateSubject, useDeleteSubject, useUpdateSubject } from '@/hooks/use-subjects';
 import { useSubjectNotes } from '@/hooks/use-notes';
 import { useSubjectGrades } from '@/hooks/use-grades';
@@ -32,7 +32,8 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/hooks/useTheme';
-import { useEffect, useMemo } from 'react';
+import { useColorTheme } from '@/hooks/useColorTheme';
+import { useMemo } from 'react';
 
 
 function SubjectCardStats({ subjectId }: { subjectId: string }) {
@@ -68,12 +69,17 @@ export default function Subjects() {
   const { toast } = useToast();
   const { confirm, confirmDialogJsx } = useConfirmDialog();
   const { resolvedTheme } = useTheme();
+  const { colorTheme, customColor } = useColorTheme();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreatingSubject, setIsCreatingSubject] = useState(false);
 
-  // Recalculate theme color when theme changes
-  const themeColor = useMemo(() => getCssColorAsHex('--primary'), [resolvedTheme]);
+  // Recalculate theme color when light/dark mode or color theme changes.
+  // For custom color, use state directly to avoid CSS timing issues.
+  const themeColor = useMemo(() => {
+    if (colorTheme === 'custom') return customColor;
+    return getCssColorAsHex('--primary');
+  }, [resolvedTheme, colorTheme, customColor]);
 
   const [newSubjectData, setNewSubjectData] = useState({
     name: '',
@@ -98,10 +104,47 @@ export default function Subjects() {
   const deleteSubject = useDeleteSubject();
   const updateSubject = useUpdateSubject();
 
-  const filteredSubjects = (subjects || []).filter(s =>
+  // Drag-to-reorder
+  const [subjectOrder, setSubjectOrder] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('subjectOrder') || '[]'); } catch { return []; }
+  });
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+
+  const orderedSubjects = useMemo(() => {
+    const all = subjects || [];
+    if (subjectOrder.length === 0) return all;
+    const idx = new Map(subjectOrder.map((id, i) => [id, i]));
+    return [...all].sort((a, b) => (idx.get(a.id) ?? 999) - (idx.get(b.id) ?? 999));
+  }, [subjects, subjectOrder]);
+
+  const filteredSubjects = orderedSubjects.filter(s =>
     s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.abbreviation.toLowerCase().includes(searchQuery.toLowerCase())
+    (s.abbreviation || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const handleSubjectDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleSubjectDragOver = (e: React.DragEvent, overId: string) => {
+    e.preventDefault();
+    if (!draggedId || draggedId === overId) return;
+    const all = subjects || [];
+    const base = subjectOrder.length > 0 ? subjectOrder : all.map(s => s.id);
+    const from = base.indexOf(draggedId);
+    const to = base.indexOf(overId);
+    if (from === -1 || to === -1) return;
+    const next = [...base];
+    next.splice(from, 1);
+    next.splice(to, 0, draggedId);
+    setSubjectOrder(next);
+  };
+
+  const handleSubjectDragEnd = () => {
+    localStorage.setItem('subjectOrder', JSON.stringify(subjectOrder));
+    setDraggedId(null);
+  };
 
   // Show error if database tables don't exist
   // Exibir erro real do Supabase, mas permitir criar cadeira se for só "tabela vazia"
@@ -276,15 +319,21 @@ export default function Subjects() {
               return (
               <Card
                 key={subject.id}
+                draggable
+                onDragStart={(e) => handleSubjectDragStart(e, subject.id)}
+                onDragOver={(e) => handleSubjectDragOver(e, subject.id)}
+                onDragEnd={handleSubjectDragEnd}
                 className="p-4 cursor-pointer group animate-fade-in transition-[box-shadow,background-color,border-color,transform] duration-200 ease-out hover:shadow-md hover:bg-muted hover:-translate-y-0.5"
                 style={{
                   animationDelay: `${index * 30}ms`,
                   animationFillMode: 'backwards',
                   borderLeft: `3px solid ${subjectColor}`,
+                  opacity: draggedId === subject.id ? 0.4 : 1,
                 }}
                 onClick={() => navigate(`/cadeiras/${subject.slug}`)}
               >
                 <div className="flex items-start gap-3">
+                  <GripVertical className="h-4 w-4 shrink-0 mt-1 text-muted-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab" onClick={e => e.stopPropagation()} />
                   <div
                     className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 group-hover:scale-110 bg-secondary text-muted-foreground"
                   >
