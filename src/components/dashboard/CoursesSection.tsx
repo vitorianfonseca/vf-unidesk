@@ -131,7 +131,7 @@ export function CoursesSection() {
           </Button>
         </div>
       ) : (
-        <div className="flex gap-4 overflow-x-auto pb-1 -mb-1 snap-x snap-mandatory scrollbar-none">
+        <div className="flex gap-4 overflow-x-auto py-2 -my-2 snap-x snap-mandatory scrollbar-none">
           {displaySubjects.map((subject, index) => (
             <a key={subject.id} href={`/cadeiras/${subject.slug}`} style={{ textDecoration: 'none' }} className="flex-none w-72 snap-start">
               <CourseCard
