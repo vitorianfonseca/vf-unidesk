@@ -214,10 +214,10 @@ export function BugReportButton() {
       <button
         onClick={handleOpen}
         title="Reportar um problema"
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 text-[13px] font-medium select-none"
+        className="fixed bottom-6 left-4 sm:left-auto sm:right-6 z-40 flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 text-[13px] font-medium select-none"
       >
         <Bug className="h-3.5 w-3.5" />
-        Reportar bug
+        <span className="hidden sm:inline">Reportar bug</span>
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>

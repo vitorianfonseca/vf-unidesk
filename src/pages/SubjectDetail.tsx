@@ -1665,7 +1665,7 @@ export default function SubjectDetail() {
           {/* Mobile empty state — no duplicate list, sidebar handles navigation */}
           {/* Mobile empty state — same welcome card as desktop */}
           {isMobile && !selectedId && !selectedResourceId && activeContent !== 'lixo' && (
-            <div className="absolute inset-0 z-20 bg-muted/30 overflow-y-auto">
+            <div className="absolute inset-0 z-20 bg-background overflow-y-auto">
               <div className="p-4">
                 <section className="relative rounded-2xl overflow-hidden">
                   <div className="absolute inset-0">

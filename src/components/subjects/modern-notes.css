@@ -893,3 +893,35 @@
   background: hsl(var(--muted) / 0.5) !important;
   font-weight: 600;
 }
+
+/* ============================================================
+   MOBILE — flatten folder cards into clean list rows
+   ============================================================ */
+@media (max-width: 767px) {
+  .notion-item--folder {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 8px;
+    margin-bottom: 2px;
+    height: 44px;
+    border-left: 2px solid transparent;
+  }
+
+  .notion-item--folder:hover {
+    background: hsl(var(--foreground) / 0.05);
+  }
+
+  .notion-item--folder:active {
+    background: hsl(var(--foreground) / 0.08);
+  }
+
+  .notion-item--selected.notion-item--folder {
+    background: hsl(var(--primary) / 0.07) !important;
+    border-left-color: hsl(var(--primary));
+  }
+
+  .notion-item--note {
+    height: 40px;
+    margin-bottom: 1px;
+  }
+}

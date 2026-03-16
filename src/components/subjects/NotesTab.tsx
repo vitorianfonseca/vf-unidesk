@@ -326,30 +326,6 @@ export function NotesTab({
                 uploadFile={uploadNoteImage}
                 onReady={handle => { editorHandleRef.current = handle; }}
               />
-              {/* Sub-pages */}
-              {(() => {
-                const subPages = childNotesByParent.get(selectedNote.id) ?? [];
-                if (subPages.length === 0 && !onCreateSubPage) return null;
-                return (
-                  <div className="px-4 pb-10 pt-4 border-t border-border/30 mt-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/40 mb-3">Sub-páginas</p>
-                    <div className="space-y-0.5">
-                      {subPages.map(sp => (
-                        <button key={sp.id} onClick={() => onNoteSelect(sp.id)} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-secondary/70 transition-colors group">
-                          <File className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-foreground/60" />
-                          <span className="text-[14px] font-medium text-foreground/75 group-hover:text-foreground truncate">{sp.title || 'Sem título'}</span>
-                        </button>
-                      ))}
-                      {!editorReadMode && onCreateSubPage && (
-                        <button onClick={() => onCreateSubPage(selectedNote.id)} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-secondary/50 transition-colors group">
-                          <Plus className="h-4 w-4 shrink-0 text-muted-foreground/30 group-hover:text-muted-foreground" />
-                          <span className="text-[14px] text-muted-foreground/40 group-hover:text-muted-foreground">Nova sub-página</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
           )}
         </div>
@@ -359,49 +335,34 @@ export function NotesTab({
     // List view — no note selected, show the notes sidebar full-screen
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        {/* Sidebar header */}
-        <div className="h-11 flex items-stretch px-2 border-b border-border/40 bg-card shrink-0">
-          <div className="flex items-center flex-1 gap-1 p-1">
-            <button
-              onClick={() => onTabChange?.('notas')}
-              className={cn(
-                "flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded text-[14px] font-semibold transition-all duration-150",
-                activeTab === 'notas'
-                  ? "bg-foreground/[0.07] text-foreground"
-                  : "text-foreground/40 hover:text-foreground/65 hover:bg-foreground/[0.04]"
-              )}
-            >
-              <FileText className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-              Páginas
-            </button>
-          </div>
-          {activeTab === 'notas' && !isReadMode && (
-            <div className="flex items-center gap-0.5 pr-1">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="h-6 w-6 flex items-center justify-center rounded text-foreground/35 hover:text-foreground hover:bg-foreground/[0.06] transition-colors" title="Nova nota ou pasta">
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
-                  <DropdownMenuItem onClick={() => onCreateNote()}>
-                    <FileText className="mr-2 h-3.5 w-3.5" />
-                    Nova nota
+        {/* Slim notes header — just label + add button */}
+        <div className="h-10 flex items-center justify-between px-4 border-b border-border/30 shrink-0">
+          <span className="text-[13px] font-semibold uppercase tracking-widest text-muted-foreground/50">Notas</span>
+          {!isReadMode && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors" title="Nova nota ou pasta">
+                  <Plus className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem onClick={() => onCreateNote()}>
+                  <FileText className="mr-2 h-3.5 w-3.5" />
+                  Nova nota
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onCreateFolder(null)}>
+                  <FolderPlus className="mr-2 h-3.5 w-3.5" />
+                  Nova pasta
+                </DropdownMenuItem>
+                {onImportHtmlFile && (<>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => htmlInputRef.current?.click()}>
+                    <Upload className="mr-2 h-3.5 w-3.5" />
+                    Importar HTML
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onCreateFolder(null)}>
-                    <FolderPlus className="mr-2 h-3.5 w-3.5" />
-                    Nova pasta
-                  </DropdownMenuItem>
-                  {onImportHtmlFile && (<>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => htmlInputRef.current?.click()}>
-                      <Upload className="mr-2 h-3.5 w-3.5" />
-                      Importar HTML
-                    </DropdownMenuItem>
-                  </>)}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+                </>)}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
 
@@ -726,43 +687,6 @@ export function NotesTab({
                       onReady={handle => { editorHandleRef.current = handle; }}
                     />
 
-                    {/* Sub-pages section — shown when this note has child pages */}
-                    {(() => {
-                      const subPages = childNotesByParent.get(selectedNote.id) ?? [];
-                      if (subPages.length === 0 && !onCreateSubPage) return null;
-                      return (
-                        <div className="px-[7.5%] pb-10 pt-4 border-t border-border/30 mt-4">
-                          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/40 mb-3">
-                            Sub-páginas
-                          </p>
-                          <div className="space-y-0.5">
-                            {subPages.map(sp => (
-                              <button
-                                key={sp.id}
-                                onClick={() => onNoteSelect(sp.id)}
-                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-secondary/70 transition-colors group"
-                              >
-                                <File className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-foreground/60" />
-                                <span className="text-[14px] font-medium text-foreground/75 group-hover:text-foreground truncate">
-                                  {sp.title || 'Sem título'}
-                                </span>
-                              </button>
-                            ))}
-                            {!editorReadMode && onCreateSubPage && (
-                              <button
-                                onClick={() => onCreateSubPage(selectedNote.id)}
-                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left hover:bg-secondary/50 transition-colors group"
-                              >
-                                <Plus className="h-4 w-4 shrink-0 text-muted-foreground/30 group-hover:text-muted-foreground" />
-                                <span className="text-[14px] text-muted-foreground/40 group-hover:text-muted-foreground">
-                                  Nova sub-página
-                                </span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })()}
                   </div>
 
                   {/* Table of Contents — always visible */}
