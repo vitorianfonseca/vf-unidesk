@@ -1431,19 +1431,20 @@ export default function SubjectDetail() {
         </div>
         {/* Mobile top bar — hamburger + subject name */}
         {isMobile && (
-          <div className="h-11 border-b border-border bg-card/80 backdrop-blur-sm flex items-center gap-3 px-4 shrink-0 sticky top-0 z-10">
-            <button
-              onClick={() => setMobileSidebarOpen(true)}
-              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
-            </button>
-            <h1 className="font-semibold text-sm truncate flex-1">{subject?.name || 'Cadeira'}</h1>
+          <div className="h-11 border-b border-border bg-card/80 backdrop-blur-sm flex items-center gap-2 px-3 shrink-0 sticky top-0 z-10">
             <button
               onClick={() => navigate('/cadeiras')}
-              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+              className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors text-sm font-medium shrink-0"
             >
               <ArrowLeft className="h-4 w-4" />
+              <span>Cadeiras</span>
+            </button>
+            <h1 className="font-semibold text-sm truncate flex-1 text-center">{subject?.name || 'Cadeira'}</h1>
+            <button
+              onClick={() => setMobileSidebarOpen(true)}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors shrink-0"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
             </button>
           </div>
         )}
@@ -1660,6 +1661,26 @@ export default function SubjectDetail() {
               </div>
             )}
           </div>
+
+          {/* Mobile empty state — no duplicate list, sidebar handles navigation */}
+          {isMobile && !selectedId && !selectedResourceId && activeContent !== 'lixo' && (
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-background px-6 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center">
+                <BookOpen className="h-7 w-7 text-muted-foreground/40" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground/70 mb-1">Nenhuma nota aberta</p>
+                <p className="text-xs text-muted-foreground">Abre o menu lateral para selecionar uma nota ou recurso.</p>
+              </div>
+              <button
+                onClick={() => setMobileSidebarOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+                Abrir menu
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
