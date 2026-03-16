@@ -1663,22 +1663,53 @@ export default function SubjectDetail() {
           </div>
 
           {/* Mobile empty state — no duplicate list, sidebar handles navigation */}
+          {/* Mobile empty state — same welcome card as desktop */}
           {isMobile && !selectedId && !selectedResourceId && activeContent !== 'lixo' && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center">
-                <BookOpen className="h-7 w-7 text-muted-foreground/40" />
+            <div className="absolute inset-0 z-20 bg-muted/30 overflow-y-auto">
+              <div className="p-4">
+                <section className="relative rounded-2xl overflow-hidden">
+                  <div className="absolute inset-0">
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background: `
+                          radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%),
+                          radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%),
+                          linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)
+                        `
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
+                  </div>
+                  <div className="relative px-5 py-6">
+                    <p className="text-muted-foreground mb-1 text-sm">O teu espaço de estudo</p>
+                    <h2 className="text-2xl font-semibold text-foreground mb-3">Notas & Recursos</h2>
+                    <p className="text-muted-foreground text-sm leading-relaxed mb-5">
+                      Cria notas com texto formatado, blocos de código e equações. Guarda também ficheiros, PDFs e slides como recursos da cadeira.
+                    </p>
+                    <div className="flex flex-wrap gap-2 mb-5">
+                      {['Texto rico & cabeçalhos', 'Código & equações', 'PDFs & slides', 'Organização em pastas'].map(feat => (
+                        <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-foreground/60 text-xs">
+                          <span className="w-1 h-1 rounded-full bg-primary/60 shrink-0" />
+                          {feat}
+                        </span>
+                      ))}
+                    </div>
+                    {!isReadMode && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Button size="sm" onClick={() => createNote()} className="h-10 px-5 text-[0.9375rem]">
+                          <Plus className="h-4 w-4 mr-1.5" />
+                          Nova nota
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setShowResourceUpload(true)} className="h-10 px-5 text-[0.9375rem]">
+                          <Plus className="h-4 w-4 mr-1.5" />
+                          Adicionar recurso
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </section>
               </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground/70 mb-1">Nenhuma nota aberta</p>
-                <p className="text-xs text-muted-foreground">Abre o menu lateral para selecionar uma nota ou recurso.</p>
-              </div>
-              <button
-                onClick={() => setMobileSidebarOpen(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
-                Abrir menu
-              </button>
             </div>
           )}
         </div>
