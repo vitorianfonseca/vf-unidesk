@@ -5,7 +5,7 @@ import { GripVertical, BookOpen, FileText, ChevronLeft, ChevronRight } from "luc
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { ScheduleEvent, timeSlots, categoryColors, dayKeys } from "./types";
+import { ScheduleEvent, timeSlots, categoryColors, dayKeys, cleanEventTitle } from "./types";
 
 interface WeekViewProps {
   weekDays: Date[];
@@ -202,7 +202,7 @@ export function WeekView({
                         {evt.startTime}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm truncate">{evt.title}</p>
+                        <p className="font-semibold text-sm truncate">{cleanEventTitle(evt.title)}</p>
                         {evt.location && (
                           <p className="text-xs text-muted-foreground truncate mt-0.5">{evt.location}</p>
                         )}

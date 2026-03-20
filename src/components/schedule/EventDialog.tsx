@@ -12,7 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { EventFormData, EventCategory, ClassType, ScheduleEvent, timeSlots, dayKeys } from "./types";
+import { EventFormData, EventCategory, ClassType, ScheduleEvent, timeSlots, dayKeys, cleanEventTitle } from "./types";
 import type { Subject } from "@/types/subjects";
 
 interface EventDialogProps {
@@ -112,7 +112,7 @@ export function EventDialog({
                 </Badge>
               )}
             </div>
-            <DialogTitle className="text-lg leading-snug">{editingEvent.title}</DialogTitle>
+            <DialogTitle className="text-lg leading-snug">{cleanEventTitle(editingEvent.title)}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-3 py-2">

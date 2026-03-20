@@ -37,6 +37,15 @@ export interface EventFormData {
   recurring: boolean;
 }
 
+/** Strip iCal-style prefixes like "Aula – \nSUBJECT (PL1)" → "SUBJECT (PL1)" */
+export function cleanEventTitle(title: string): string {
+  // Unescape iCal literal \n sequences
+  let s = title.replace(/\\n/gi, ' ').replace(/\n/g, ' ').trim();
+  // Remove leading segment before first " - " or " – " (e.g. "Aula - ", "Exame – ")
+  const cleaned = s.replace(/^[^–\-]+\s*[-–]\s+/, '').trim();
+  return cleaned || s;
+}
+
 // 30-minute slots from 08:00 to 23:30, then 00:00
 export const timeSlots = (() => {
   const slots: string[] = [];
