@@ -40,9 +40,9 @@ export interface EventFormData {
 /** Strip iCal-style prefixes like "Aula – \nSUBJECT (PL1)" → "SUBJECT (PL1)" */
 export function cleanEventTitle(title: string): string {
   // Unescape iCal literal \n sequences
-  let s = title.replace(/\\n/gi, ' ').replace(/\n/g, ' ').trim();
+  const s = title.replace(/\\n/gi, ' ').replace(/\n/g, ' ').trim();
   // Remove leading segment before first " - " or " – " (e.g. "Aula - ", "Exame – ")
-  const cleaned = s.replace(/^[^–\-]+\s*[-–]\s+/, '').trim();
+  const cleaned = s.replace(/^[^–-]+\s*[-–]\s+/, '').trim();
   return cleaned || s;
 }
 
