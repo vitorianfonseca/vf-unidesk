@@ -377,6 +377,7 @@
    EDITOR CONTENT AREA
    ============================================================ */
 
+.modern-editor-content { will-change: scroll-position; }
 .modern-editor-content::-webkit-scrollbar { width: 4px; }
 .modern-editor-content::-webkit-scrollbar-track { background: transparent; }
 .modern-editor-content::-webkit-scrollbar-thumb {

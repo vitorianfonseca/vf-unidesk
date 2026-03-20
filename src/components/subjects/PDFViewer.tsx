@@ -454,7 +454,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
       <div className="flex-1 min-h-0 flex overflow-hidden relative modern-editor-content !p-0">
 
         {/* ── Floating annotation toolbar ──────────────────────────────────── */}
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-0.5 bg-card/95 backdrop-blur-sm border border-border/40 shadow-lg rounded-xl p-1.5">
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-0.5 bg-card border border-border/40 shadow-lg rounded-xl p-1.5">
           {/* Eraser */}
           <button
             className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
@@ -808,7 +808,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
                       </div>
                     )}
 
-                    <span className="absolute bottom-3 right-4 text-[11px] text-muted-foreground/70 bg-card/90 backdrop-blur-sm px-2.5 py-1 rounded-md font-medium z-10">
+                    <span className="absolute bottom-3 right-4 text-[11px] text-muted-foreground/70 bg-card px-2.5 py-1 rounded-md font-medium z-10">
                       {pageNum} / {numPages}
                     </span>
                   </div>
