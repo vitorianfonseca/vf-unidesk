@@ -203,6 +203,24 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
       .filter(r => r.w > 0.001 && r.h > 0.001);
     if (!annRects.length) return;
 
+    // Auto-apply when a highlight/underline tool is pre-selected
+    if (activeTool === 'highlight' || activeTool === 'underline') {
+      const { solid, bg } = resolveColor();
+      mutateAnns(prev => [...prev, {
+        id: crypto.randomUUID(),
+        pageNumber,
+        type: activeTool,
+        rects: annRects,
+        color: activeColor,
+        solidColor: solid,
+        bgColor: bg,
+        text: sel.toString(),
+        font: 'normal',
+      }]);
+      sel.removeAllRanges();
+      return;
+    }
+
     const lastR = clientRects[clientRects.length - 1];
     setPendingSel({
       pageNum: pageNumber,
@@ -211,7 +229,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
       tbX: Math.min(lastR.right, window.innerWidth - 240),
       tbY: lastR.top,
     });
-  }, [activeTool]);
+  }, [activeTool, activeColor, resolveColor, mutateAnns]);
 
   const applyPending = useCallback((type: 'highlight' | 'underline', color: AnnColor, hex?: string) => {
     if (!pendingSel) return;
@@ -446,6 +464,24 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           >
             <Eraser className="h-3.5 w-3.5" />
           </button>
+          {/* Highlight tool */}
+          <button
+            className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
+              activeTool === 'highlight' ? "bg-primary/10 text-primary" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
+            onClick={() => setActiveTool(prev => prev === 'highlight' ? null : 'highlight')}
+            title="Realçar texto"
+          >
+            <Highlighter className="h-3.5 w-3.5" style={activeTool === 'highlight' ? { color: previewSolid } : undefined} />
+          </button>
+          {/* Underline tool */}
+          <button
+            className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
+              activeTool === 'underline' ? "bg-primary/10 text-primary" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
+            onClick={() => setActiveTool(prev => prev === 'underline' ? null : 'underline')}
+            title="Sublinhar texto"
+          >
+            <UnderlineIcon className="h-3.5 w-3.5" style={activeTool === 'underline' ? { color: previewSolid } : undefined} />
+          </button>
           {/* Note tool */}
           <button
             className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
@@ -474,8 +510,8 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           )}
-          {/* Color dots — visible when note tool is active */}
-          {activeTool === 'note' && (
+          {/* Color dots — visible when annotation tool is active */}
+          {(activeTool === 'note' || activeTool === 'highlight' || activeTool === 'underline') && (
             <>
               <div className="w-4 h-px bg-border/40 my-0.5" />
               {(Object.keys(PRESET_COLORS) as Exclude<AnnColor, 'custom'>[]).map(c => (
