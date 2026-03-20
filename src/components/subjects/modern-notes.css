@@ -846,9 +846,11 @@
   margin: 0.5em 0 !important;
 }
 
-/* Cursor — use primary colour instead of BlockNote default */
-.bn-editor .ProseMirror {
-  caret-color: hsl(var(--primary));
+/* Cursor — force visible caret (Windows Chrome/Edge ignore caret-color without !important
+   when BlockNote sets color-scheme:dark on the container) */
+.bn-editor .ProseMirror,
+.bn-editor [contenteditable="true"] {
+  caret-color: hsl(var(--foreground)) !important;
 }
 
 /* Placeholder — make it more visible */
