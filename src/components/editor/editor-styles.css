@@ -1,7 +1,7 @@
 /* BlockNote Editor Custom Styles - Notion-like Theme */
 
 .blocknote-editor-wrapper {
-  @apply w-full min-h-[500px] bg-background;
+  @apply w-full min-h-[500px] bg-card;
 }
 
 /* Read-only mode - hide all editing UI and disable interaction */
@@ -41,14 +41,14 @@
 
 /* Main editor container */
 .bn-container {
-  @apply bg-background text-foreground;
+  @apply bg-card text-foreground;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
 }
 
 /* Editor content area */
 .bn-editor {
-  @apply bg-background;
+  @apply bg-card;
   padding: 24px 56px;
   min-height: 500px;
 }
@@ -132,14 +132,12 @@
   color: var(--shiki-dark);
 }
 
-/* Quotes */
-.bn-block-content[data-content-type="blockquote"] {
-  @apply border-l-4 border-primary pl-4 italic text-muted-foreground;
-}
+/* Quotes — handled by modern-notes.css */
 
 /* Side menu (drag handle and plus button) */
 .bn-side-menu {
   @apply text-muted-foreground;
+  transform: translateY(-3px);
 }
 
 .bn-side-menu-button {

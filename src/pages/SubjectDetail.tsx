@@ -133,7 +133,7 @@ export default function SubjectDetail() {
 
   const [notes, setNotes] = useState<LocalNote[]>([]);
   const [selectedId, setSelectedId] = useState<string>(() => {
-    return localStorage.getItem(`selectedNote-${subjectId}`) || '';
+    return localStorage.getItem(`selectedNote-${slug}`) || '';
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [isReadMode, setIsReadMode] = useState(false);
@@ -141,14 +141,14 @@ export default function SubjectDetail() {
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderParentId, setNewFolderParentId] = useState<string | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => {
-    const saved = localStorage.getItem(`expandedFolders-${subjectId}`);
+    const saved = localStorage.getItem(`expandedFolders-${slug}`);
     if (saved) {
       try { return new Set(JSON.parse(saved)); } catch { return new Set(); }
     }
     return new Set();
   });
   const [expandedNotes, setExpandedNotes] = useState<Set<string>>(() => {
-    const saved = localStorage.getItem(`expandedNotes-${subjectId}`);
+    const saved = localStorage.getItem(`expandedNotes-${slug}`);
     if (saved) {
       try { return new Set(JSON.parse(saved)); } catch { return new Set(); }
     }
@@ -187,7 +187,7 @@ export default function SubjectDetail() {
 
   // Active content state (what to show in the main area)
   const [activeContent, setActiveContent] = useState<'notas' | 'recursos' | 'lixo'>(() => {
-    const saved = localStorage.getItem(`subject-tab-${subjectId}`);
+    const saved = localStorage.getItem(`subject-tab-${slug}`);
     if (saved === 'recursos' || saved === 'lixo') return saved;
     return 'notas';
   });
@@ -291,7 +291,7 @@ export default function SubjectDetail() {
   const renameResourceFile = useRenameResourceFile();
   const reorderResourceFiles = useReorderResourceFiles();
   const [selectedResourceId, setSelectedResourceId] = useState<string | null>(() => {
-    return localStorage.getItem(`selectedResource-${subjectId}`) || null;
+    return localStorage.getItem(`selectedResource-${slug}`) || null;
   });
 
   // Unified tab list — holds both note tabs and resource tabs in order of opening
@@ -519,8 +519,7 @@ export default function SubjectDetail() {
 
   // Unified sidebar order — persists to localStorage; null = default order
   const [unifiedOrder, setUnifiedOrder] = useState<SidebarItemRef[] | null>(() => {
-    if (!subjectId) return null;
-    const saved = localStorage.getItem(`sidebar-order-${subjectId}`);
+    const saved = localStorage.getItem(`sidebar-order-${slug}`);
     if (saved) try { return JSON.parse(saved) as SidebarItemRef[]; } catch { return null; }
     return null;
   });
@@ -551,15 +550,15 @@ export default function SubjectDetail() {
 
   // Persist selected note
   useEffect(() => {
-    if (subjectId) localStorage.setItem(`selectedNote-${subjectId}`, selectedId);
-  }, [selectedId, subjectId]);
+    if (slug) localStorage.setItem(`selectedNote-${slug}`, selectedId);
+  }, [selectedId, slug]);
 
   // Persist selected resource
   useEffect(() => {
-    if (!subjectId) return;
-    if (selectedResourceId) localStorage.setItem(`selectedResource-${subjectId}`, selectedResourceId);
-    else localStorage.removeItem(`selectedResource-${subjectId}`);
-  }, [selectedResourceId, subjectId]);
+    if (!slug) return;
+    if (selectedResourceId) localStorage.setItem(`selectedResource-${slug}`, selectedResourceId);
+    else localStorage.removeItem(`selectedResource-${slug}`);
+  }, [selectedResourceId, slug]);
 
   // Clear saved resource if the file no longer exists (deleted in a previous session)
   useEffect(() => {
@@ -570,16 +569,16 @@ export default function SubjectDetail() {
   // Load unified order from localStorage when subjectId first becomes available
   const unifiedOrderLoadedRef = useRef(false);
   useEffect(() => {
-    if (!subjectId || unifiedOrderLoadedRef.current) return;
+    // sidebar-order is already loaded in the useState initializer via slug;
+    // this effect only runs once in case the initializer missed it (should not happen)
+    if (unifiedOrderLoadedRef.current) return;
     unifiedOrderLoadedRef.current = true;
-    const saved = localStorage.getItem(`sidebar-order-${subjectId}`);
-    if (saved) try { setUnifiedOrder(JSON.parse(saved) as SidebarItemRef[]); } catch (_) { /* ignore parse errors */ }
-  }, [subjectId]);
+  }, []);
 
   // Persist states
   useEffect(() => {
-    localStorage.setItem(`subject-tab-${subjectId}`, activeContent);
-  }, [activeContent, subjectId]);
+    if (slug) localStorage.setItem(`subject-tab-${slug}`, activeContent);
+  }, [activeContent, slug]);
 
   useEffect(() => {
     if (!remoteNotes || remoteNotes.length === 0) return;
@@ -612,6 +611,21 @@ export default function SubjectDetail() {
     return map;
   }, [notes]);
 
+  // Merge local notes state into folderTree so FolderItem always shows the latest titles
+  const mergedFolderTree = useMemo(() => {
+    const noteById = new Map(notes.map(n => [n.id, n]));
+    function mergeFolder(folder: any): any {
+      return {
+        ...folder,
+        notes: (folder.notes ?? []).map((fn: any) =>
+          noteById.has(fn.id) ? { ...fn, title: noteById.get(fn.id)!.title } : fn
+        ),
+        children: (folder.children ?? []).map(mergeFolder),
+      };
+    }
+    return folderTree.map(mergeFolder);
+  }, [folderTree, notes]);
+
   // Note folder names — used to hide matching resource folders from top level
   const noteFolderNames = useMemo(() => new Set(folderTree.map((f: any) => f.name as string)), [folderTree]);
 
@@ -640,9 +654,9 @@ export default function SubjectDetail() {
 
   // Persist unified order
   useEffect(() => {
-    if (!subjectId || !unifiedOrder) return;
-    localStorage.setItem(`sidebar-order-${subjectId}`, JSON.stringify(unifiedOrder));
-  }, [unifiedOrder, subjectId]);
+    if (!slug || !unifiedOrder) return;
+    localStorage.setItem(`sidebar-order-${slug}`, JSON.stringify(unifiedOrder));
+  }, [unifiedOrder, slug]);
 
   const reorderUnified = useCallback((dragged: SidebarItemRef, target: SidebarItemRef, pos: 'before' | 'after') => {
     setUnifiedOrder(prev => {
@@ -847,15 +861,17 @@ export default function SubjectDetail() {
 
   // Debounced persistence of expanded folder state to avoid blocking the UI on every toggle
   useEffect(() => {
+    if (!slug) return;
     const timer = setTimeout(() => {
-      localStorage.setItem(`expandedFolders-${subjectId}`, JSON.stringify([...expandedFolders]));
+      localStorage.setItem(`expandedFolders-${slug}`, JSON.stringify([...expandedFolders]));
     }, 400);
     return () => clearTimeout(timer);
-  }, [expandedFolders, subjectId]);
+  }, [expandedFolders, slug]);
 
   useEffect(() => {
+    if (!slug) return;
     const timer = setTimeout(() => {
-      localStorage.setItem(`expandedNotes-${subjectId}`, JSON.stringify([...expandedNotes]));
+      localStorage.setItem(`expandedNotes-${slug}`, JSON.stringify([...expandedNotes]));
     }, 400);
     return () => clearTimeout(timer);
   }, [expandedNotes, subjectId]);
@@ -1363,7 +1379,7 @@ export default function SubjectDetail() {
           <div className="flex items-center">
             <button
               onClick={() => setShowAddMenu(v => !v)}
-              className="flex-1 flex items-center gap-2 px-4 py-2.5 text-[14px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
+              className="flex-1 flex items-center gap-2 px-4 py-2.5 text-[15px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
             >
               <Plus className={cn("h-3.5 w-3.5 shrink-0 transition-transform duration-200", showAddMenu && "rotate-45")} />
               <span>Adicionar</span>
@@ -1378,7 +1394,7 @@ export default function SubjectDetail() {
           onClick={() => setActiveContent(activeContent === 'lixo' ? 'notas' : 'lixo')}
           title="Apagados"
           className={cn(
-            "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors duration-150 relative",
+            "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[14px] font-medium transition-colors duration-150 relative",
             activeContent === 'lixo'
               ? "text-foreground bg-foreground/[0.07]"
               : "text-muted-foreground/60 hover:text-foreground hover:bg-foreground/[0.05]"
@@ -1585,7 +1601,7 @@ export default function SubjectDetail() {
               onDeleteFolder={deleteFolder}
               onSeedDemoData={handleSeedDemoData}
               onMoveNote={handleMoveNote}
-              folderTree={folderTree}
+              folderTree={mergedFolderTree}
               expandedFolders={expandedFolders}
               toggleFolder={toggleFolder}
               expandedNotes={expandedNotes}

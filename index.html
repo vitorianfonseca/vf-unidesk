@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt" class="light">
+<html lang="pt">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -12,6 +12,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+    <script>
+      (function(){
+        var t=localStorage.getItem('theme')||'light';
+        var r=t==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;
+        document.documentElement.classList.add(r);
+      })();
+    </script>
     <title>Unidesk</title>
     <meta name="description" content="Unidesk - Plataforma académica para estudantes universitários. Gerencie cursos, exames e informações académicas num só lugar." />
     <meta name="author" content="Unidesk" />

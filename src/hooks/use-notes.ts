@@ -70,6 +70,7 @@ export const useUpdateNote = () => {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['notes', data.id] });
       queryClient.invalidateQueries({ queryKey: ['notes', 'subject', data.subject_id] });
+      queryClient.invalidateQueries({ queryKey: ['folders', 'tree', data.subject_id] });
     },
   });
 };

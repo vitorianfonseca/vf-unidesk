@@ -433,7 +433,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex overflow-hidden bg-[#f0f0f0] dark:bg-muted/30 relative">
+      <div className="flex-1 min-h-0 flex overflow-hidden relative modern-editor-content !p-0">
 
         {/* ── Floating annotation toolbar ──────────────────────────────────── */}
         <div className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-0.5 bg-card/95 backdrop-blur-sm border border-border/40 shadow-lg rounded-xl p-1.5">
@@ -464,6 +464,16 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           >
             <Undo2 className="h-3.5 w-3.5" />
           </button>
+          {/* Clear all */}
+          {annotations.length > 0 && (
+            <button
+              className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors"
+              onClick={() => mutateAnns(() => [])}
+              title="Limpar todas as anotações"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
           {/* Color dots — visible when note tool is active */}
           {activeTool === 'note' && (
             <>
@@ -530,9 +540,9 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
                 return (
                   <div
                     key={i}
-                    className="relative modern-pdf-page overflow-visible rounded-lg shadow-sm bg-white"
+                    className="relative modern-pdf-page overflow-visible rounded-lg bg-white"
                     data-page-number={pageNum}
-                    style={{ cursor: pageCursor }}
+                    style={{ cursor: pageCursor, boxShadow: '0 1px 4px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.05), 0 12px 36px rgba(0,0,0,0.05)' }}
                     onClick={e => {
                       if (activeTool === 'note' && !pendingNote) {
                         e.stopPropagation();

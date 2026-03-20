@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
-import { Plus, FolderPlus, FileText, File, Sparkles, ChevronLeft, ChevronRight, X, Upload, Download } from 'lucide-react';
+import { Plus, FolderPlus, FileText, File, Sparkles, ChevronLeft, ChevronRight, X, Upload, Download, FilePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
@@ -15,6 +15,7 @@ import type { HeadingItem, BlockEditorHandle } from '@/components/editor/BlockEd
 import { NoteItem } from './NoteItem';
 import { FolderItem } from './FolderItem';
 import { HtmlNoteViewer } from './HtmlNoteViewer';
+import type { HtmlNoteViewerHandle } from './HtmlNoteViewer';
 import { cn } from '@/lib/utils';
 import type { Json } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
@@ -120,7 +121,9 @@ export function NotesTab({
   const isMobile = useIsMobile();
   const editorReadMode = isReadMode;
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
+  const [activeHtmlHeadingId, setActiveHtmlHeadingId] = useState<string | null>(null);
   const editorHandleRef = useRef<BlockEditorHandle | null>(null);
+  const htmlViewerRef = useRef<HtmlNoteViewerHandle | null>(null);
 
   const handleExportMarkdown = async () => {
     if (!selectedNote || !editorHandleRef.current) return;
@@ -216,10 +219,14 @@ export function NotesTab({
     return () => observer.disconnect();
   }, [headings, selectedNote?.id]);
 
-  const scrollToHeading = (headingText: string) => {
+  const scrollToHeading = (headingId: string) => {
+    if (selectedNote?.content_type === 'html') {
+      htmlViewerRef.current?.scrollToHeading(headingId);
+      return;
+    }
     const headingEls = document.querySelectorAll('.bn-editor h1, .bn-editor h2, .bn-editor h3, .bn-editor h4');
     for (const h of headingEls) {
-      if (h.textContent?.trim() === headingText) {
+      if (h.textContent?.trim() === headingId) {
         h.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
@@ -308,7 +315,7 @@ export function NotesTab({
 
           {/* Editor content */}
           {selectedNote.content_type === 'html' ? (
-            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden" style={{background: `radial-gradient(ellipse 70% 60% at 110% -10%, hsl(var(--primary) / 0.18), transparent 55%), radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%), radial-gradient(ellipse 70% 60% at -10% 110%, hsl(var(--primary) / 0.18), transparent 55%), linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)`}}>
               <HtmlNoteViewer
                 html={(selectedNote.content as { html?: string } | null)?.html ?? ''}
                 noteId={selectedNote.id}
@@ -325,6 +332,7 @@ export function NotesTab({
                 onHeadingsChange={setHeadings}
                 uploadFile={uploadNoteImage}
                 onReady={handle => { editorHandleRef.current = handle; }}
+                onCreateSubPage={!isReadMode && onCreateSubPage ? () => onCreateSubPage(selectedNote.id) : undefined}
               />
             </div>
           )}
@@ -667,17 +675,71 @@ export function NotesTab({
 
             {selectedNote ? (
               selectedNote.content_type === 'html' ? (
-                <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-                  <HtmlNoteViewer
-                    html={(selectedNote.content as { html?: string } | null)?.html ?? ''}
-                    noteId={selectedNote.id}
-                    onUpdateHtml={(id, newHtml) => onUpdateNoteContent(id, { html: newHtml } as any)}
-                  />
+                <div className="flex-1 min-h-0 flex overflow-hidden">
+                  <div className="flex-1 overflow-y-auto modern-editor-content note-printable">
+                    <HtmlNoteViewer
+                      ref={htmlViewerRef}
+                      html={(selectedNote.content as { html?: string } | null)?.html ?? ''}
+                      noteId={selectedNote.id}
+                      onUpdateHtml={(id, newHtml) => onUpdateNoteContent(id, { html: newHtml } as any)}
+                      onHeadingsChange={setHeadings}
+                      onActiveHeadingChange={setActiveHtmlHeadingId}
+                    />
+                  </div>
+                  {/* Table of Contents */}
+                  <div className={cn(
+                    "shrink-0 border-l border-border/40 notes-toc bg-card flex flex-col overflow-hidden",
+                    "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                    tocCollapsed ? "w-8" : "w-56"
+                  )}>
+                    <div className="shrink-0 px-2 py-3 border-b border-border/30 flex items-center gap-2 min-w-[2rem]">
+                      <button
+                        onClick={() => setTocCollapsed(!tocCollapsed)}
+                        className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground/60 hover:text-foreground/80"
+                        title={tocCollapsed ? "Mostrar índice" : "Esconder índice"}
+                      >
+                        {tocCollapsed ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                      </button>
+                      <p className={cn("text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/70 flex-1 text-right whitespace-nowrap transition-opacity duration-200", tocCollapsed ? "opacity-0" : "opacity-100")}>
+                        Índice
+                      </p>
+                    </div>
+                    <nav className={cn("p-3 space-y-0.5 overflow-y-auto flex-1 transition-opacity duration-200", tocCollapsed ? "opacity-0 pointer-events-none" : "opacity-100")}>
+                      {headings.length === 0 ? (
+                        <p className="text-[13px] text-muted-foreground/75 text-center pt-4 leading-relaxed">
+                          Sem cabeçalhos<br />nesta nota
+                        </p>
+                      ) : headings.map((h) => {
+                        const isActive = activeHtmlHeadingId === h.id;
+                        return (
+                          <button
+                            key={h.id}
+                            onClick={() => scrollToHeading(h.id)}
+                            title={h.text}
+                            className={cn(
+                              "w-full text-left rounded-md py-1 px-2 transition-all duration-200",
+                              isActive
+                                ? "text-primary font-semibold"
+                                : "text-foreground/70 hover:text-foreground hover:bg-secondary/60",
+                              h.level === 1 && "text-[15px]",
+                              h.level === 2 && "text-[14px]",
+                              h.level === 3 && "text-[13px] opacity-80",
+                              h.level === 4 && "text-[12px] opacity-70"
+                            )}
+                            style={{ paddingLeft: `${(h.level - 1) * 10 + 8}px` }}
+                          >
+                            <span className="truncate block">{h.text}</span>
+                          </button>
+                        );
+                      })}
+                    </nav>
+                  </div>
                 </div>
               ) : (
                 <div className="flex-1 min-h-0 flex overflow-hidden">
                   {/* Scrollable canvas */}
                   <div className="flex-1 overflow-y-auto modern-editor-content note-printable">
+                  <div className="note-sheet">
                     <BlockEditor
                       key={selectedNote.id}
                       content={selectedNote.content}
@@ -685,8 +747,9 @@ export function NotesTab({
                       readOnly={editorReadMode}
                       onHeadingsChange={setHeadings}
                       onReady={handle => { editorHandleRef.current = handle; }}
+                      onCreateSubPage={!isReadMode && onCreateSubPage ? () => onCreateSubPage(selectedNote.id) : undefined}
                     />
-
+                  </div>
                   </div>
 
                   {/* Table of Contents — always visible */}
@@ -757,7 +820,7 @@ export function NotesTab({
                         className="absolute inset-0"
                         style={{
                           background: `
-                            radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%),
+                            radial-gradient(ellipse 70% 60% at 110% -10%, hsl(var(--primary) / 0.18), transparent 55%),
                             radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%),
                             linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)
                           `
