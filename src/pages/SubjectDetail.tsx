@@ -1615,6 +1615,7 @@ export default function SubjectDetail() {
               activeTab='notas'
               onTabChange={setActiveContent as (tab: 'notas' | 'avaliacoes') => void}
               hideSidebar
+              hideTabBar
               hideSubjectBar
               subjectName={subject?.name}
               onUploadResource={() => setShowResourceUpload(true)}
