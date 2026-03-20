@@ -1,15 +1,19 @@
 import { useMemo, useEffect, useRef, useCallback } from 'react';
-import { useCreateBlockNote } from '@blocknote/react';
+import { useCreateBlockNote, SuggestionMenuController, getDefaultReactSlashMenuItems } from '@blocknote/react';
+import type { DefaultReactSuggestionItem } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import { BlockNoteSchema, defaultBlockSpecs, createCodeBlockSpec, createExtension } from '@blocknote/core';
 import type { Block, PartialBlock } from '@blocknote/core';
 import { createHighlighter } from 'shiki';
 import { createHighlightPlugin } from 'prosemirror-highlight';
 import { createParser } from 'prosemirror-highlight/shiki';
+import { Code, FileText } from 'lucide-react';
 import '@blocknote/core/fonts/inter.css';
 import '@blocknote/mantine/style.css';
+import './editor-styles.css';
 import { useTheme } from '@/hooks/useTheme';
 import type { Json } from '@/integrations/supabase/types';
+import { monacoCodeBlockSpec } from './MonacoCodeBlock';
 
 // ─── Shiki-enhanced Code Block ────────────────────────────────────────────────
 
@@ -47,7 +51,7 @@ const shikiCodeBlock = createCodeBlockSpec({
 });
 
 const editorSchema = BlockNoteSchema.create({
-  blockSpecs: { ...defaultBlockSpecs, codeBlock: shikiCodeBlock },
+  blockSpecs: { ...defaultBlockSpecs, codeBlock: shikiCodeBlock, monacoCodeBlock: monacoCodeBlockSpec() },
 });
 
 // ─── Dual-theme Shiki extension ───────────────────────────────────────────────
@@ -101,6 +105,7 @@ interface BlockEditorProps {
   onHeadingsChange?: (headings: HeadingItem[]) => void;
   uploadFile?: (file: File) => Promise<string>;
   onReady?: (handle: BlockEditorHandle) => void;
+  onCreateSubPage?: () => void;
 }
 
 // ─── Minimal TipTap JSON type (for converting legacy content) ─────────────────
@@ -219,7 +224,7 @@ function extractHeadingsFromBlocks(blocks: Block[]): HeadingItem[] {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function BlockEditor({ content, onChange, readOnly = false, onHeadingsChange, uploadFile, onReady }: BlockEditorProps) {
+export function BlockEditor({ content, onChange, readOnly = false, onHeadingsChange, uploadFile, onReady, onCreateSubPage }: BlockEditorProps) {
   const { resolvedTheme } = useTheme();
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -277,6 +282,38 @@ export function BlockEditor({ content, onChange, readOnly = false, onHeadingsCha
     onHeadingsRef.current?.(extractHeadingsFromBlocks(editor.document));
   }, [editor]);
 
+  const getSlashMenuItems = useCallback(async (_query: string): Promise<DefaultReactSuggestionItem[]> => {
+    const defaults = getDefaultReactSlashMenuItems(editor);
+    const filtered = defaults.filter(item => (item as any).key !== 'page');
+
+    const monacoItem: DefaultReactSuggestionItem = {
+      title: 'Código Monaco',
+      onItemClick: () => {
+        editor.insertBlocks(
+          [{ type: 'monacoCodeBlock' as any }],
+          editor.getTextCursorPosition().block,
+          'after'
+        );
+      },
+      subtext: 'Editor de código com IntelliSense (VSCode)',
+      group: 'Básicos',
+      icon: <Code size={18} />,
+      aliases: ['code', 'monaco', 'vscode', 'codigo'],
+    };
+
+    if (!onCreateSubPage) return [...filtered, monacoItem];
+
+    const pageItem: DefaultReactSuggestionItem = {
+      title: 'Página',
+      onItemClick: () => onCreateSubPage(),
+      subtext: 'Cria uma sub-página ligada a esta nota',
+      group: 'Básicos',
+      icon: <FileText size={18} />,
+      aliases: ['page', 'pagina', 'subpagina', 'sub'],
+    };
+    return [...filtered, monacoItem, pageItem];
+  }, [editor, onCreateSubPage]);
+
   return (
     <BlockNoteView
       editor={editor}
@@ -284,6 +321,12 @@ export function BlockEditor({ content, onChange, readOnly = false, onHeadingsCha
       theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
       onChange={handleChange}
       className="bn-app-editor"
-    />
+      slashMenu={false}
+    >
+      <SuggestionMenuController
+        triggerCharacter="/"
+        getItems={getSlashMenuItems}
+      />
+    </BlockNoteView>
   );
 }

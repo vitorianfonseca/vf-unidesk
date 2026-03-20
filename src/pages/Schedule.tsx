@@ -6,13 +6,17 @@ import { useAssignments } from "@/hooks/use-assignments";
 import { useSubjects } from "@/hooks/use-subjects";
 import { useAcademicEvents, useCreateAcademicEvent, useUpdateAcademicEvent, useDeleteAcademicEvent } from "@/hooks/use-academic-events";
 import type { EventType } from "@/services/academic-events.service";
+import { academicEventsService } from "@/services/academic-events.service";
+import * as icalService from "@/services/ical.service";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Calendar, ChevronLeft, ChevronRight, Plus, CalendarDays, LayoutGrid } from "lucide-react";
-import { useState, useCallback, DragEvent, useMemo } from "react";
+import { Calendar, CalendarSync, ChevronLeft, ChevronRight, Download, Plus, CalendarDays, LayoutGrid, RefreshCw } from "lucide-react";
+import { useState, useCallback, useEffect, useRef, DragEvent, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { format, startOfWeek, addDays, addWeeks, subWeeks, addMonths, subMonths, parseISO, differenceInDays } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -37,6 +41,7 @@ const Schedule = () => {
   const { t, language } = useLanguage();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { confirm, confirmDialogJsx } = useConfirmDialog();
   const { exams } = useExams();
   const { assignments } = useAssignments();
@@ -160,6 +165,116 @@ const Schedule = () => {
   // Drag state
   const [draggedEvent, setDraggedEvent] = useState<ScheduleEvent | null>(null);
 
+  // iCal state
+  const [isIcalDialogOpen, setIsIcalDialogOpen] = useState(false);
+  const [icalUrl, setIcalUrl] = useState(() => icalService.getStoredUrl() || '');
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [lastSyncTime, setLastSyncTime] = useState<number | null>(() => icalService.getLastSynced());
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-sync on page open if URL saved and >1h since last sync
+  useEffect(() => {
+    const url = icalService.getStoredUrl();
+    const lastSync = icalService.getLastSynced();
+    if (url && (!lastSync || Date.now() - lastSync > 60 * 60 * 1000)) {
+      performIcalSync(url, true);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const performIcalSync = useCallback(async (url: string, silent = false) => {
+    if (!url.trim()) return;
+    setIsSyncing(true);
+    try {
+      // Step 1: fetch from edge function
+      const parsed = await icalService.syncFromUrl(url);
+      if (!silent) toast.info(`Recebidos ${parsed.length} eventos, a guardar...`);
+
+      // Step 2: delete existing iCal events (single query)
+      const existing = academicEvents.filter(e => icalService.isICalEvent(e));
+      await Promise.all(existing.map(e => academicEventsService.delete(e.id)));
+
+      // Step 3: insert in batches of 20 to avoid overwhelming connections
+      const extractAbbrev = (title: string) => {
+        // "Aula - SI (PL4) - LDA.DEI" → "SI"
+        const parts = title.split(/\s*[-–]\s*/);
+        if (parts.length >= 2) {
+          const sub = parts[1].split(/[\s(]/)[0].trim();
+          if (sub && sub.length >= 2 && sub.length <= 6) return sub.toUpperCase();
+        }
+        return title.slice(0, 4).toUpperCase();
+      };
+
+      const BATCH = 20;
+      for (let i = 0; i < parsed.length; i += BATCH) {
+        await Promise.all(parsed.slice(i, i + BATCH).map(ev =>
+          academicEventsService.create({
+            title: ev.title,
+            abbreviation: extractAbbrev(ev.title),
+            description: icalService.makeICalDescription(ev.external_uid),
+            location: ev.location,
+            event_type: 'class' as EventType,
+            start_time: ev.start_time,
+            end_time: ev.end_time,
+            is_recurring: ev.is_recurring,
+            recurrence_rule: ev.recurrence_rule,
+            subject_id: null,
+          })
+        ));
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['academic-events'] });
+      icalService.setLastSynced();
+      setLastSyncTime(Date.now());
+      icalService.setStoredUrl(url);
+
+      if (!silent) toast.success(language === 'pt' ? `${parsed.length} eventos importados` : `${parsed.length} events imported`);
+    } catch (err) {
+      logger.error('iCal sync failed', err);
+      const msg = err instanceof Error ? `${err.name}: ${err.message}` : JSON.stringify(err);
+      if (!silent) toast.error(msg, { duration: 10000 });
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [academicEvents, language, queryClient]);
+
+  const handleIcsFileUpload = useCallback(async (file: File) => {
+    setIsSyncing(true);
+    try {
+      const text = await file.text();
+      const parsed = icalService.parseIcsText(text);
+
+      const existing = academicEvents.filter(e => icalService.isICalEvent(e));
+      await Promise.all(existing.map(e => academicEventsService.delete(e.id)));
+
+      await Promise.all(parsed.map(ev =>
+        academicEventsService.create({
+          title: ev.title,
+          abbreviation: ev.title.slice(0, 3).toUpperCase(),
+          description: icalService.makeICalDescription(ev.external_uid),
+          location: ev.location,
+          event_type: 'class' as EventType,
+          start_time: ev.start_time,
+          end_time: ev.end_time,
+          is_recurring: ev.is_recurring,
+          recurrence_rule: ev.recurrence_rule,
+          subject_id: null,
+        })
+      ));
+
+      queryClient.invalidateQueries({ queryKey: ['academic-events'] });
+      icalService.setLastSynced();
+      setLastSyncTime(Date.now());
+
+      toast.success(language === 'pt' ? `${parsed.length} eventos importados` : `${parsed.length} events imported`);
+    } catch (err) {
+      logger.error('iCal file parse failed', err);
+      toast.error(language === 'pt' ? 'Erro ao ler ficheiro .ics' : 'Failed to read .ics file');
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [academicEvents, language, queryClient]);
+
   const weekStart = startOfWeek(currentWeek, { weekStartsOn: 1 });
   const weekDays = useMemo(() =>
     Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
@@ -169,6 +284,29 @@ const Schedule = () => {
   // Reset form
   const resetForm = () => {
     setEventForm(defaultEventForm);
+  };
+
+  const clearAllEvents = async () => {
+    // Close iCal dialog first so the confirm dialog isn't blocked behind it
+    setIsIcalDialogOpen(false);
+    await new Promise(resolve => setTimeout(resolve, 150));
+    const confirmed = await confirm({
+      title: language === 'pt' ? 'Limpar calendário' : 'Clear calendar',
+      description: language === 'pt'
+        ? `Tens a certeza que queres remover todos os ${academicEvents.length} eventos? Esta ação não pode ser revertida.`
+        : `Are you sure you want to remove all ${academicEvents.length} events? This cannot be undone.`,
+      confirmLabel: language === 'pt' ? 'Limpar tudo' : 'Clear all',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    try {
+      await academicEventsService.deleteAll();
+      queryClient.invalidateQueries({ queryKey: ['academic-events'] });
+      toast.success(language === 'pt' ? 'Calendário limpo' : 'Calendar cleared');
+    } catch (err) {
+      logger.error('Error clearing events', err);
+      toast.error(language === 'pt' ? 'Erro ao limpar eventos' : 'Error clearing events');
+    }
   };
 
   // Open dialog for new event
@@ -491,6 +629,11 @@ const Schedule = () => {
               onDeleteTask={deleteTask}
             />
 
+            {/* iCal Import/Export */}
+            <Button variant="outline" size="icon" onClick={() => setIsIcalDialogOpen(true)} title={language === 'pt' ? 'Importar/Exportar calendário' : 'Import/Export calendar'}>
+              <CalendarSync className="h-4 w-4" />
+            </Button>
+
             {/* Add Event Button */}
             <Button onClick={() => openNewEventDialog()} size="icon">
               <Plus className="h-4 w-4" />
@@ -614,6 +757,119 @@ const Schedule = () => {
         onToggleTask={toggleTask}
         onDeleteTask={deleteTask}
       />
+
+      {/* iCal Import/Export Dialog */}
+      <Dialog open={isIcalDialogOpen} onOpenChange={setIsIcalDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{language === 'pt' ? 'Calendário iCal' : 'iCal Calendar'}</DialogTitle>
+          </DialogHeader>
+          <Tabs defaultValue="import">
+            <TabsList className="w-full">
+              <TabsTrigger value="import" className="flex-1">{language === 'pt' ? 'Importar' : 'Import'}</TabsTrigger>
+              <TabsTrigger value="export" className="flex-1">{language === 'pt' ? 'Exportar' : 'Export'}</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="import" className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">
+                  {language === 'pt' ? 'URL iCal do portal escolar' : 'School portal iCal URL'}
+                </label>
+                <Input
+                  placeholder="https://..."
+                  value={icalUrl}
+                  onChange={(e) => setIcalUrl(e.target.value)}
+                />
+                {lastSyncTime && (
+                  <p className="text-xs text-muted-foreground">
+                    {language === 'pt' ? 'Última sincronização: ' : 'Last sync: '}
+                    {new Date(lastSyncTime).toLocaleString(language === 'pt' ? 'pt-PT' : 'en-US')}
+                  </p>
+                )}
+              </div>
+
+              <Button
+                className="w-full"
+                onClick={() => performIcalSync(icalUrl)}
+                disabled={isSyncing || !icalUrl.trim()}
+              >
+                {isSyncing
+                  ? <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  : <RefreshCw className="h-4 w-4 mr-2" />}
+                {language === 'pt' ? 'Sincronizar agora' : 'Sync now'}
+              </Button>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-muted-foreground">
+                    {language === 'pt' ? 'ou' : 'or'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">
+                  {language === 'pt' ? 'Importar ficheiro .ics' : 'Import .ics file'}
+                </label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".ics,text/calendar"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleIcsFileUpload(file);
+                    e.target.value = '';
+                  }}
+                />
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isSyncing}
+                >
+                  {language === 'pt' ? 'Escolher ficheiro .ics' : 'Choose .ics file'}
+                </Button>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="export" className="space-y-4 pt-4">
+              <p className="text-sm text-muted-foreground">
+                {language === 'pt'
+                  ? 'Descarrega todos os teus eventos do horário em formato .ics (compatível com Google Calendar, Apple Calendar, etc.)'
+                  : 'Download all your schedule events as an .ics file (compatible with Google Calendar, Apple Calendar, etc.)'}
+              </p>
+              <Button
+                className="w-full"
+                onClick={() => icalService.exportToIcs(academicEvents)}
+                disabled={academicEvents.length === 0}
+              >
+                <Download className="h-4 w-4 mr-2" />
+                {language === 'pt' ? 'Descarregar .ics' : 'Download .ics'}
+              </Button>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-muted-foreground">{language === 'pt' ? 'zona perigosa' : 'danger zone'}</span>
+                </div>
+              </div>
+
+              <Button
+                variant="destructive"
+                className="w-full"
+                disabled={academicEvents.length === 0}
+                onClick={clearAllEvents}
+              >
+                {language === 'pt' ? 'Limpar todos os eventos' : 'Clear all events'}
+              </Button>
+            </TabsContent>
+          </Tabs>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 };

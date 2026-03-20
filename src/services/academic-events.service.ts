@@ -109,6 +109,19 @@ export const academicEventsService = {
     if (error) throw error;
   },
 
+  // Delete all events for the current user
+  async deleteAll(): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('User not authenticated');
+
+    const { error } = await supabase
+      .from('academic_events')
+      .delete()
+      .eq('user_id', user.id);
+
+    if (error) throw error;
+  },
+
   // Subscribe to event changes for real-time updates
   subscribeToChanges(userId: string, callback: () => void) {
     return supabase

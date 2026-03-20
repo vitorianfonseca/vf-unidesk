@@ -133,7 +133,7 @@ export function EventDialog({
               </div>
             )}
 
-            {editingEvent.description && (
+            {editingEvent.description && !editingEvent.description.startsWith('[ical:') && (
               <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
                 <AlignLeft className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{editingEvent.description}</span>
