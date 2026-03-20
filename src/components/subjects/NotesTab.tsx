@@ -49,6 +49,7 @@ interface NotesTabProps {
   onDeleteFolder: (id: string) => void;
   onSeedDemoData: () => void;
   onMoveNote?: (noteId: string, targetFolderId: string | null) => void;
+  onMoveFolder?: (folderId: string, targetFolderId: string | null) => void;
   folderTree: any[];
   expandedFolders: Set<string>;
   toggleFolder: (id: string) => void;
@@ -96,6 +97,7 @@ export function NotesTab({
   onDeleteFolder,
   onSeedDemoData,
   onMoveNote,
+  onMoveFolder,
   folderTree,
   expandedFolders,
   toggleFolder,
@@ -124,6 +126,35 @@ export function NotesTab({
   const [activeHtmlHeadingId, setActiveHtmlHeadingId] = useState<string | null>(null);
   const editorHandleRef = useRef<BlockEditorHandle | null>(null);
   const htmlViewerRef = useRef<HtmlNoteViewerHandle | null>(null);
+
+  // ── Note order (localStorage-persisted per subject) ──────────────────────
+  const orderKey = `note-order:root:${subjectId}`;
+  const [rootNoteOrder, setRootNoteOrder] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem(orderKey) || '[]'); } catch { return []; }
+  });
+  const [rootDropIndex, setRootDropIndex] = useState<number | null>(null);
+
+  const applyOrder = useCallback((list: LocalNote[], order: string[]) => {
+    if (!order.length) return list;
+    const map = new Map(list.map(n => [n.id, n]));
+    const sorted: LocalNote[] = order.flatMap(id => map.has(id) ? [map.get(id)!] : []);
+    list.forEach(n => { if (!order.includes(n.id)) sorted.push(n); });
+    return sorted;
+  }, []);
+
+  const handleRootReorder = useCallback((draggedId: string, atIndex: number) => {
+    setRootNoteOrder(prev => {
+      const list = applyOrder(
+        notes.filter(n => !n.isPinned && !n.folder_id && !n.parent_id),
+        prev
+      );
+      const filtered = list.filter(n => n.id !== draggedId);
+      filtered.splice(atIndex, 0, list.find(n => n.id === draggedId)!);
+      const next = filtered.map(n => n.id);
+      localStorage.setItem(orderKey, JSON.stringify(next));
+      return next;
+    });
+  }, [notes, applyOrder, orderKey]);
 
   const handleExportMarkdown = async () => {
     if (!selectedNote || !editorHandleRef.current) return;
@@ -239,7 +270,8 @@ export function NotesTab({
 
   const pinnedNotes = filteredNotes.filter(n => n.isPinned && !n.folder_id);
   // Root notes exclude sub-pages (parent_id set) — those render under their parent
-  const rootNotes = filteredNotes.filter(n => !n.isPinned && !n.folder_id && !n.parent_id);
+  const rootNotesRaw = filteredNotes.filter(n => !n.isPinned && !n.folder_id && !n.parent_id);
+  const rootNotes = useMemo(() => applyOrder(rootNotesRaw, rootNoteOrder), [rootNotesRaw, rootNoteOrder, applyOrder]);
 
   // Map of noteId → direct child notes (sub-pages)
   const childNotesByParent = useMemo(() => {
@@ -427,10 +459,21 @@ export function NotesTab({
                   expandedFolders={expandedFolders}
                   toggleFolder={toggleFolder}
                   onMoveNote={onMoveNote}
+                  onMoveFolder={onMoveFolder}
                 />
               ))}
               <div>
-                {rootNotes.map(n => renderNote(n, 0))}
+                {rootNotes.map((n, idx) => (
+                  <React.Fragment key={n.id}>
+                    {renderNote(n, 0)}
+                    <div
+                      className={cn("mx-2 rounded-full transition-all duration-100", rootDropIndex === idx + 1 ? "h-0.5 bg-primary my-0.5" : "h-px bg-transparent")}
+                      onDragOver={e => { if (e.dataTransfer.types.includes('application/note-id')) { e.preventDefault(); e.stopPropagation(); setRootDropIndex(idx + 1); } }}
+                      onDragLeave={() => setRootDropIndex(null)}
+                      onDrop={e => { e.preventDefault(); e.stopPropagation(); setRootDropIndex(null); const id = e.dataTransfer.getData('application/note-id'); if (id) handleRootReorder(id, idx + 1); }}
+                    />
+                  </React.Fragment>
+                ))}
               </div>
             </div>
           )}
@@ -575,22 +618,32 @@ export function NotesTab({
                     />
                   ))}
 
-                  {/* Root notes — drop zone */}
-                  <div
-                    onDragOver={e => {
-                      if (e.dataTransfer.types.includes('application/note-id')) {
-                        e.preventDefault();
-                        e.dataTransfer.dropEffect = 'move';
-                      }
-                    }}
-                    onDrop={e => {
-                      e.preventDefault();
-                      const noteId = e.dataTransfer.getData('application/note-id');
-                      const sourceFolderId = e.dataTransfer.getData('application/note-folder');
-                      if (noteId && sourceFolderId && onMoveNote) onMoveNote(noteId, null);
-                    }}
-                  >
-                    {rootNotes.map(n => renderNote(n, 0))}
+                  {/* Root notes — with reorder drop zones */}
+                  <div>
+                    {/* Drop zone before first note */}
+                    <div
+                      className={cn("mx-2 rounded-full transition-all duration-100", rootDropIndex === 0 ? "h-0.5 bg-primary my-0.5" : "h-px bg-transparent")}
+                      onDragOver={e => { if (e.dataTransfer.types.includes('application/note-id')) { e.preventDefault(); e.stopPropagation(); setRootDropIndex(0); } }}
+                      onDragLeave={() => setRootDropIndex(null)}
+                      onDrop={e => { e.preventDefault(); e.stopPropagation(); setRootDropIndex(null); const id = e.dataTransfer.getData('application/note-id'); const src = e.dataTransfer.getData('application/note-folder'); if (id) { if (src) onMoveNote?.(id, null); handleRootReorder(id, 0); } }}
+                    />
+                    {rootNotes.map((n, idx) => (
+                      <React.Fragment key={n.id}>
+                        {renderNote(n, 0)}
+                        <div
+                          className={cn("mx-2 rounded-full transition-all duration-100", rootDropIndex === idx + 1 ? "h-0.5 bg-primary my-0.5" : "h-px bg-transparent")}
+                          onDragOver={e => { if (e.dataTransfer.types.includes('application/note-id')) { e.preventDefault(); e.stopPropagation(); setRootDropIndex(idx + 1); } }}
+                          onDragLeave={() => setRootDropIndex(null)}
+                          onDrop={e => { e.preventDefault(); e.stopPropagation(); setRootDropIndex(null); const id = e.dataTransfer.getData('application/note-id'); const src = e.dataTransfer.getData('application/note-folder'); if (id) { if (src) onMoveNote?.(id, null); handleRootReorder(id, idx + 1); } }}
+                        />
+                      </React.Fragment>
+                    ))}
+                    {/* Folder → root drop zone (invisible, captures folder drag to move it to root) */}
+                    <div
+                      className="min-h-[8px]"
+                      onDragOver={e => { if (e.dataTransfer.types.includes('application/folder-id')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }}
+                      onDrop={e => { e.preventDefault(); const fid = e.dataTransfer.getData('application/folder-id'); if (fid) onMoveFolder?.(fid, null); }}
+                    />
                   </div>
 
                 </div>

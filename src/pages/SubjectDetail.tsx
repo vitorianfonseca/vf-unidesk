@@ -12,7 +12,7 @@ import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, Graduation
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSubject, useSubjectBySlug } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent, useTrashedNotes, useRestoreNote, usePermanentDeleteNote } from '@/hooks/use-notes';
-import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder } from '@/hooks/use-folders';
+import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder, useMoveFolder } from '@/hooks/use-folders';
 import { cn } from '@/lib/utils';
 import { seedDemoDataForSubject } from '@/utils/seed-demo-data';
 import { toast } from 'sonner';
@@ -130,6 +130,7 @@ export default function SubjectDetail() {
   const createFolderMutation = useCreateFolder();
   const deleteFolderMutation = useDeleteFolder();
   const updateFolderMutation = useUpdateFolder();
+  const moveFolderMutation = useMoveFolder();
 
   const [notes, setNotes] = useState<LocalNote[]>([]);
   const [selectedId, setSelectedId] = useState<string>(() => {
@@ -1015,6 +1016,19 @@ export default function SubjectDetail() {
     }
   };
 
+  // Move folder into another folder (drag & drop)
+  const handleMoveFolder = async (folderId: string, targetFolderId: string | null) => {
+    if (folderId === targetFolderId) return;
+    try {
+      await moveFolderMutation.mutateAsync({ id: folderId, parentId: targetFolderId });
+      if (targetFolderId) {
+        setExpandedFolders(prev => { const next = new Set(prev); next.add(targetFolderId); return next; });
+      }
+    } catch {
+      toast.error('Erro ao mover pasta');
+    }
+  };
+
   const getFolderIcon = (iconId: string) => {
     const found = FOLDER_ICONS.find(i => i.id === iconId);
     return found ? found.icon : Folder;
@@ -1601,6 +1615,7 @@ export default function SubjectDetail() {
               onDeleteFolder={deleteFolder}
               onSeedDemoData={handleSeedDemoData}
               onMoveNote={handleMoveNote}
+              onMoveFolder={handleMoveFolder}
               folderTree={mergedFolderTree}
               expandedFolders={expandedFolders}
               toggleFolder={toggleFolder}

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { FolderOpen, FolderPlus, MoreHorizontal, Plus, Edit, Trash2, ChevronRight, Upload, File, FileImage } from 'lucide-react';
 import type { ResourceFile } from '@/services/resource-folders.service';
 import {
@@ -32,6 +32,7 @@ interface FolderItemProps {
   toggleFolder: (id: string) => void;
   depth?: number;
   onMoveNote?: (noteId: string, targetFolderId: string | null) => void;
+  onMoveFolder?: (folderId: string, targetFolderId: string | null) => void;
   onMoveResource?: (resourceId: string, targetFolderId: string) => void;
   searchQuery?: string;
   onFolderFocus?: (id: string) => void;
@@ -60,6 +61,7 @@ export const FolderItem = React.memo(function FolderItem({
   toggleFolder,
   depth = 0,
   onMoveNote,
+  onMoveFolder,
   onMoveResource,
   searchQuery = '',
   onFolderFocus,
@@ -67,44 +69,80 @@ export const FolderItem = React.memo(function FolderItem({
   onSelectResource,
 }: FolderItemProps) {
   const [isDragOver, setIsDragOver] = useState(false);
+  const [noteDropIndex, setNoteDropIndex] = useState<number | null>(null);
   const outerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+
+  // ── Note order within this folder (localStorage) ────────────────────────
+  const folderOrderKey = `note-order:${folder.id}`;
+  const [folderNoteOrder, setFolderNoteOrder] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem(folderOrderKey) || '[]'); } catch { return []; }
+  });
+
+  const applyFolderOrder = useCallback((list: any[], order: string[]) => {
+    if (!order.length) return list;
+    const map = new Map(list.map((n: any) => [n.id, n]));
+    const sorted: any[] = order.flatMap((id: string) => map.has(id) ? [map.get(id)] : []);
+    list.forEach((n: any) => { if (!order.includes(n.id)) sorted.push(n); });
+    return sorted;
+  }, []);
+
+  const handleFolderNoteReorder = useCallback((draggedId: string, atIndex: number) => {
+    setFolderNoteOrder(prev => {
+      const allNotes = folder.notes || [];
+      const list = applyFolderOrder(allNotes, prev);
+      const filtered = list.filter((n: any) => n.id !== draggedId);
+      const dragged = list.find((n: any) => n.id === draggedId);
+      if (dragged) filtered.splice(atIndex, 0, dragged);
+      const next = filtered.map((n: any) => n.id);
+      localStorage.setItem(folderOrderKey, JSON.stringify(next));
+      return next;
+    });
+  }, [folder.notes, applyFolderOrder, folderOrderKey]);
 
   const handleDragOver = (e: React.DragEvent) => {
     const types = Array.from(e.dataTransfer.types);
     const isNote = types.includes('application/note-id');
     const isResource = types.includes('application/resource-id');
-    if (!isNote && !isResource) return;
+    const isFolder = types.includes('application/folder-id');
+    if (!isNote && !isResource && !isFolder) return;
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = 'move';
-    setIsDragOver(true);
+    if (!isNote) setIsDragOver(true); // only highlight for folder/resource drops
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
-    if (!outerRef.current?.contains(e.relatedTarget as Node)) setIsDragOver(false);
+    if (!outerRef.current?.contains(e.relatedTarget as Node)) {
+      setIsDragOver(false);
+      setNoteDropIndex(null);
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
     const types = Array.from(e.dataTransfer.types);
     const isNote = types.includes('application/note-id');
     const isResource = types.includes('application/resource-id');
-    // Only handle note/resource drops — let folder reorder bubble to parent
-    if (!isNote && !isResource) { setIsDragOver(false); return; }
+    const isFolder = types.includes('application/folder-id');
+    if (!isNote && !isResource && !isFolder) { setIsDragOver(false); return; }
     e.preventDefault();
     e.stopPropagation();
     setIsDragOver(false);
+    setNoteDropIndex(null);
     const noteId = e.dataTransfer.getData('application/note-id') ?? '';
     const resourceId = e.dataTransfer.getData('application/resource-id') ?? '';
     const sourceFolderId = e.dataTransfer.getData('application/note-folder') ?? '';
+    const draggedFolderId = e.dataTransfer.getData('application/folder-id') ?? '';
     if (noteId && sourceFolderId !== folder.id && onMoveNote) onMoveNote(noteId, folder.id);
     if (resourceId && onMoveResource) onMoveResource(resourceId, folder.id);
+    if (draggedFolderId && draggedFolderId !== folder.id && onMoveFolder) onMoveFolder(draggedFolderId, folder.id);
   };
 
   const allNotes = folder.notes || [];
+  const sortedAllNotes = useMemo(() => applyFolderOrder(allNotes, folderNoteOrder), [allNotes, folderNoteOrder, applyFolderOrder]);
   const notes = searchQuery
-    ? allNotes.filter((n: any) => n.title.toLowerCase().includes(searchQuery.toLowerCase()))
-    : allNotes;
+    ? sortedAllNotes.filter((n: any) => n.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    : sortedAllNotes;
   const subfolders = folder.children || folder.subfolders || [];
   const isExpanded = expanded || (!!searchQuery && notes.length > 0);
   const FolderIcon = getFolderIcon(folder.icon || 'folder');
@@ -265,21 +303,36 @@ export const FolderItem = React.memo(function FolderItem({
                   toggleFolder={toggleFolder}
                   depth={depth + 1}
                   onMoveNote={onMoveNote}
+                  onMoveFolder={onMoveFolder}
                   searchQuery={searchQuery}
                   onFolderFocus={onFolderFocus}
                 />
               ))}
-              {notes.map((n: any) => (
-                <NoteItem
-                  key={n.id}
-                  note={n}
-                  isSelected={selectedNoteId === n.id}
-                  onSelect={() => onNoteSelect(n.id)}
-                  onTogglePin={e => onTogglePin(n.id, e)}
-                  onDelete={e => onDeleteNote(n.id, e)}
-                  onRename={() => onRenameNote(n.id, n.title)}
-                  isReadMode={isReadMode}
-                />
+              {/* Drop zone before first note */}
+              <div
+                className={`mx-2 rounded-full transition-all duration-100 ${noteDropIndex === 0 ? 'h-0.5 bg-primary my-0.5' : 'h-px bg-transparent'}`}
+                onDragOver={e => { if (e.dataTransfer.types.includes('application/note-id')) { e.preventDefault(); e.stopPropagation(); setNoteDropIndex(0); } }}
+                onDragLeave={() => setNoteDropIndex(null)}
+                onDrop={e => { e.preventDefault(); e.stopPropagation(); setNoteDropIndex(null); const id = e.dataTransfer.getData('application/note-id'); const src = e.dataTransfer.getData('application/note-folder'); if (id) { if (src !== folder.id) onMoveNote?.(id, folder.id); handleFolderNoteReorder(id, 0); } }}
+              />
+              {notes.map((n: any, idx: number) => (
+                <React.Fragment key={n.id}>
+                  <NoteItem
+                    note={n}
+                    isSelected={selectedNoteId === n.id}
+                    onSelect={() => onNoteSelect(n.id)}
+                    onTogglePin={e => onTogglePin(n.id, e)}
+                    onDelete={e => onDeleteNote(n.id, e)}
+                    onRename={() => onRenameNote(n.id, n.title)}
+                    isReadMode={isReadMode}
+                  />
+                  <div
+                    className={`mx-2 rounded-full transition-all duration-100 ${noteDropIndex === idx + 1 ? 'h-0.5 bg-primary my-0.5' : 'h-px bg-transparent'}`}
+                    onDragOver={e => { if (e.dataTransfer.types.includes('application/note-id')) { e.preventDefault(); e.stopPropagation(); setNoteDropIndex(idx + 1); } }}
+                    onDragLeave={() => setNoteDropIndex(null)}
+                    onDrop={e => { e.preventDefault(); e.stopPropagation(); setNoteDropIndex(null); const id = e.dataTransfer.getData('application/note-id'); const src = e.dataTransfer.getData('application/note-folder'); if (id) { if (src !== folder.id) onMoveNote?.(id, folder.id); handleFolderNoteReorder(id, idx + 1); } }}
+                  />
+                </React.Fragment>
               ))}
               {resources.map((r: ResourceFile) => (
                 <div
