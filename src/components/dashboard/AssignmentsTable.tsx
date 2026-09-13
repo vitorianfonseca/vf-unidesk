@@ -17,6 +17,7 @@ import { useSubjects } from "@/hooks/use-subjects";
 import { format, differenceInDays, parseISO } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { useNavigate } from "react-router-dom";
+import type { Assignment } from "@/types/subjects";
 
 export function AssignmentsTable() {
   const { t, language } = useLanguage();
@@ -34,14 +35,20 @@ export function AssignmentsTable() {
     return subjectId ? subjectsMap.get(subjectId) : undefined;
   };
 
+  // Trabalhos sem data não entram nas listas ordenadas por prazo:
+  // não é possível calcular dias em falta nem ordená-los.
+  const withDueDate = assignments.filter(
+    (a): a is Assignment & { due_date: string } => a.due_date !== null
+  );
+
   // Get upcoming assignments sorted by due date
-  const upcomingAssignments = assignments
+  const upcomingAssignments = withDueDate
     .filter(a => !a.is_completed && differenceInDays(parseISO(a.due_date), new Date()) >= 0)
     .sort((a, b) => new Date(a.due_date).getTime() - new Date(b.due_date).getTime())
     .slice(0, 4);
 
   // Get completed assignments
-  const completedAssignments = assignments
+  const completedAssignments = withDueDate
     .filter(a => a.is_completed)
     .sort((a, b) => new Date(b.due_date).getTime() - new Date(a.due_date).getTime())
     .slice(0, 2);
