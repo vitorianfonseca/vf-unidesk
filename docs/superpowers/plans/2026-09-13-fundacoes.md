@@ -19,13 +19,7 @@
 - **Não tocar nos 226 avisos de lint.** Estão fora de âmbito e só fariam ruído.
 - **Não tocar em performance, animação, som, mobile ou integrações.** São os projetos 2, 3 e 4.
 - **Idioma do código e dos commits:** mensagens de commit em português, prefixos convencionais (`fix:`, `chore:`, `docs:`, `test:`).
-- **Atribuição obrigatória em todos os commits.** Terminar a mensagem com uma linha em branco seguida de, exatamente:
-
-  ```
-  Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
-  ```
-
-  As mensagens de commit mostradas em cada tarefa omitem esta linha por brevidade — acrescentar sempre, em todas.
+- **Atribuição obrigatória em todos os commits.** Terminar a mensagem com uma linha em branco seguida de uma linha `Co-Authored-By:` — **a que o teu próprio ambiente te indicar**, nomeando o modelo que escreveu o código. As mensagens de commit mostradas em cada tarefa omitem esta linha por brevidade; acrescentar sempre, em todas. Não há uma linha única para o ramo inteiro: cada commit atribui quem o escreveu de facto.
 
 ---
 
