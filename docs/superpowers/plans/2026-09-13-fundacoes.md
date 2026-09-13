@@ -510,26 +510,39 @@ Em `src/types/subjects.ts`, na interface `Exam`, a seguir a `is_completed: boole
 
 Nullable porque a migração cria as colunas com `default null` — um exame por fazer não tem nota.
 
-- [ ] **Passo 3: Acrescentar os campos a `File`**
+- [ ] **Passo 3: Acrescentar o campo a `File`**
 
 Em `src/types/subjects.ts`, na interface `File`, a seguir a `file_size?: number | null;`:
 
 ```typescript
-  storage_path?: string | null;
   position: number;
 ```
 
 `position` não é opcional nem nullable: a migração define `NOT NULL DEFAULT 0`.
 
-- [ ] **Passo 4: Confirmar `storage_path` contra a base de dados**
+**NÃO acrescentar `storage_path`** — ver o passo seguinte.
 
-`storage_path` não aparece em `src/integrations/supabase/types.ts`. Antes de aceitar o tipo acima, confirmar que a coluna existe mesmo:
+- [ ] **Passo 4: Corrigir o bug do `storage_path`**
 
-```bash
-grep -rn "storage_path" supabase/migrations/
+`storage_path` **não existe em migração nenhuma** (verificado no pre-flight: `grep -rn storage_path supabase/migrations/` não devolve nada) nem nos tipos gerados. Não é um tipo em falta — é um bug.
+
+`src/services/files.service.ts:137` faz:
+
+```typescript
+    const { error: storageError } = await supabase.storage
+      .from('subject-files')
+      .remove([file.storage_path]);
 ```
 
-Se não existir em migração nenhuma, então `files.service.ts:137` está a ler uma coluna inexistente — **é um bug, não um tipo em falta.** Nesse caso não acrescentar o campo: corrigir `files.service.ts` para usar `file_path`, que é o campo que existe.
+`file.storage_path` é sempre `undefined`. Apagar um ficheiro remove a linha da base de dados e **deixa o blob órfão no Supabase Storage**.
+
+Corrigir para o campo que existe:
+
+```typescript
+      .remove([file.file_path]);
+```
+
+Antes de aplicar, confirmar no dashboard do Supabase (Table Editor → `files`) que a coluna se chama mesmo `file_path` e não `storage_path` criada à mão fora de migração. Se for `storage_path`, então a coluna existe e falta-lhe migração — nesse caso acrescentar o campo à interface e registar a migração em falta em `GITHUB_ISSUES.md`.
 
 - [ ] **Passo 5: Verificar**
 
@@ -666,13 +679,18 @@ Nenhum cast."
 
 **Contexto:** São ~30 dos 45 erros TS6133. Puramente mecânicos e seguros: um import que ninguém usa não tem comportamento.
 
-**Atenção:** esta tarefa trata **só imports e variáveis locais**. Um `setXxx` de `useState` por usar **não é código morto — é uma funcionalidade que não funciona**, e vai para a Tarefa 8.
+**Fronteira com a Tarefa 8 (decidida no pre-flight):** esta tarefa trata **exclusivamente imports** — casos em que o símbolo assinalado é um nome importado no topo do ficheiro. Tudo o resto (parâmetros, setters de `useState`, props, variáveis locais) pertence à Tarefa 8, que os tria um a um. Um `setXxx` por usar **não é código morto — é uma funcionalidade que não funciona**.
+
+Os 24 símbolos que **não** são desta tarefa: `subjectId` (×10), `time`, `day`, `_props` (×2), `pageTitle`, `targetFolderId`, `fileExt`, `hasWeights`, `count`, `previewCadeiras`, `handleSignOut`, `fileInputRef`, `e`, e todos os `set[A-Z]*` e `on[A-Z]*`.
 
 - [ ] **Passo 1: Listar só os erros de import**
 
 ```bash
-pnpm typecheck 2>&1 | grep -E "TS6133|TS6192" | grep -vE "set[A-Z]"
+pnpm typecheck 2>&1 | grep -E "TS6133|TS6192" | \
+  grep -vE "'(set[A-Z]|on[A-Z]|subjectId|time|day|_props|pageTitle|targetFolderId|fileExt|hasWeights|count|previewCadeiras|handleSignOut|fileInputRef|e)'"
 ```
+
+Para cada resultado, confirmar que o símbolo aparece mesmo numa linha `import` antes de o apagar.
 
 - [ ] **Passo 2: Remover, ficheiro a ficheiro**
 
