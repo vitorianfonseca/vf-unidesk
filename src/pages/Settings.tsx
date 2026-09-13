@@ -13,20 +13,16 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { useInstitutions } from '@/hooks/use-institutions';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { AvatarUpload } from '@/components/settings/AvatarUpload';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
-import { toast } from 'sonner';
-import { User, Bell, Palette, Loader2, ArrowLeft, Bot, Eye, EyeOff, ExternalLink, GraduationCap } from 'lucide-react';
+import { User, Bell, Palette, Loader2, ArrowLeft, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Institution } from '@/services/institutions.service';
 import { ColorPicker } from '@/components/ui/color-picker';
-import { saveAISettings, getApiKey } from '@/lib/ai-settings';
-import { supabase } from '@/integrations/supabase/client';
 
 type SettingsFormData = z.infer<typeof settingsSchema>;
 
@@ -62,30 +58,6 @@ export default function Settings() {
   const formInitializedRef = useRef(false);
   const updateProfileRef = useRef(updateProfile);
   updateProfileRef.current = updateProfile;
-
-  // AI settings state (Claude only)
-  const [aiApiKey, setAiApiKey] = useState('');
-  const [savedAiApiKey, setSavedAiApiKey] = useState('');
-  const [showApiKey, setShowApiKey] = useState(false);
-
-  useEffect(() => {
-    const loadKey = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      const meta = user?.user_metadata ?? {};
-      const key = (meta['ai_api_key_claude'] as string | undefined) || getApiKey();
-      setAiApiKey(key);
-      setSavedAiApiKey(key);
-    };
-    loadKey();
-  }, []);
-
-  const aiHasUnsavedChanges = aiApiKey !== savedAiApiKey;
-
-  const handleSaveApiKey = async () => {
-    await saveAISettings(aiApiKey);
-    setSavedAiApiKey(aiApiKey);
-    toast.success('Chave API guardada');
-  };
 
   // Group institutions by type
   const institutionsByType = institutions?.reduce((acc, inst) => {
@@ -532,69 +504,6 @@ export default function Settings() {
                 />
               </div>
             )}
-          </div>
-        </Card>
-
-        {/* AI Section */}
-        <Card className="p-6 shadow-sm border-border/50">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-secondary">
-              <Bot className="h-5 w-5 text-foreground" />
-            </div>
-            <div>
-              <h2 className="font-semibold text-foreground">Inteligência Artificial</h2>
-              <p className="text-sm text-muted-foreground">Configura a chave API para o plano de estudos</p>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-secondary/30">
-              <div className="w-7 h-7 rounded-md bg-[#CC785C] flex items-center justify-center shrink-0">
-                <span className="text-white text-xs font-bold">C</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground">Claude (Anthropic)</p>
-                <p className="text-xs text-muted-foreground">Usado para gerar o plano de estudos</p>
-              </div>
-              <a
-                href="https://console.anthropic.com/settings/keys"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-primary hover:underline shrink-0"
-              >
-                Obter chave <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Chave API (Anthropic)</Label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Input
-                    type={showApiKey ? 'text' : 'password'}
-                    value={aiApiKey}
-                    onChange={(e) => setAiApiKey(e.target.value)}
-                    placeholder="sk-ant-..."
-                    className="pr-9 font-mono text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowApiKey(!showApiKey)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                {aiHasUnsavedChanges && (
-                  <Button type="button" variant="outline" onClick={handleSaveApiKey}>
-                    Guardar
-                  </Button>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                A chave é guardada na tua conta e sincronizada entre dispositivos. Nunca é partilhada com terceiros.
-              </p>
-            </div>
           </div>
         </Card>
 

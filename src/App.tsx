@@ -7,7 +7,6 @@ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/reac
 import { academicEventsService } from "@/services/academic-events.service";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
-import { syncAISettingsFromCloud } from "@/lib/ai-settings";
 import { useProfile } from "@/hooks/useProfile";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { ColorThemeProvider } from "@/hooks/useColorTheme";
@@ -31,7 +30,6 @@ const Assignments = lazy(() => import("./pages/Assignments"));
 const Grades = lazy(() => import("./pages/Grades"));
 const Subjects = lazy(() => import("./pages/Subjects"));
 const SubjectDetail = lazy(() => import("./pages/SubjectDetail"));
-const StudyPlan = lazy(() => import("./pages/StudyPlan"));
 const Attendance = lazy(() => import("./pages/Attendance"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Diagnostic = lazy(() => import("./pages/Diagnostic"));
@@ -47,7 +45,6 @@ function RoutePrefetcher() {
       import('./pages/Grades');
       import('./pages/Subjects');
       import('./pages/SubjectDetail');
-      import('./pages/StudyPlan');
       import('./pages/Attendance');
       import('./pages/Settings');
       import('./pages/Index');
@@ -90,11 +87,6 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { profile, loading: profileLoading } = useProfile();
   const { t } = useLanguage();
 
-  // Sync AI settings from Supabase → localStorage once per login
-  useEffect(() => {
-    if (user?.id) syncAISettingsFromCloud();
-  }, [user?.id]);
-
   if (loading || profileLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -128,7 +120,6 @@ const AppRoutes = () => (
       <Route path="/notas" element={<ProtectedRoute><PageErrorBoundary pageName="Notas"><Grades /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/cadeiras" element={<ProtectedRoute><PageErrorBoundary pageName="Cadeiras"><Subjects /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/cadeiras/:slug" element={<ProtectedRoute><PageErrorBoundary pageName="Detalhe da Cadeira"><SubjectDetail /></PageErrorBoundary></ProtectedRoute>} />
-      <Route path="/plano" element={<ProtectedRoute><PageErrorBoundary pageName="Plano de Estudos"><StudyPlan /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/presencas" element={<ProtectedRoute><PageErrorBoundary pageName="Presenças"><Attendance /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/definicoes" element={<ProtectedRoute><PageErrorBoundary pageName="Definições"><Settings /></PageErrorBoundary></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute><PageErrorBoundary pageName="Admin"><Admin /></PageErrorBoundary></ProtectedRoute>} />

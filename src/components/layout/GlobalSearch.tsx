@@ -6,7 +6,6 @@ import {
   Calendar,
   ClipboardList,
   FileText,
-  GraduationCap,
   LayoutDashboard,
   NotebookPen,
   Settings,
@@ -40,7 +39,6 @@ const pages = [
   { name: "Trabalhos", path: "/trabalhos", icon: ClipboardList },
   { name: "Exames", path: "/exames", icon: FileText },
   { name: "Notas", path: "/notas", icon: TrendingUp },
-  { name: "Plano de Estudos", path: "/plano", icon: GraduationCap },
   { name: "Definicoes", path: "/definicoes", icon: Settings },
 ];
 

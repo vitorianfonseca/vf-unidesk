@@ -6,7 +6,6 @@ import {
   ClipboardList,
   TrendingUp,
   BookOpen,
-  GraduationCap,
   Settings,
   LogOut,
   ArrowLeft,
@@ -67,7 +66,6 @@ export function AppSidebar({
     { title: t('nav.schedule'), url: "/horario", icon: Calendar },
     { title: t('nav.tasks'), url: "/trabalhos", icon: ClipboardList },
     { title: t('nav.grades'), url: "/notas", icon: TrendingUp },
-    { title: t('nav.studyPlan'), url: "/plano", icon: GraduationCap },
   ];
 
   const settingsItems = [
