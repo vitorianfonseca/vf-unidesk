@@ -792,15 +792,37 @@ subjectsService.getStats() que nunca existiu."
 
 ---
 
-## Tarefa 9: Converter `ClickSpark.jsx` para TypeScript
+## Tarefa 9: `ClickSpark` para TypeScript, e os restantes erros sem família
 
 **Ficheiros:**
 - Renomear: `src/components/ClickSpark.jsx` → `src/components/ClickSpark.tsx`
 - Modificar: o mesmo ficheiro, para tipar as props
+- Modificar: `src/pages/Diagnostic.tsx`, `src/pages/Auth.tsx`, `src/components/ui/alert-dialog.tsx`, `src/components/ui/select.tsx`, `src/components/ui/calendar.tsx`, `src/lib/logger.ts`, `src/components/editor/monokai-pro-filter-sun.ts`, `src/services/files.service.test.ts`
 
 **Interfaces:**
 - Consome: nada
-- Produz: fecha o erro TS7016 em `src/App.tsx:2`.
+- Produz: fecha os 17 erros que sobram depois das Tarefas 1-8, deixando apenas os 2 do BlockNote para a Tarefa 10.
+
+**Nota sobre o âmbito (corrigido a meio da execução):** o plano original só atribuía a esta tarefa o erro TS7016 do `ClickSpark`. Os outros 16 erros não tinham tarefa nenhuma, apesar de a Definição de Pronto exigir zero. Esta tarefa passa a cobri-los todos.
+
+**As famílias que restam, e como tratar cada uma:**
+
+| Erro | Ficheiro | Natureza |
+|---|---|---|
+| TS7016 | `App.tsx:2` (via `ClickSpark.jsx`) | falta de tipos — converter para `.tsx` |
+| TS7006 ×5 | `Diagnostic.tsx:25,29,38,44,53` | `prev` implícito nos `setState(prev => ...)` — tipar o estado, e o `prev` segue |
+| TS7006 | `alert-dialog.tsx:36` | parâmetro `e` de um handler — tipar com o tipo de evento do React |
+| TS2322 | `alert-dialog.tsx:36` | props espalhadas que não encaixam no componente Radix |
+| TS2339 + TS2322 | `select.tsx:7,8` | prop `modal` passada ao `Select` do Radix, que não a aceita |
+| TS6133 ×2 | `calendar.tsx:45,46` | `_props` num rest element — o prefixo `_` **não** isenta do `noUnusedParameters` quando o binding é desestruturação |
+| TS2322 | `logger.ts:194` | `LogLevel` passado onde o Sentry espera `SeverityLevel` — mapear, não castar |
+| TS2349 ×2 | `Auth.tsx:180,197` | `currentForm.register` não chamável: união de dois tipos de formulário do react-hook-form |
+| TS2741 | `monokai-pro-filter-sun.ts:5` | falta `settings` no tipo `ThemeRegistrationRaw` do Shiki |
+| TS2556 | `files.service.test.ts:24` | spread sem tipo de tuplo |
+
+**Cuidado especial com os componentes `ui/`:** `alert-dialog.tsx`, `select.tsx` e `calendar.tsx` vêm do shadcn/ui e são usados em toda a app. Uma correção que mude a assinatura de um deles parte muitos ecrãs de uma vez. Corrigir o tipo, não o comportamento — e correr os testes a cada ficheiro.
+
+**`select.tsx` merece atenção:** a prop `modal` está a ser passada ao `Select` do Radix, que não a declara. Ou a prop nunca fez efeito (e sai), ou devia ir para outro componente da família. Decidir com a documentação do Radix à vista, não por tentativa.
 
 **Contexto:** É o único `.jsx` do projeto. Sem declarações de tipo, `App.tsx` importa-o como `any` implícito, e com `noImplicitAny` isso é erro. As props usadas em `App.tsx` são `sparkColor`, `sparkSize`, `sparkRadius`, `sparkCount`, `duration` e `children`.
 
