@@ -4,9 +4,14 @@ import { subjectsService } from '@/services/subjects.service';
 import { notesService } from '@/services/notes.service';
 import type { Json } from '@/integrations/supabase/types';
 
+interface DiagnosticStatus {
+  auth: string;
+  tables: string;
+  error: string | null;
+}
+
 export default function Diagnostic() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [status, setStatus] = useState<any>({
+  const [status, setStatus] = useState<DiagnosticStatus>({
     auth: 'checking...',
     tables: 'checking...',
     error: null,

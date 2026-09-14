@@ -12,7 +12,7 @@ export const monokaiProFilterSun: ThemeRegistrationRaw = {
     'editor.selectionBackground': '#f3e5c5',
     'editor.lineHighlightBackground': '#f8f0dc',
   },
-  tokenColors: [
+  settings: [
     {
       scope: ['comment', 'punctuation.definition.comment', 'string.comment'],
       settings: { foreground: '#bab6ae', fontStyle: 'italic' },

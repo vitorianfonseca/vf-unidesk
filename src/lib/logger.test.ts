@@ -172,7 +172,7 @@ describe('Logger', () => {
       logger.captureMessage('warning msg', 'warn', { detail: 'x' });
 
       expect(mockCaptureMessage).toHaveBeenCalledWith('warning msg', {
-        level: 'warn',
+        level: 'warning',
         extra: { detail: 'x' },
       });
     });

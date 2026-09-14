@@ -6,8 +6,17 @@
  */
 
 import * as Sentry from '@sentry/react';
+import type { SeverityLevel } from '@sentry/react';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+
+/** Maps our internal LogLevel to Sentry's SeverityLevel values. */
+const SENTRY_SEVERITY_MAP: Record<LogLevel, SeverityLevel> = {
+  debug: 'debug',
+  info: 'info',
+  warn: 'warning',
+  error: 'error',
+};
 
 interface LogEntry {
   level: LogLevel;
@@ -191,7 +200,7 @@ class Logger {
         break;
     }
 
-    Sentry.captureMessage(message, { level, extra: context });
+    Sentry.captureMessage(message, { level: SENTRY_SEVERITY_MAP[level], extra: context });
   }
 
   /**

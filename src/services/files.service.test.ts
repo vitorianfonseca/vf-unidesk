@@ -17,7 +17,7 @@ const mockGetPublicUrl = vi.fn(() => ({
   data: { publicUrl: 'https://example.com/file.pdf' },
 }));
 const mockGetUser = vi.fn();
-const mockFrom = vi.fn(() => mockChain);
+const mockFrom = vi.fn((..._args: unknown[]) => mockChain);
 
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {

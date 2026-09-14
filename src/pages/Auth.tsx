@@ -177,7 +177,7 @@ export default function Auth() {
                   type="email"
                   placeholder="joao@universidade.pt"
                   className="pl-10"
-                  {...currentForm.register('email')}
+                  {...(isLogin ? loginForm.register('email') : signupForm.register('email'))}
                 />
               </div>
               {currentForm.formState.errors.email && (
@@ -194,7 +194,7 @@ export default function Auth() {
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   className="pl-10 pr-10"
-                  {...currentForm.register('password')}
+                  {...(isLogin ? loginForm.register('password') : signupForm.register('password'))}
                 />
                 <button
                   type="button"
