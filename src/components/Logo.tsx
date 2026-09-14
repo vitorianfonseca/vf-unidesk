@@ -1,33 +1,45 @@
 import { cn } from '@/lib/utils';
-import logoSrc from '@/assets/unidesk-logo.png';
 
 interface LogoProps {
-  /** Altura em pixéis. A largura acompanha, mantendo a proporção 2000×834. */
-  height?: number;
+  /** Classes de tipografia do texto (tamanho, peso). */
   className?: string;
+  /** Espessura do traço, relativa ao tamanho do texto. */
+  strokeWidth?: number;
 }
 
 /**
- * O wordmark do Unidesk — já contém a palavra, com o traço lima por trás,
- * por isso substitui o texto em vez de o acompanhar.
+ * O wordmark do Unidesk: o texto, com um traço desenhado por trás.
  *
- * O PNG tem o lettering em cinzento escuro, que desaparece em fundo escuro.
- * O filtro do modo escuro inverte e repõe a matiz, para o lettering clarear
- * sem o lima virar roxo.
+ * O traço é um SVG em vez de imagem para acompanhar o tamanho do texto e
+ * seguir a cor do tema — em fundo claro fica escuro, em fundo escuro clareia,
+ * sem ficar invisível como aconteceria com preto fixo.
  */
-export function Logo({ height = 24, className }: LogoProps) {
+export function Logo({ className, strokeWidth = 5 }: LogoProps) {
   return (
-    <img
-      src={logoSrc}
-      alt="Unidesk"
-      height={height}
-      style={{ height }}
-      className={cn(
-        'w-auto select-none shrink-0',
-        'dark:invert dark:hue-rotate-180',
-        className
-      )}
-      draggable={false}
-    />
+    <span className={cn('relative inline-block whitespace-nowrap', className)}>
+      <svg
+        viewBox="0 0 240 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[-6%] top-[-14%] h-[128%] w-[112%] text-foreground/85"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {/* Sweep diagonal que atravessa a palavra e volta sobre si mesmo */}
+        <path
+          d="M232 16 C 186 38, 128 60, 66 78 C 36 87, 10 88, 16 75 C 22 62, 74 46, 124 32 C 164 21, 204 13, 230 9"
+          strokeWidth={strokeWidth}
+        />
+        {/* Segundo traço, mais curto e leve, a fechar o gesto em baixo */}
+        <path
+          d="M158 90 C 116 95, 56 93, 30 84"
+          strokeWidth={strokeWidth * 0.62}
+          className="opacity-70"
+        />
+      </svg>
+      <span className="relative">Unidesk</span>
+    </span>
   );
 }

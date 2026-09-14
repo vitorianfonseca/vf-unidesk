@@ -149,28 +149,20 @@ export function AppSidebar({
           </Button>
         ) : (
           <>
-            <Logo height={36} />
+            <Logo className="text-[20px] font-semibold tracking-tight text-foreground" strokeWidth={5} />
             <div className="flex-1" />
             {navContent && headerRight && (
               <div className="shrink-0 mr-1">{headerRight}</div>
             )}
             {!isMobile && (
-              navContent ? (
-                <button
-                  onClick={onBack}
-                  className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50 hover:text-foreground/75 px-2 py-1 rounded transition-colors shrink-0"
-                >
-                  ← Voltar
-                </button>
-              ) : (
-                <Button
-                  variant="ghost"
-                  onClick={onToggle}
-                  className="h-8 w-8 p-0 shrink-0 text-muted-foreground hover:text-foreground"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Button>
-              )
+              <Button
+                variant="ghost"
+                onClick={navContent ? onBack : onToggle}
+                title={navContent ? 'Voltar' : undefined}
+                className="h-8 w-8 p-0 shrink-0 text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
             )}
           </>
         )}

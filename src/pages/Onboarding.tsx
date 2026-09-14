@@ -271,7 +271,7 @@ export default function Onboarding() {
       <div className="w-full max-w-lg relative z-10">
         {/* Header */}
         <div className="text-center mb-8">
-          <Logo height={60} className="mx-auto" />
+          <Logo className="text-3xl font-bold tracking-tight text-foreground" strokeWidth={4.5} />
           <p className="text-muted-foreground mt-2">
             Vamos personalizar a tua experiência
           </p>
