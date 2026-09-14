@@ -205,12 +205,42 @@ const Schedule = () => {
         return title.slice(0, 4).toUpperCase();
       };
 
+      // A sigla extraida do titulo e o que liga a aula a uma cadeira. Sem isto o
+      // subject_id ficava sempre nulo e as presencas a partir do horario nao
+      // tinham como saber a que cadeira pertencia cada aula.
+      const porSigla = new Map<string, string[]>();
+      subjects.forEach(sub => {
+        const sigla = sub.abbreviation?.trim().toUpperCase();
+        if (!sigla) return;
+        porSigla.set(sigla, [...(porSigla.get(sigla) ?? []), sub.id]);
+      });
+
+      // Uma sigla partilhada por duas cadeiras nao da para resolver sozinha:
+      // fica por ligar, para ninguem escolher errado por ela.
+      const resolverCadeira = (sigla: string): string | null => {
+        const ids = porSigla.get(sigla);
+        return ids && ids.length === 1 ? ids[0] : null;
+      };
+
+      const semCadeira = new Set<string>();
+      const ambiguas = new Set<string>();
+      let ligadas = 0;
+
       const BATCH = 20;
       for (let i = 0; i < parsed.length; i += BATCH) {
-        await Promise.all(parsed.slice(i, i + BATCH).map(ev =>
-          academicEventsService.create({
+        await Promise.all(parsed.slice(i, i + BATCH).map(ev => {
+          const sigla = extractAbbrev(ev.title);
+          const subjectId = resolverCadeira(sigla);
+          if (subjectId) {
+            ligadas += 1;
+          } else if (porSigla.has(sigla)) {
+            ambiguas.add(sigla);
+          } else {
+            semCadeira.add(sigla);
+          }
+          return academicEventsService.create({
             title: ev.title,
-            abbreviation: extractAbbrev(ev.title),
+            abbreviation: sigla,
             description: icalService.makeICalDescription(ev.external_uid),
             location: ev.location,
             event_type: 'class' as EventType,
@@ -218,9 +248,9 @@ const Schedule = () => {
             end_time: ev.end_time,
             is_recurring: ev.is_recurring,
             recurrence_rule: ev.recurrence_rule,
-            subject_id: null,
-          })
-        ));
+            subject_id: subjectId,
+          });
+        }));
       }
 
       queryClient.invalidateQueries({ queryKey: ['academic-events'] });
@@ -228,7 +258,31 @@ const Schedule = () => {
       setLastSyncTime(Date.now());
       icalService.setStoredUrl(url);
 
-      if (!silent) toast.success(language === 'pt' ? `${parsed.length} eventos importados` : `${parsed.length} events imported`);
+      if (!silent) {
+        toast.success(
+          language === 'pt'
+            ? `${parsed.length} eventos importados, ${ligadas} ligados a cadeiras`
+            : `${parsed.length} events imported, ${ligadas} linked to subjects`
+        );
+        if (semCadeira.size > 0) {
+          const lista = [...semCadeira].sort().join(', ');
+          toast.warning(
+            language === 'pt'
+              ? `Sem cadeira correspondente: ${lista}. Cria as cadeiras com estas abreviaturas e sincroniza outra vez.`
+              : `No matching subject: ${lista}. Create subjects with these abbreviations and sync again.`,
+            { duration: 10000 }
+          );
+        }
+        if (ambiguas.size > 0) {
+          const lista = [...ambiguas].sort().join(', ');
+          toast.warning(
+            language === 'pt'
+              ? `Abreviatura repetida em mais de uma cadeira: ${lista}. Ficaram por ligar para nao escolher errado.`
+              : `Abbreviation shared by more than one subject: ${lista}. Left unlinked to avoid picking wrong.`,
+            { duration: 10000 }
+          );
+        }
+      }
     } catch (err) {
       logger.error('iCal sync failed', err);
       const msg = err instanceof Error ? `${err.name}: ${err.message}` : JSON.stringify(err);
