@@ -49,18 +49,18 @@ describe('AppSidebar component', () => {
     expect(screen.getByText('Unidesk')).toBeInTheDocument();
   });
 
-  it('should show pageTitle instead of the logo when navContent and pageTitle are provided', () => {
+  it('should keep showing the logo in subject mode, not the page title', () => {
+    // O nome da cadeira já aparece no cabeçalho da página. Mostrá-lo também aqui
+    // duplicava-o e, sem truncagem, transbordava a largura da barra lateral.
     render(
       <AppSidebar
         collapsed={false}
         onToggle={() => {}}
         navContent={<div>Custom nav</div>}
-        pageTitle="Cálculo II"
       />
     );
 
-    expect(screen.getByText('Cálculo II')).toBeInTheDocument();
-    expect(screen.queryByText('Unidesk')).not.toBeInTheDocument();
+    expect(screen.getByText('Unidesk')).toBeInTheDocument();
   });
 
   it('should render navigation items', () => {

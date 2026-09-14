@@ -1410,7 +1410,6 @@ export default function SubjectDetail() {
         onMobileOpenChange={setMobileSidebarOpen}
         navContent={notesSidebarContent}
         onBack={() => navigate('/cadeiras')}
-        pageTitle={subject?.name || 'Cadeira'}
         headerRight={
           <div className="flex items-center gap-1.5">
             {isSaving && (

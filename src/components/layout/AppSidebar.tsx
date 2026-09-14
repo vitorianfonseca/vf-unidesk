@@ -32,8 +32,6 @@ interface AppSidebarProps {
   navContent?: React.ReactNode;
   /** Back handler used instead of toggle when navContent is provided */
   onBack?: () => void;
-  /** When navContent is provided, show this title instead of "Unidesk" */
-  pageTitle?: string;
   /** Extra content shown on the right side of the header (e.g. save indicator) */
   headerRight?: React.ReactNode;
 }
@@ -52,7 +50,6 @@ export function AppSidebar({
   onMobileOpenChange,
   navContent,
   onBack,
-  pageTitle,
   headerRight,
 }: AppSidebarProps) {
   const location = useLocation();
@@ -152,7 +149,7 @@ export function AppSidebar({
         ) : (
           <>
             <span className="text-[20px] font-semibold tracking-tight text-foreground whitespace-nowrap">
-              {navContent && pageTitle ? pageTitle : "Unidesk"}
+              Unidesk
             </span>
             <div className="flex-1" />
             {navContent && headerRight && (
