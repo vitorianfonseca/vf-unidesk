@@ -79,15 +79,51 @@ tem de ser do lado do servidor: a chave nunca pode estar no browser, nem no `use
 Supabase Auth. Para documentos longos (ex.: PDFs extensos), e preciso um pipeline de secoes com
 cache por seccao e um ciclo de revisao por seccao, em vez de enviar o documento inteiro de uma vez.
 
-### #51 - `institutions.service.ts` filtra por uma coluna que pode nao existir
-**Labels:** `bug`, `high-priority`
-Tres funcoes em `src/services/institutions.service.ts` (`getInstitutions`, `getCoursesByInstitution`,
-`searchCourses`) fazem `.eq('is_active', true)`, mas a coluna `is_active` nao aparece nos tipos
-gerados (`src/integrations/supabase/types.ts`) nem na migracao inicial (`supabase/migrations/
-20260116000000_initial_schema.sql`). Isto nao da erro de compilacao — e um risco silencioso de
-runtime: se a coluna nao existir (ou existir mas nao estar populada como esperado), as queries
-podem estar a devolver sempre vazio em producao sem que nada o assinale. Precisa de confirmacao
-direta no dashboard do Supabase antes de decidir se se remove o filtro ou se se cria a coluna.
+### #51 - `src/integrations/supabase/types.ts` esta desatualizado (colunas e tabelas em falta)
+**Labels:** `bug`, `high-priority`, `typescript`
+A coluna `is_active`, usada em tres `.eq('is_active', true)` de `src/services/institutions.service.ts`
+(`getInstitutions`, `getCoursesByInstitution`, `searchCourses`), existe de facto na base de dados —
+foi criada por `ALTER TABLE institutions/courses RENAME COLUMN ativo TO is_active` em
+`supabase/migrations/20260118000001_normalize_columns_to_english.sql` (com indices dedicados,
+`idx_institutions_is_active` e `idx_courses_is_active`). O problema nao e a coluna: e que os tipos
+gerados em `src/integrations/supabase/types.ts` nunca foram atualizados depois dessa migracao (e de
+outras). Comparando as migracoes com `types.ts`:
+
+- **`institutions`** — `types.ts` so declara `id, name, slug, country, logo_url, website_url,
+  created_at, updated_at`. Em falta: `abbreviation, type, city, district, email, phone, address,
+  codigo_dges, is_active`. Adicionalmente, `website_url` em `types.ts` nao corresponde a nenhuma
+  coluna real — a migracao nunca renomeia `website` para `website_url`, pelo que a coluna real
+  chama-se `website`.
+- **`courses`** — `types.ts` declara `id, institution_id, name, slug, degree_level, duration_years,
+  created_at, updated_at`. Em falta: `total_credits, code, scientific_area, is_active`. Alem disso,
+  `duration_years` em `types.ts` nao corresponde a nenhuma coluna real — a migracao renomeia
+  `duracao_semestres` para `duration_semesters` (semestres, nao anos); `duration_years` parece um
+  resquicio do schema English original (`20260116000000_initial_schema.sql`), que foi eliminado por
+  `DROP TABLE institutions/courses CASCADE` em `20260116000002_pt_schema.sql`.
+- O ficheiro `src/services/institutions.service.ts` ja documenta esta lista (comentario acima da
+  interface `Institution`/`Course`, e os campos marcados opcionais `abbreviation?`, `type?`, etc.) —
+  esta issue formaliza esse achado como problema de tipos a corrigir, nao de schema.
+
+**O problema estende-se a mais tabelas** — nao e so `institutions`/`courses`:
+
+- **`notifications`** (criada em `supabase/migrations/20260304000001_notifications.sql`) e
+  **`bug_reports`** (criada em `supabase/migrations/20260301000001_bug_reports.sql`) nao aparecem
+  de todo em `types.ts`. Por causa disso, o codigo que as usa tem de recorrer a `supabase as any`
+  para as poder consultar — ver `src/services/notifications.service.ts:15`
+  (`const db = supabase as any;`), `src/components/feedback/BugReportButton.tsx:120,179` e
+  `src/pages/Admin.tsx:141,157`, todos com `// eslint-disable-next-line
+  @typescript-eslint/no-explicit-any` ao lado. Isto anula por completo a proteccao do compilador
+  nessas queries — exatamente o tipo de risco que os tipos gerados deviam evitar.
+- **`course_subjects`** (renomeada de `cadeiras` por `20260117000002_normalize_table_names.sql`)
+  tambem nao aparece em `types.ts`, mas, ao contrario das duas acima, nao encontrei nenhum
+  `from('course_subjects')` no codigo — parece uma tabela orfa (o codigo usa antes `course_plans`
+  para o plano curricular). Prioridade mais baixa, mas vale confirmar se ainda e precisa.
+
+**Correcao:** regenerar os tipos com `supabase gen types typescript --project-id <id> > src/integrations/supabase/types.ts`
+(ou equivalente via CLI/dashboard) contra o schema real, e so depois revisitar os `as any` em
+`notifications.service.ts`, `BugReportButton.tsx` e `Admin.tsx` para os remover. Sem isso, qualquer
+codigo novo que use estas colunas/tabelas continua sem proteccao do compilador — o proprio motivo
+pelo qual `is_active` (e as outras) passaram despercebidas ate agora.
 
 ### #52 - Cast em `Schedule.tsx` deixa gravar categorias de evento invalidas
 **Labels:** `bug`, `high-priority`
