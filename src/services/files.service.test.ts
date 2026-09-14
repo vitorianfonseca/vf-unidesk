@@ -57,7 +57,7 @@ describe('filesService', () => {
   // getBySubject
   // -------------------------------------------------------
   describe('getBySubject', () => {
-    it('should query files by subject_id ordered by position', async () => {
+    it('should query files by subject_id ordered by created_at', async () => {
       const files = [{ id: '1', name: 'a.pdf' }, { id: '2', name: 'b.pdf' }];
       mockChain.order.mockResolvedValueOnce({ data: files, error: null });
 
@@ -66,7 +66,7 @@ describe('filesService', () => {
       expect(mockFrom).toHaveBeenCalledWith('files');
       expect(mockChain.select).toHaveBeenCalledWith('*');
       expect(mockChain.eq).toHaveBeenCalledWith('subject_id', 'subj-1');
-      expect(mockChain.order).toHaveBeenCalledWith('position');
+      expect(mockChain.order).toHaveBeenCalledWith('created_at');
       expect(result).toEqual(files);
     });
 

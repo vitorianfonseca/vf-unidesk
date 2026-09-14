@@ -87,7 +87,7 @@ interface GradeDialogProps {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   editing: Grade | null;
-  subjects: { id: string; name: string; abbreviation: string }[];
+  subjects: { id: string; name: string; abbreviation?: string | null }[];
   exams: { id: string; title: string; date: string; subject_id: string | null }[];
   assignments: { id: string; title: string; due_date: string | null; subject_id: string | null }[];
   onCreate: (data: Omit<Grade, 'id' | 'created_at' | 'updated_at' | 'user_id'>) => Promise<void>;
@@ -619,8 +619,8 @@ export default function Grades() {
         subjects={subjects}
         exams={exams}
         assignments={assignments}
-        onCreate={data => createMutation.mutateAsync(data)}
-        onUpdate={(id, data) => updateMutation.mutateAsync({ id, updates: data })}
+        onCreate={async data => { await createMutation.mutateAsync(data); }}
+        onUpdate={async (id, data) => { await updateMutation.mutateAsync({ id, updates: data }); }}
         language={language}
       />
     </DashboardLayout>

@@ -1,7 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { academicEventsService, AcademicEvent } from '@/services/academic-events.service';
+import { academicEventsService } from '@/services/academic-events.service';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
+
+type AcademicEventInsert = Database['public']['Tables']['academic_events']['Insert'];
+type AcademicEventUpdate = Database['public']['Tables']['academic_events']['Update'];
 
 export const useAcademicEvents = () => {
   const queryClient = useQueryClient();
@@ -64,7 +68,7 @@ export const useCreateAcademicEvent = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (event: Omit<AcademicEvent, 'id' | 'created_at' | 'updated_at' | 'user_id'>) =>
+    mutationFn: (event: Omit<AcademicEventInsert, 'id' | 'created_at' | 'updated_at' | 'user_id'>) =>
       academicEventsService.create(event),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['academic-events'] });
@@ -76,7 +80,7 @@ export const useUpdateAcademicEvent = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, updates }: { id: string; updates: Partial<AcademicEvent> }) =>
+    mutationFn: ({ id, updates }: { id: string; updates: AcademicEventUpdate }) =>
       academicEventsService.update(id, updates),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['academic-events'] });

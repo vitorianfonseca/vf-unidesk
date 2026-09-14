@@ -173,7 +173,7 @@ describe('institutions.service', () => {
   describe('searchCourses', () => {
     it('should search courses by name with ilike and limit results', async () => {
       const courses = [
-        { id: 'c-1', name: 'Informatica', institution: { name: 'IST', abbreviation: 'IST' } },
+        { id: 'c-1', name: 'Informatica', institution: { name: 'IST' } },
       ];
       mockChain.limit.mockResolvedValueOnce({ data: courses, error: null });
 
@@ -181,7 +181,7 @@ describe('institutions.service', () => {
 
       expect(supabase.from).toHaveBeenCalledWith('courses');
       expect(mockChain.select).toHaveBeenCalledWith(
-        expect.stringContaining('institution:institutions(name, abbreviation)')
+        expect.stringContaining('institution:institutions(name)')
       );
       expect(mockChain.ilike).toHaveBeenCalledWith('name', '%Inform%');
       expect(mockChain.eq).toHaveBeenCalledWith('is_active', true);

@@ -312,6 +312,8 @@ export default function Assignments() {
 
   // ── Render ────────────────────────────────────────────────────────────────
 
+  const dueDate = assignmentForm.watch('due_date');
+
   return (
     <DashboardLayout>
       <div className="space-y-6 animate-fade-in px-4 sm:px-8 py-6 sm:py-8">
@@ -719,17 +721,17 @@ export default function Assignments() {
               <Label>{pt ? 'Data de Entrega' : 'Due Date'}</Label>
               <Popover open={assignmentDatePickerOpen} onOpenChange={setAssignmentDatePickerOpen}>
                 <PopoverTrigger asChild>
-                  <Button type="button" variant="outline" className={cn('w-full justify-start text-left font-normal', !assignmentForm.watch('due_date') && 'text-muted-foreground')}>
+                  <Button type="button" variant="outline" className={cn('w-full justify-start text-left font-normal', !dueDate && 'text-muted-foreground')}>
                     <Calendar className="mr-2 h-4 w-4" />
-                    {assignmentForm.watch('due_date')
-                      ? format(parseISO(assignmentForm.watch('due_date')), 'PPP', { locale: pt ? ptLocale : enUS })
+                    {dueDate
+                      ? format(parseISO(dueDate), 'PPP', { locale: pt ? ptLocale : enUS })
                       : (pt ? 'Selecionar data' : 'Pick a date')}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
                   <CalendarUI
                     mode="single"
-                    selected={assignmentForm.watch('due_date') ? parseISO(assignmentForm.watch('due_date')) : undefined}
+                    selected={dueDate ? parseISO(dueDate) : undefined}
                     onSelect={d => { assignmentForm.setValue('due_date', d ? format(d, 'yyyy-MM-dd') : '', { shouldValidate: true }); setAssignmentDatePickerOpen(false); }}
                     locale={pt ? ptLocale : enUS}
                     initialFocus

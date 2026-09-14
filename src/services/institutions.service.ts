@@ -1,7 +1,18 @@
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/lib/logger';
 
-// Types based on English column names
+// Types based on English column names.
+// NOTE: the columns below marked optional (abbreviation, type, city, district,
+// website, email, phone, address, codigo_dges, is_active, duration_semesters,
+// total_credits, code, scientific_area) do NOT exist on the current
+// `institutions`/`courses` tables per src/integrations/supabase/types.ts
+// (confirmed against supabase/migrations/20260116000000_initial_schema.sql).
+// They are kept optional — instead of removed — because a separate migration
+// file (20260118000001_normalize_columns_to_english.sql) references them,
+// which suggests either a schema that was planned but never applied, or a
+// live schema the generated types haven't caught up with. Either way, this
+// can't be resolved without Supabase dashboard access, so they're left
+// optional rather than guessed at. See task-5-6-report.md.
 export interface Institution {
   id: string;
   name: string;
@@ -17,7 +28,7 @@ export interface Institution {
   logo_url?: string | null;
   slug?: string | null;
   country?: string | null;
-  is_active: boolean;
+  is_active?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -32,7 +43,7 @@ export interface Course {
   total_credits?: number | null;
   code?: string | null;
   scientific_area?: string | null;
-  is_active: boolean;
+  is_active?: boolean;
   created_at: string;
   updated_at: string;
   // Joined data
@@ -120,19 +131,25 @@ export async function getCourseById(id: string): Promise<Course | null> {
   return data as Course | null;
 }
 
-export async function searchCourses(query: string): Promise<Course[]> {
+// The institution join here only selects `name` (not `*`), so the result
+// carries a partial Institution — not the full Course['institution'] shape.
+export type CourseSearchResult = Omit<Course, 'institution'> & {
+  institution: Pick<Institution, 'name'> | null;
+};
+
+export async function searchCourses(query: string): Promise<CourseSearchResult[]> {
   const { data, error } = await supabase
     .from('courses')
     .select(`
       *,
-      institution:institutions(name, abbreviation)
+      institution:institutions(name)
     `)
     .ilike('name', `%${query}%`)
     .eq('is_active', true)
     .limit(20);
 
   if (error) throw error;
-  return (data || []) as Course[];
+  return data || [];
 }
 
 // ==========================================

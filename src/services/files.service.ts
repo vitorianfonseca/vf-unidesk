@@ -1,5 +1,9 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { File } from '@/types/subjects';
+import type { Database } from '@/integrations/supabase/types';
+
+type FileInsert = Database['public']['Tables']['files']['Insert'];
+type FileUpdate = Database['public']['Tables']['files']['Update'];
 
 export const filesService = {
   // Get all files for a subject
@@ -8,7 +12,7 @@ export const filesService = {
       .from('files')
       .select('*')
       .eq('subject_id', subjectId)
-      .order('position');
+      .order('created_at');
 
     if (error) throw error;
     return data as File[];
@@ -20,7 +24,7 @@ export const filesService = {
       .from('files')
       .select('*')
       .eq('folder_id', folderId)
-      .order('position');
+      .order('created_at');
 
     if (error) throw error;
     return data as File[];
@@ -43,14 +47,12 @@ export const filesService = {
     file: Blob,
     fileName: string,
     subjectId: string,
-    folderId?: string,
-    description?: string
+    folderId?: string
   ): Promise<File> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('User not authenticated');
 
     // Generate unique file path
-    const fileExt = fileName.split('.').pop();
     const timestamp = Date.now();
     const storagePath = `${user.id}/${subjectId}/${timestamp}_${fileName}`;
 
@@ -68,19 +70,18 @@ export const filesService = {
     const fileType = this.getFileType(fileName);
 
     // Create database record
+    const newFile: FileInsert = {
+      subject_id: subjectId,
+      folder_id: folderId,
+      name: fileName,
+      file_type: fileType,
+      file_size: file.size,
+      file_path: storagePath,
+      user_id: user.id,
+    };
     const { data, error } = await supabase
       .from('files')
-      .insert({
-        subject_id: subjectId,
-        folder_id: folderId,
-        name: fileName,
-        description,
-        file_type: fileType,
-        file_size: file.size,
-        storage_path: storagePath,
-        uploaded_by: user.id,
-        position: 0,
-      })
+      .insert(newFile)
       .select()
       .single();
 
@@ -113,7 +114,7 @@ export const filesService = {
   },
 
   // Update file metadata
-  async update(id: string, updates: Partial<File>): Promise<File> {
+  async update(id: string, updates: FileUpdate): Promise<File> {
     const { data, error } = await supabase
       .from('files')
       .update(updates)
@@ -148,13 +149,10 @@ export const filesService = {
   },
 
   // Move file to different folder
-  async move(id: string, folderId: string | null, position?: number): Promise<File> {
-    const updates: Partial<File> = { folder_id: folderId };
-    if (position !== undefined) updates.position = position;
-
+  async move(id: string, folderId: string | null): Promise<File> {
     const { data, error } = await supabase
       .from('files')
-      .update(updates)
+      .update({ folder_id: folderId })
       .eq('id', id)
       .select()
       .single();

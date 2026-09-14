@@ -37,7 +37,6 @@ export interface File {
   file_path: string;
   file_type?: string | null;
   file_size?: number | null;
-  position: number;
   created_at: string;
   updated_at: string;
 }

@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 
-export type EventType = 'class' | 'exam' | 'assignment' | 'meeting' | 'other';
+export type EventType = Database['public']['Enums']['event_type'];
 
 export interface AcademicEvent {
   id: string;
@@ -18,6 +19,9 @@ export interface AcademicEvent {
   created_at: string;
   updated_at: string;
 }
+
+type AcademicEventInsert = Database['public']['Tables']['academic_events']['Insert'];
+type AcademicEventUpdate = Database['public']['Tables']['academic_events']['Update'];
 
 export const academicEventsService = {
   // Get all events for the current user
@@ -69,7 +73,7 @@ export const academicEventsService = {
   },
 
   // Create new event
-  async create(event: Omit<AcademicEvent, 'id' | 'created_at' | 'updated_at' | 'user_id'>): Promise<AcademicEvent> {
+  async create(event: Omit<AcademicEventInsert, 'id' | 'created_at' | 'updated_at' | 'user_id'>): Promise<AcademicEvent> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('User not authenticated');
 
@@ -87,7 +91,7 @@ export const academicEventsService = {
   },
 
   // Update event
-  async update(id: string, updates: Partial<AcademicEvent>): Promise<AcademicEvent> {
+  async update(id: string, updates: AcademicEventUpdate): Promise<AcademicEvent> {
     const { data, error } = await supabase
       .from('academic_events')
       .update(updates)

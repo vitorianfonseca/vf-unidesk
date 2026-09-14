@@ -1,6 +1,9 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { Json } from '@/integrations/supabase/types';
+import type { Database, Json } from '@/integrations/supabase/types';
 import { logger } from '@/lib/logger';
+
+type FolderInsert = Database['public']['Tables']['folders']['Insert'];
+type NoteInsert = Database['public']['Tables']['notes']['Insert'];
 
 const exampleContents = {
   introduction: [
@@ -87,22 +90,22 @@ export async function seedDemoDataForSubject(subjectId: string) {
 
     // Create 3 folders
     const folders = [
-      { name: 'Aulas', description: 'Apontamentos das aulas', position: 1 },
-      { name: 'Resumos', description: 'Resumos da matéria', position: 2 },
-      { name: 'Exercícios', description: 'Exercícios resolvidos', position: 3 },
+      { name: 'Aulas' },
+      { name: 'Resumos' },
+      { name: 'Exercícios' },
     ];
 
     const createdFolders = [];
 
     for (const folder of folders) {
+      const newFolder: FolderInsert = {
+        subject_id: subjectId,
+        name: folder.name,
+        user_id: user.id,
+      };
       const { data: createdFolder, error: folderError } = await supabase
         .from('folders')
-        .insert({
-          subject_id: subjectId,
-          name: folder.name,
-          description: folder.description,
-          position: folder.position,
-        })
+        .insert(newFolder)
         .select()
         .single();
 
@@ -119,19 +122,19 @@ export async function seedDemoDataForSubject(subjectId: string) {
       {
         folder: createdFolders.find(f => f.name === 'Aulas'),
         notes: [
-          { title: 'Aula 1 - Introdução', content: exampleContents.introduction, position: 1 },
+          { title: 'Aula 1 - Introdução', content: exampleContents.introduction },
         ]
       },
       {
         folder: createdFolders.find(f => f.name === 'Resumos'),
         notes: [
-          { title: 'Resumo - Capítulo 1', content: exampleContents.summary, position: 1 },
+          { title: 'Resumo - Capítulo 1', content: exampleContents.summary },
         ]
       },
       {
         folder: createdFolders.find(f => f.name === 'Exercícios'),
         notes: [
-          { title: 'Exercícios - Série 1', content: exampleContents.exercises, position: 1 },
+          { title: 'Exercícios - Série 1', content: exampleContents.exercises },
         ]
       },
     ];
@@ -140,17 +143,17 @@ export async function seedDemoDataForSubject(subjectId: string) {
       if (!folderData.folder) continue;
 
       for (const note of folderData.notes) {
-        const { data: createdNote, error: noteError } = await supabase
+        const newNote: NoteInsert = {
+          subject_id: subjectId,
+          folder_id: folderData.folder.id,
+          title: note.title,
+          content: note.content,
+          is_favorite: false,
+          user_id: user.id,
+        };
+        const { error: noteError } = await supabase
           .from('notes')
-          .insert({
-            subject_id: subjectId,
-            folder_id: folderData.folder.id,
-            title: note.title,
-            content: note.content,
-            position: note.position,
-            is_pinned: false,
-            created_by: user.id,
-          })
+          .insert(newNote)
           .select()
           .single();
 
@@ -158,15 +161,6 @@ export async function seedDemoDataForSubject(subjectId: string) {
           logger.error(`Error creating note ${note.title}`, noteError);
           continue;
         }
-
-        // Add user as collaborator
-        await supabase
-          .from('note_collaborators')
-          .insert({
-            note_id: createdNote.id,
-            user_id: user.id,
-            role: 'owner',
-          });
       }
     }
 

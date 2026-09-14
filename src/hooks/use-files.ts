@@ -43,14 +43,12 @@ export const useUploadFile = () => {
       fileName,
       subjectId,
       folderId,
-      description,
     }: {
       file: Blob;
       fileName: string;
       subjectId: string;
       folderId?: string;
-      description?: string;
-    }) => filesService.upload(file, fileName, subjectId, folderId, description),
+    }) => filesService.upload(file, fileName, subjectId, folderId),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['files', 'subject', data.subject_id] });
       if (data.folder_id) {
@@ -94,8 +92,8 @@ export const useMoveFile = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, folderId, position }: { id: string; folderId: string | null; position?: number }) =>
-      filesService.move(id, folderId, position),
+    mutationFn: ({ id, folderId }: { id: string; folderId: string | null }) =>
+      filesService.move(id, folderId),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['files', 'subject', data.subject_id] });
       queryClient.invalidateQueries({ queryKey: ['files', 'folder'] });
