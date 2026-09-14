@@ -1,6 +1,6 @@
 # GitHub Issues - VF UNIDESK
 
-**Ultima atualizacao:** 2026-02-09
+**Ultima atualizacao:** 2026-09-14
 
 ---
 
@@ -78,6 +78,53 @@ renderizado — nao ha nenhuma lista nem contagem no ecra. A criacao real das ca
 cadeiras vai receber (ex.: "Vais ficar com N cadeiras: ..."). Removida a chamada morta ao hook na
 Tarefa 8 do plano de correcao de erros de TypeScript (`previewCadeiras` nunca lido, TS6133); esta
 entrada documenta a pequena melhoria de UX que ficou por fazer.
+
+### #49 - BlockEditor: 2 erros de tipos "unrelated" entre schema custom e `Block[]` do BlockNote
+**Labels:** `bug`, `typescript`, `low-priority`
+`src/components/editor/BlockEditor.tsx:251,282` falha o typecheck com *"Argument of type 'Block<BlockSchemaFromSpecs<...>>[]' is not assignable to parameter of type 'Block[]'. Two different types with this name exist, but they are unrelated."* nas duas chamadas a
+`extractHeadingsFromBlocks(editor.document)`.
+
+**O que se suspeitava (Tarefa 10 do plano de correcao de tipos):** duas instancias de
+`@blocknote/core` na arvore de dependencias com tipos `Block` incompativeis — um problema de
+resolucao de pacotes, corrigivel com `pnpm dedupe` ou um `pnpm.overrides`.
+
+**O que foi tentado:**
+1. `pnpm why @blocknote/core` — mostra uma unica versao (0.47.0) resolvida para `@blocknote/core`,
+   `@blocknote/mantine` e `@blocknote/react`, sem ramos alternativos.
+2. Confirmacao no `node_modules/.pnpm` — existe apenas UMA pasta
+   `@blocknote+core@0.47.0_@types+hast@3.0.4_highlight.js@11.11.1_lowlight@3.3.0`; tanto o
+   `@blocknote+mantine` como o `@blocknote+react` apontam para essa mesma pasta via symlink. Nao ha
+   duplicacao fisica do pacote.
+3. `pnpm dedupe` — removeu 6 subdependencias depreciadas nao relacionadas (`@ungap/structured-clone`,
+   `glob`, `source-map`, `sourcemap-codec`, `uuid`, `whatwg-encoding`); os 2 erros do BlockEditor
+   mantiveram-se identicos. Alteracao revertida (nao commitada) por nao resolver o problema e nao ter
+   relacao com o BlockNote.
+4. `pnpm.overrides` a fixar `@blocknote/core` em `0.47.0` (identico a versao ja instalada) + `pnpm
+   install` — nenhum efeito nos erros, como esperado dado o ponto 2. Alteracao revertida (nao
+   commitada).
+
+**Diagnostico real:** nao ha duplicacao de pacotes. Os dois erros vem de uma incompatibilidade
+estrutural entre duas instanciacoes genericas do mesmo tipo `Block<...>` exportado por
+`@blocknote/core`: `extractHeadingsFromBlocks` esta tipada como `(blocks: Block[]) => HeadingItem[]`
+(o `Block` generico "por omissao", com o schema default do BlockNote), mas e chamada com
+`editor.document`, cujo tipo real e `Block<typeof editorSchema.blockSchema, ...>[]` — o schema
+customizado que inclui `codeBlock` (Shiki) e `monacoCodeBlock` (Monaco), definido em `editorSchema =
+BlockNoteSchema.create({ blockSpecs: { ...defaultBlockSpecs, codeBlock: shikiCodeBlock,
+monacoCodeBlock: monacoCodeBlockSpec() } })`. TypeScript reporta os dois `Block<>` como "unrelated"
+porque a propriedade recursiva `children` dos blocos do schema customizado (que inclui os specs
+extra) nao e estruturalmente atribuivel a `children` do schema por omissao, mesmo vindo do mesmo
+ficheiro de declaracao.
+
+**Porque nao foi corrigido agora:** a tarefa que descobriu isto proibia explicitamente `as`, `as
+unknown as` e `@ts-expect-error` para calar os erros, e proibia alterar `BlockEditor.tsx` para
+contornar o tipo — a correcao "de codigo" ficaria fora do ambito dessa tarefa (que era so sobre
+resolucao de dependencias). Como nao ha duplicacao de pacotes para resolver, os dois erros ficaram
+como estao.
+
+**Correcao correta sugerida (fora do ambito desta entrada):** tipar `extractHeadingsFromBlocks`
+usando o tipo real do schema, por exemplo `Block<typeof editorSchema.blockSchema>[]`, ou torna-la
+generica sobre o schema (`function extractHeadingsFromBlocks<B extends { children?: B[] }>(blocks:
+B[])`), em vez de usar o `Block[]` generico por omissao importado de `@blocknote/core`.
 
 ### #29 - IA: Plano de Estudos Automatico
 **Labels:** `enhancement`, `future`
