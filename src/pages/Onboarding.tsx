@@ -21,6 +21,7 @@ import {
 } from '@/hooks/use-institutions';
 import type { Instituicao } from '@/types/institutions';
 import { logger } from '@/lib/logger';
+import { Logo } from '@/components/Logo';
 
 type OnboardingFormData = z.infer<typeof onboardingSchema>;
 
@@ -270,7 +271,7 @@ export default function Onboarding() {
       <div className="w-full max-w-lg relative z-10">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">Unidesk</h1>
+          <Logo className="text-3xl font-bold tracking-tight text-foreground" strokeWidth={6.5} />
           <p className="text-muted-foreground mt-2">
             Vamos personalizar a tua experiência
           </p>
