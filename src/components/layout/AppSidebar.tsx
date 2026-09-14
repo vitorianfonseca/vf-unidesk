@@ -19,7 +19,6 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useRole } from "@/hooks/useRole";
 import { useAuth } from "@/hooks/useAuth";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { Logo } from "@/components/Logo";
 
 interface AppSidebarProps {
   collapsed: boolean;
@@ -149,7 +148,9 @@ export function AppSidebar({
           </Button>
         ) : (
           <>
-            <Logo className="text-[20px] font-semibold tracking-tight text-foreground" padX={10} padY={4} radius={10} />
+            <span className="text-[20px] font-semibold tracking-tight text-foreground whitespace-nowrap">
+              Unidesk
+            </span>
             <div className="flex-1" />
             {navContent && headerRight && (
               <div className="shrink-0 mr-1">{headerRight}</div>
