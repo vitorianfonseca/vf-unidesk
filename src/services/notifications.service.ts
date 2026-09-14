@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 
 export interface AppNotification {
   id: string;
@@ -7,26 +8,23 @@ export interface AppNotification {
   title: string;
   message: string | null;
   read: boolean;
-  data: Record<string, unknown> | null;
+  data: Json | null;
   created_at: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
-
 export const notificationsService = {
   async getUnread(): Promise<AppNotification[]> {
-    const { data, error } = await db
+    const { data, error } = await supabase
       .from('notifications')
       .select('*')
       .eq('read', false)
       .order('created_at', { ascending: false });
     if (error) throw error;
-    return data as AppNotification[];
+    return data || [];
   },
 
   async markAsRead(id: string): Promise<void> {
-    const { error } = await db
+    const { error } = await supabase
       .from('notifications')
       .update({ read: true })
       .eq('id', id);
@@ -34,7 +32,7 @@ export const notificationsService = {
   },
 
   async markAllAsRead(): Promise<void> {
-    const { error } = await db
+    const { error } = await supabase
       .from('notifications')
       .update({ read: true })
       .eq('read', false);

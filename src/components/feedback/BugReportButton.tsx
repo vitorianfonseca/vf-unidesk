@@ -116,8 +116,7 @@ export function BugReportButton() {
   const fetchTickets = async () => {
     setLoadingTickets(true);
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('bug_reports')
         .select('id, type, description, page, status, image_url, image_urls, created_at')
         .eq('user_id', user.id)
@@ -175,8 +174,7 @@ export function BugReportButton() {
         }
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from('bug_reports')
         .insert({
           user_id: user.id,

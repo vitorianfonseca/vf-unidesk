@@ -14,8 +14,9 @@ export interface Subject {
   professor?: string | null;
   room?: string | null;
   schedule?: Json | null;
-  created_at: string;
-  updated_at: string;
+  min_attendance_pct?: number;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 export interface Folder {

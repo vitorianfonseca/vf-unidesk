@@ -16,7 +16,7 @@ export type ResourceFile = {
   type: string;
   position: number;
   folder_id: string | null;
-  created_at?: string;
+  created_at?: string | null;
 };
 
 export const resourcesService = {

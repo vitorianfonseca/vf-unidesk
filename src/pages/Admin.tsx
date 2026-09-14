@@ -55,20 +55,37 @@ interface UserProfile {
   email?: string;
   university: string | null;
   course: string | null;
-  created_at: string;
+  created_at: string | null;
   role?: 'admin' | 'user';
 }
+
+type BugReportType = 'bug' | 'ui' | 'suggestion' | 'other';
+type BugReportStatus = 'open' | 'in_progress' | 'resolved' | 'not_planned' | 'considering';
 
 interface BugReport {
   id: string;
   user_id: string | null;
-  type: 'bug' | 'ui' | 'suggestion' | 'other';
+  type: BugReportType;
   description: string;
   page: string | null;
-  status: 'open' | 'in_progress' | 'resolved' | 'not_planned' | 'considering';
+  status: BugReportStatus;
   image_url: string | null;
   image_urls: string[] | null;
-  created_at: string;
+  created_at: string | null;
+}
+
+// `bug_reports.type`/`status` are plain text columns in the database (no
+// Postgres enum), so DB reads are validated against the known app-level
+// values instead of blindly trusting the DB shape.
+const BUG_REPORT_TYPES: readonly BugReportType[] = ['bug', 'ui', 'suggestion', 'other'];
+const BUG_REPORT_STATUSES: readonly BugReportStatus[] = ['open', 'in_progress', 'resolved', 'not_planned', 'considering'];
+
+function isBugReportType(value: string): value is BugReportType {
+  return (BUG_REPORT_TYPES as readonly string[]).includes(value);
+}
+
+function isBugReportStatus(value: string): value is BugReportStatus {
+  return (BUG_REPORT_STATUSES as readonly string[]).includes(value);
 }
 
 export default function Admin() {
@@ -118,10 +135,11 @@ export default function Admin() {
       setStats({
         totalUsers: usersWithRoles.length,
         activeToday: usersWithRoles.filter(u => {
+          if (!u.created_at) return false;
           const updated = new Date(u.created_at);
           return updated.toDateString() === now.toDateString();
         }).length,
-        newThisWeek: usersWithRoles.filter(u => new Date(u.created_at) > weekAgo).length,
+        newThisWeek: usersWithRoles.filter(u => !!u.created_at && new Date(u.created_at) > weekAgo).length,
         admins: usersWithRoles.filter(u => u.role === 'admin').length
       });
     } catch (error) {
@@ -137,13 +155,16 @@ export default function Admin() {
   const fetchBugReports = async () => {
     setBugsLoading(true);
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('bug_reports')
         .select('*')
         .order('created_at', { ascending: false });
       if (error) throw error;
-      setBugReports(data || []);
+      setBugReports((data || []).map(r => ({
+        ...r,
+        type: isBugReportType(r.type) ? r.type : 'other',
+        status: isBugReportStatus(r.status) ? r.status : 'open',
+      })));
     } catch (error) {
       if (import.meta.env.DEV) logger.error('Error fetching bug reports', error);
     } finally {
@@ -153,9 +174,7 @@ export default function Admin() {
 
   const handleUpdateBugStatus = async (id: string, status: BugReport['status']) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const db = supabase as any;
-      const { error } = await db
+      const { error } = await supabase
         .from('bug_reports')
         .update({ status })
         .eq('id', id);
@@ -193,7 +212,7 @@ export default function Admin() {
           const notif = notifMap[status];
           if (notif) {
             try {
-              await db.from('notifications').insert({
+              await supabase.from('notifications').insert({
                 user_id: report.user_id,
                 ...notif,
                 data: { ticket_id: id, ticket_type: report.type },
@@ -402,7 +421,9 @@ export default function Admin() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {new Date(userItem.created_at).toLocaleDateString(language === 'pt' ? 'pt-PT' : 'en-US')}
+                            {userItem.created_at
+                              ? new Date(userItem.created_at).toLocaleDateString(language === 'pt' ? 'pt-PT' : 'en-US')
+                              : '-'}
                           </TableCell>
                           <TableCell className="text-right">
                             {/* Hide actions for current user */}
@@ -563,7 +584,9 @@ export default function Admin() {
                           </div>
                         )}
                         <p className="text-[11px] text-muted-foreground">
-                          {new Date(report.created_at).toLocaleString(language === 'pt' ? 'pt-PT' : 'en-US')}
+                          {report.created_at
+                            ? new Date(report.created_at).toLocaleString(language === 'pt' ? 'pt-PT' : 'en-US')
+                            : '-'}
                         </p>
                       </div>
                     );

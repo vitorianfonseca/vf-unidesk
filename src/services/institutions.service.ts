@@ -1,24 +1,15 @@
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/lib/logger';
 
-// Types based on English column names.
-// NOTE: the columns below marked optional (abbreviation, type, city, district,
-// website, email, phone, address, codigo_dges, is_active, duration_semesters,
-// total_credits, code, scientific_area) do NOT exist on the current
-// `institutions`/`courses` tables per src/integrations/supabase/types.ts
-// (confirmed against supabase/migrations/20260116000000_initial_schema.sql).
-// They are kept optional — instead of removed — because a separate migration
-// file (20260118000001_normalize_columns_to_english.sql) references them,
-// which suggests either a schema that was planned but never applied, or a
-// live schema the generated types haven't caught up with. Either way, this
-// can't be resolved without Supabase dashboard access, so they're left
-// optional rather than guessed at. See task-5-6-report.md.
+// Types mirror the generated `institutions`/`courses`/`course_subjects` rows
+// in src/integrations/supabase/types.ts, which is the source of truth for
+// the real schema (regenerated from the live database).
 export interface Institution {
   id: string;
   name: string;
   abbreviation?: string | null;
-  type?: string | null;
-  city?: string | null;
+  type: string;
+  city: string;
   district?: string | null;
   website?: string | null;
   email?: string | null;
@@ -28,9 +19,9 @@ export interface Institution {
   logo_url?: string | null;
   slug?: string | null;
   country?: string | null;
-  is_active?: boolean;
-  created_at: string;
-  updated_at: string;
+  is_active?: boolean | null;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 export interface Course {
@@ -43,25 +34,26 @@ export interface Course {
   total_credits?: number | null;
   code?: string | null;
   scientific_area?: string | null;
-  is_active?: boolean;
-  created_at: string;
-  updated_at: string;
+  is_active?: boolean | null;
+  created_at: string | null;
+  updated_at: string | null;
   // Joined data
   institution?: Institution;
 }
 
+// `course_plans` was dropped (see migration 20260116000002_pt_schema.sql);
+// the curriculum data now lives in `course_subjects`.
 export interface CoursePlan {
   id: string;
-  course_id: string | null;
-  subject_code: string;
-  subject_name: string;
-  credits: number | null;
-  semester: number | null;
-  year: number | null;
-  is_mandatory: boolean | null;
-  prerequisites: string[] | null;
-  created_at: string;
-  updated_at: string;
+  course_id: string;
+  code: string | null;
+  name: string;
+  ects: number;
+  semester: number;
+  curriculum_year: number;
+  is_active: boolean | null;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 // ==========================================
@@ -153,20 +145,20 @@ export async function searchCourses(query: string): Promise<CourseSearchResult[]
 }
 
 // ==========================================
-// COURSE PLANS (curriculum)
+// COURSE PLANS (curriculum) — backed by `course_subjects`
 // ==========================================
 
 export async function getCoursePlanByCourse(courseId: string): Promise<CoursePlan[]> {
   const { data, error } = await supabase
-    .from('course_plans')
+    .from('course_subjects')
     .select('*')
     .eq('course_id', courseId)
-    .order('year')
+    .order('curriculum_year')
     .order('semester')
-    .order('subject_name');
+    .order('name');
 
   if (error) throw error;
-  return (data || []) as CoursePlan[];
+  return data || [];
 }
 
 export async function getCoursePlanUpTo(
@@ -175,20 +167,20 @@ export async function getCoursePlanUpTo(
   semester: number
 ): Promise<CoursePlan[]> {
   const { data, error } = await supabase
-    .from('course_plans')
+    .from('course_subjects')
     .select('*')
     .eq('course_id', courseId)
-    .order('year')
+    .order('curriculum_year')
     .order('semester')
-    .order('subject_name');
+    .order('name');
 
   if (error) throw error;
 
-  const allPlans = (data || []) as CoursePlan[];
+  const allPlans = data || [];
 
   return allPlans.filter(plan => {
-    if ((plan.year || 0) < year) return true;
-    if ((plan.year || 0) === year && (plan.semester || 0) <= semester) return true;
+    if (plan.curriculum_year < year) return true;
+    if (plan.curriculum_year === year && plan.semester <= semester) return true;
     return false;
   });
 }
@@ -218,21 +210,21 @@ export async function createSubjectsForUser(
 
   const usedSlugs = new Set<string>();
   const subjectsToCreate = coursePlans.map(plan => {
-    const base = slugify(plan.subject_name);
+    const base = slugify(plan.name);
     let slug = base;
     let counter = 2;
     while (usedSlugs.has(slug)) slug = `${base}-${counter++}`;
     usedSlugs.add(slug);
     return {
       user_id: userId,
-      name: plan.subject_name,
+      name: plan.name,
       slug,
-      abbreviation: plan.subject_code || plan.subject_name.substring(0, 4).toUpperCase(),
-      code: plan.subject_code,
-      credits: plan.credits,
+      abbreviation: plan.code || plan.name.substring(0, 4).toUpperCase(),
+      code: plan.code,
+      credits: plan.ects,
       semester: plan.semester,
       academic_year: `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`,
-      color: getColorForSubject(plan.subject_name),
+      color: getColorForSubject(plan.name),
     };
   });
 
