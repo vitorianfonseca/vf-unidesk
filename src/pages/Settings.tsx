@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useTheme } from '@/hooks/useTheme';
-import { useColorTheme, colorThemeOptions, ColorTheme } from '@/hooks/useColorTheme';
+import { useColorTheme, colorThemeOptions } from '@/hooks/useColorTheme';
 import { useFontSize, fontSizeOptions } from '@/hooks/useFontSize';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useInstitutions } from '@/hooks/use-institutions';

@@ -24,7 +24,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ExamMaterialSelector, saveExamMaterials, loadExamMaterials, deleteExamMaterials } from '@/components/exams/ExamMaterialSelector';
 import type { ExamMaterial } from '@/components/exams/ExamMaterialSelector';
 import {
-  GraduationCap, FileText, Plus, Clock, CheckCircle2, AlertTriangle,
+  GraduationCap, FileText, Plus, Clock, CheckCircle2,
   Trash2, Pencil, Calendar, Loader2, Paperclip, MoreHorizontal, MapPin,
 } from 'lucide-react';
 import {

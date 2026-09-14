@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
-import { Plus, FolderPlus, FileText, File, Sparkles, ChevronLeft, ChevronRight, X, Upload, Download, FilePlus } from 'lucide-react';
+import { Plus, FolderPlus, FileText, Sparkles, ChevronLeft, ChevronRight, X, Upload, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
