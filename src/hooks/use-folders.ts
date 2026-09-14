@@ -56,7 +56,7 @@ export const useDeleteFolder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) =>
+    mutationFn: ({ id }: { id: string; subjectId: string }) =>
       foldersService.delete(id),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['folders', variables.subjectId] });

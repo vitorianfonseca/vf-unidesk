@@ -18,7 +18,7 @@ interface AttendanceRecord {
 
 export default function Attendance() {
   const { language } = useLanguage();
-  const [attendanceData, setAttendanceData] = useState<AttendanceRecord[]>([]);
+  const [attendanceData] = useState<AttendanceRecord[]>([]);
 
   const getAttendanceStatus = (record: AttendanceRecord) => {
     const percentage = (record.attended / record.total) * 100;

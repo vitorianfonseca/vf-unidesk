@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label';
 // Tabs replaced with custom underline-style buttons
 import type { Json } from '@/integrations/supabase/types';
-import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Sparkles, Upload, File, FileImage, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download } from 'lucide-react';
+import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Sparkles, Upload, File, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download, Eye, EyeOff } from 'lucide-react';
 import { useSubject, useSubjectBySlug } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent, useTrashedNotes, useRestoreNote, usePermanentDeleteNote } from '@/hooks/use-notes';
 import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder, useMoveFolder } from '@/hooks/use-folders';
@@ -70,15 +70,6 @@ type LocalNote = {
   parent_id?: string | null;
 };
 
-function getResourceIcon(type: string) {
-  switch (type) {
-    case 'jpg': case 'jpeg': case 'png': case 'gif': case 'webp': case 'svg':
-      return <FileImage className="notion-item-icon" />;
-    default:
-      return <FileText className="notion-item-icon" />;
-  }
-}
-
 export default function SubjectDetail() {
   const navigate = useNavigate();
 
@@ -133,7 +124,7 @@ export default function SubjectDetail() {
   const [selectedId, setSelectedId] = useState<string>(() => {
     return localStorage.getItem(`selectedNote-${slug}`) || '';
   });
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery] = useState('');
   const [isReadMode, setIsReadMode] = useState(false);
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
@@ -279,7 +270,6 @@ export default function SubjectDetail() {
   const restoreNoteMutation = useRestoreNote();
   const permanentDeleteNoteMutation = usePermanentDeleteNote();
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [showAddMenu, setShowAddMenu] = useState(false);
 
   // Resources state
@@ -743,19 +733,6 @@ export default function SubjectDetail() {
     }
   };
 
-  const updateNoteTitle = (id: string, title: string) => {
-    setNotes(prev => prev.map(n => n.id === id ? { ...n, title } : n));
-    updateNoteMutation.mutate({ id, updates: { title } });
-  };
-
-  const importHtmlNote = useCallback((id: string, html: string) => {
-    setNotes(prev => prev.map(n => n.id === id
-      ? { ...n, content: { html }, content_type: 'html' }
-      : n
-    ));
-    updateNoteMutation.mutate({ id, updates: { content: { html }, content_type: 'html' } });
-  }, [updateNoteMutation]);
-
   const updateNoteContent = useCallback((id: string, content: Json) => {
     setNotes(prev => prev.map(n => n.id === id ? { ...n, content } : n));
     setIsSaving(true);
@@ -1132,7 +1109,7 @@ export default function SubjectDetail() {
                   <div
                     key={itemKey}
                     className={cn('relative', isDragging && 'opacity-40')}
-                    onDragStart={e => {
+                    onDragStart={() => {
                       // Bubbles from inner draggable — track via ref (avoids dataTransfer conflicts)
                       draggingSidebarItemRef.current = item;
                       setDraggingSidebarKey(itemKey);
@@ -1442,6 +1419,13 @@ export default function SubjectDetail() {
                 <span className="text-[12px]">A guardar...</span>
               </div>
             )}
+            <button
+              onClick={() => setIsReadMode(prev => !prev)}
+              title={isReadMode ? 'Sair do modo de leitura' : 'Modo de leitura'}
+              className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/60 hover:text-foreground hover:bg-secondary transition-colors shrink-0"
+            >
+              {isReadMode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
         }
       />
@@ -1594,15 +1578,12 @@ export default function SubjectDetail() {
               selectedNote={selectedNote}
               selectedId={selectedId}
               searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
               onNoteSelect={setSelectedId}
               onCreateNote={createNote}
               onTogglePin={togglePin}
               onDeleteNote={deleteNote}
               onRenameNote={startRenameNote}
-              onUpdateNoteTitle={updateNoteTitle}
               onUpdateNoteContent={updateNoteContent}
-              onImportHtml={importHtmlNote}
               onImportHtmlFile={handleImportHtmlFile}
               onCreateFolder={(parentId) => {
                 setNewFolderParentId(parentId);

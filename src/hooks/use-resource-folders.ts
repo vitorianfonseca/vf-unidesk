@@ -24,7 +24,7 @@ export const useCreateResourceFolder = () => {
 export const useRenameResourceFolder = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, name, subjectId }: { id: string; name: string; subjectId: string }) =>
+    mutationFn: ({ id, name }: { id: string; name: string; subjectId: string }) =>
       resourcesService.renameFolder(id, name),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['resource-folders', variables.subjectId] });
@@ -35,7 +35,7 @@ export const useRenameResourceFolder = () => {
 export const useDeleteResourceFolder = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) =>
+    mutationFn: ({ id }: { id: string; subjectId: string }) =>
       resourcesService.deleteFolder(id),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['resource-folders', variables.subjectId] });
@@ -47,7 +47,7 @@ export const useDeleteResourceFolder = () => {
 export const useMoveResourceFileToFolder = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ fileId, folderId, subjectId }: { fileId: string; folderId: string | null; subjectId: string }) =>
+    mutationFn: ({ fileId, folderId }: { fileId: string; folderId: string | null; subjectId: string }) =>
       resourcesService.moveFileToFolder(fileId, folderId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['resource-files', variables.subjectId] });
@@ -66,7 +66,7 @@ export const useResourceFiles = (subjectId: string) => {
 export const useCreateResourceFiles = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ subjectId, files }: {
+    mutationFn: ({ files }: {
       subjectId: string;
       files: Array<{ subject_id: string; name: string; url: string; file_type?: string; position?: number; folder_id?: string | null }>;
     }) => resourcesService.createFiles(files),
@@ -79,7 +79,7 @@ export const useCreateResourceFiles = () => {
 export const useRenameResourceFile = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, name, subjectId }: { id: string; name: string; subjectId: string }) =>
+    mutationFn: ({ id, name }: { id: string; name: string; subjectId: string }) =>
       resourcesService.renameFile(id, name),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['resource-files', variables.subjectId] });
@@ -90,7 +90,7 @@ export const useRenameResourceFile = () => {
 export const useReorderResourceFiles = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ updates, subjectId }: {
+    mutationFn: ({ updates }: {
       updates: Array<{ id: string; position: number }>;
       subjectId: string;
     }) => resourcesService.reorderFiles(updates),
@@ -121,7 +121,7 @@ export const useReorderResourceFiles = () => {
 export const useDeleteResourceFile = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) =>
+    mutationFn: ({ id }: { id: string; subjectId: string }) =>
       resourcesService.deleteFile(id),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['resource-files', variables.subjectId] });

@@ -17,7 +17,6 @@ import { useCreateSubject } from '@/hooks/use-subjects';
 import {
   useInstituicoes,
   useCursosPorInstituicao,
-  useCadeirasAteAnoSemestre,
   useCriarCadeirasUtilizador
 } from '@/hooks/use-institutions';
 import type { Instituicao } from '@/types/institutions';
@@ -58,13 +57,6 @@ export default function Onboarding() {
   // Buscar cursos quando instituição é selecionada
   const { data: cursos, isLoading: loadingCursos } = useCursosPorInstituicao(
     formData.institutionId || undefined
-  );
-
-  // Preview das cadeiras até ao ano/semestre selecionado
-  const { data: previewCadeiras } = useCadeirasAteAnoSemestre(
-    formData.courseId || undefined,
-    formData.academicYear ? parseInt(formData.academicYear) : undefined,
-    formData.currentSemester ? (parseInt(formData.currentSemester) as 1 | 2) : undefined
   );
 
   // Mutation para criar cadeiras

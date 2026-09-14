@@ -184,7 +184,7 @@ export function WeekView({
             </div>
           ) : (
             <div className="p-3 space-y-2">
-              {dayEvents.map(({ time, events }) =>
+              {dayEvents.map(({ events }) =>
                 events.map((evt) => {
                   const duration = getEventDuration(evt);
                   const colors = categoryColors[evt.category];
@@ -280,7 +280,7 @@ export function WeekView({
               <div className={cn("text-right pr-3 bg-muted/30 flex items-start justify-end pt-1", isFullHour ? "text-xs text-muted-foreground min-h-[30px]" : "min-h-[30px]")}>
                 {isFullHour ? time : <span className="text-xs text-muted-foreground/40">{time.slice(3)}</span>}
               </div>
-              {weekDays.map((day, dayIndex) => {
+              {weekDays.map((_day, dayIndex) => {
                 const classesStartingHere = getClassesStartsAt(dayIndex, time);
                 const eventsStartingHere = getEventsStartingAt(dayIndex, time);
                 const isEmpty = classesStartingHere.length === 0 && eventsStartingHere.length === 0;

@@ -152,7 +152,7 @@ export function AppSidebar({
         ) : (
           <>
             <span className="text-[20px] font-semibold tracking-tight text-foreground whitespace-nowrap">
-              Unidesk
+              {navContent && pageTitle ? pageTitle : "Unidesk"}
             </span>
             <div className="flex-1" />
             {navContent && headerRight && (

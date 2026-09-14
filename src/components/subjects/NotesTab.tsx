@@ -36,13 +36,11 @@ interface NotesTabProps {
   selectedNote: LocalNote | null;
   selectedId: string;
   searchQuery: string;
-  onSearchChange: (query: string) => void;
   onNoteSelect: (id: string) => void;
   onCreateNote: (folderId?: string) => void;
   onTogglePin: (id: string, e: React.MouseEvent) => void;
   onDeleteNote: (id: string, e?: React.MouseEvent) => void;
   onRenameNote: (id: string, title: string) => void;
-  onUpdateNoteTitle: (id: string, title: string) => void;
   onUpdateNoteContent: (id: string, content: Json) => void;
   onCreateFolder: (parentId: string | null) => void;
   onRenameFolder: (id: string, name: string) => void;
@@ -69,8 +67,6 @@ interface NotesTabProps {
   hideTabBar?: boolean;
   /** When true, the subject name in the top bar is hidden */
   hideSubjectBar?: boolean;
-  /** Save HTML content to the note (persists content_type='html' to DB) */
-  onImportHtml?: (noteId: string, html: string) => void;
   /** Import an HTML file as a new note */
   onImportHtmlFile?: (html: string) => void;
   subjectName?: string;
@@ -84,13 +80,11 @@ export function NotesTab({
   selectedNote,
   selectedId,
   searchQuery,
-  onSearchChange,
   onNoteSelect,
   onCreateNote,
   onTogglePin,
   onDeleteNote,
   onRenameNote,
-  onUpdateNoteTitle,
   onUpdateNoteContent,
   onCreateFolder,
   onRenameFolder,
@@ -114,7 +108,6 @@ export function NotesTab({
   hideSidebar = false,
   hideTabBar = false,
   hideSubjectBar = false,
-  onImportHtml,
   onImportHtmlFile,
   subjectName,
   onUploadResource,

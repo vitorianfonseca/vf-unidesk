@@ -96,7 +96,7 @@ export const notesService = {
       throw new Error('User not authenticated');
     }
 
-    const { data, error, count } = await supabase
+    const { data, error } = await supabase
       .from('notes')
       .update({ content, updated_at: new Date().toISOString() })
       .eq('id', id)

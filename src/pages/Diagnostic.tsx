@@ -29,7 +29,7 @@ export default function Diagnostic() {
       setStatus(prev => ({ ...prev, auth: user ? `Logged in as: ${user.email}` : 'Not logged in' }));
 
       // Check if subjects table exists
-      const { data, error: tableError } = await supabase
+      const { error: tableError } = await supabase
         .from('subjects')
         .select('count')
         .limit(1);

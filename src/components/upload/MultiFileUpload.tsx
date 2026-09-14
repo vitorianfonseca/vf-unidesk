@@ -18,7 +18,6 @@ interface FileUploadItem {
 
 interface MultiFileUploadProps {
   subjectId: string;
-  targetFolderId?: string | null;
   onUploadComplete: (files: { name: string; url: string; type: string }[]) => void;
   onClose?: () => void;
   maxFileSize?: number; // in bytes
@@ -30,7 +29,6 @@ const DEFAULT_ACCEPTED_TYPES = ['.pdf', '.ppt', '.pptx', '.doc', '.docx', '.xls'
 
 export function MultiFileUpload({
   subjectId,
-  targetFolderId,
   onUploadComplete,
   onClose,
   maxFileSize = DEFAULT_MAX_SIZE,

@@ -42,7 +42,7 @@ const courses = [
 ];
 
 export default function Settings() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { profile, updateProfile, loading } = useProfile();
   const { theme, setTheme } = useTheme();
   const { colorTheme, setColorTheme, customColor, setCustomColor } = useColorTheme();
@@ -135,11 +135,6 @@ export default function Settings() {
   const handleAvatarUpload = async (url: string) => {
     setAvatarUrl(url);
     await updateProfile({ avatar_url: url });
-  };
-
-  const handleSignOut = async () => {
-    await signOut();
-    navigate('/auth');
   };
 
   const handleRedoOnboarding = async () => {

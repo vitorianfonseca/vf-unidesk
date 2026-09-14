@@ -146,7 +146,7 @@ export const useRestoreNote = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) =>
+    mutationFn: ({ id }: { id: string; subjectId: string }) =>
       notesService.restore(id),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['notes', 'subject', variables.subjectId] });
@@ -160,7 +160,7 @@ export const usePermanentDeleteNote = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, subjectId }: { id: string; subjectId: string }) =>
+    mutationFn: ({ id }: { id: string; subjectId: string }) =>
       notesService.permanentDelete(id),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['notes', 'trash', variables.subjectId] });

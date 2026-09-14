@@ -30,6 +30,55 @@ Nao e possivel exportar dados (notas, grades, horario).
 **Labels:** `enhancement`
 A app nao esta deployed, so funciona em ambiente local.
 
+### #45 - Presencas: pagina nunca foi ligada ao attendanceService
+**Labels:** `bug`, `high-priority`
+A pagina `src/pages/Attendance.tsx` usa um `useState<AttendanceRecord[]>([])` local que nunca e
+atualizado — a lista de presencas fica sempre vazia e a pagina mostra sempre o estado "Sem
+registos de presencas". Isto apesar de existir um `attendanceService` (src/services/attendance.service.ts)
+e hooks completos em `src/hooks/use-attendance.ts` (useAttendances, useAttendanceBySubject,
+useAttendanceStats, useCreateAttendance, useUpdateAttendance, useDeleteAttendance), incluindo
+subscricao em tempo real — tudo isto ja implementado e testado (ver #34, marcada como resolvida)
+mas nunca ligado a esta pagina. E preciso: (1) trocar o estado local por `useAttendances`/
+`useAttendanceBySubject`, (2) mostrar os dados reais agrupados por cadeira, (3) construir a UI de
+registo de presencas (marcar presente/falta por aula) que hoje nao existe em lado nenhum.
+Descoberto ao remover o `setAttendanceData` nunca chamado (TS6133) na Tarefa 8 do plano de
+correcao de erros de TypeScript.
+
+### #46 - Notas: campo de pesquisa nunca foi construido
+**Labels:** `enhancement`, `medium-priority`
+O `NotesTab` (src/components/subjects/NotesTab.tsx) recebe uma prop `searchQuery` que filtra a
+lista de notas por titulo, mas a prop `onSearchChange` que a alimentaria nunca e chamada em lado
+nenhum do componente — nao existe nenhum campo de pesquisa (`<input>`) na sidebar de notas, nem
+no desktop nem no mobile. Em `src/pages/SubjectDetail.tsx`, o estado `searchQuery` ficou congelado
+a "" (o setter foi removido por nao ter nenhum consumidor). Resultado: o filtro de pesquisa de
+notas existe no codigo mas e inalcancavel pelo utilizador. Falta desenhar e colocar o campo de
+pesquisa (provavelmente no cabecalho da sidebar de notas, ao lado do botao "+") e voltar a ligar
+`onSearchChange` a um `setSearchQuery`. Descoberto na Tarefa 8 do plano de correcao de erros de
+TypeScript (prop `onSearchChange` nunca lida, TS6133).
+
+### #47 - Notas: importar HTML para substituir conteudo de nota existente
+**Labels:** `enhancement`, `low-priority`
+Existe codigo pronto para importar um ficheiro `.html` e gravar o seu conteudo dentro de uma nota
+ja existente (`content_type: 'html'`), mas nunca foi ligado a nenhum botao ou menu — a unica
+funcionalidade de importacao de HTML realmente acessivel ao utilizador cria sempre uma nota nova
+(via `onImportHtmlFile`, essa sim funcional). Removida a prop morta `onImportHtml` do `NotesTab`
+e a funcao `importHtmlNote` em `SubjectDetail.tsx` (Tarefa 8, TS6133 — nunca eram chamadas). Se a
+funcionalidade de "substituir conteudo desta nota por um HTML importado" ainda for desejada, e
+preciso: um item de menu por nota, um input de ficheiro dedicado (o `htmlInputRef` atual esta
+hardcoded para criar nota nova) e, por ser destrutivo, uma confirmacao antes de substituir o
+conteudo.
+
+### #48 - Onboarding: preview das cadeiras nunca e mostrado
+**Labels:** `enhancement`, `low-priority`
+O onboarding usa `useCadeirasAteAnoSemestre` para ir buscar as cadeiras do plano curricular ate ao
+ano/semestre escolhido pelo utilizador (`src/pages/Onboarding.tsx`), mas o resultado nunca e
+renderizado — nao ha nenhuma lista nem contagem no ecra. A criacao real das cadeiras
+(`criarCadeiras.mutateAsync`) nao depende deste preview, e resolvida no servidor a partir de
+`courseId`/ano/semestre. Seria util mostrar ao utilizador, antes de confirmar, quantas e quais
+cadeiras vai receber (ex.: "Vais ficar com N cadeiras: ..."). Removida a chamada morta ao hook na
+Tarefa 8 do plano de correcao de erros de TypeScript (`previewCadeiras` nunca lido, TS6133); esta
+entrada documenta a pequena melhoria de UX que ficou por fazer.
+
 ### #29 - IA: Plano de Estudos Automatico
 **Labels:** `enhancement`, `future`
 Funcionalidade de IA para gerar planos de estudo automaticos.

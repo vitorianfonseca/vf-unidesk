@@ -61,14 +61,6 @@ export const useSubjectByCode = (code: string) => {
   });
 };
 
-export const useSubjectStats = (id: string) => {
-  return useQuery({
-    queryKey: ['subjects', id, 'stats'],
-    queryFn: () => subjectsService.getStats(id),
-    enabled: !!id,
-  });
-};
-
 export const useCreateSubject = () => {
   const queryClient = useQueryClient();
 

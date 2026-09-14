@@ -84,16 +84,11 @@ export const gradesService = {
 
     let totalWeight = 0;
     let weightedSum = 0;
-    let hasWeights = false;
 
     grades.forEach(g => {
       const maxGrade = g.max_grade || 20; // Default to 20 (Portuguese scale)
       const normalizedGrade = (g.grade / maxGrade) * 20; // Normalize to 0-20 scale
       const weight = g.weight || 1;
-
-      if (g.weight !== null && g.weight !== undefined) {
-        hasWeights = true;
-      }
 
       weightedSum += normalizedGrade * weight;
       totalWeight += weight;
