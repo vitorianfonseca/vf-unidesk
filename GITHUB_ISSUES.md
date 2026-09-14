@@ -146,6 +146,35 @@ da uma falsa sensacao de completude. Vale a pena rever as outras issues na tabel
 o mesmo criterio — servico/hook implementado e testado nao e o mesmo que funcionalidade acessivel
 ao utilizador.
 
+### #54 - Ler o email da escola na app (Outlook / Microsoft Graph)
+**Labels:** `enhancement`, `blocked`
+Objetivo: uma tab na app que mostre o email institucional (`@my.ipleiria.pt`).
+
+**Estado: bloqueado por administracao, nao por codigo.** Tentado a 2026-09-14:
+
+1. Registo de app no tenant do IPL (`ulo.pt` / `myipleiria.onmicrosoft.com`):
+   **erro 401, sem permissao.** O IPL tranca o registo de apps a contas de aluno.
+2. Registo numa conta Microsoft pessoal (`@gmail.com`): a conta **nao tem diretorio
+   Entra ID**, logo nao ha onde registar. Seria preciso criar um tenant gratuito primeiro.
+3. `az login` funciona (CLI instalado, sessao valida) mas nao grava conta, pela mesma
+   razao: sem diretorio.
+
+**O que falta para desbloquear:**
+- Criar um tenant Entra ID gratuito numa conta pessoal (portal.azure.com -> Microsoft
+  Entra ID -> Manage tenants -> Create), ou obter permissao de um administrador do IPL
+- Registar a app como multitenant, redirect URI
+  `https://peiciicifsxleygwxutj.supabase.co/auth/v1/callback`
+- Permissoes delegadas do Graph: `Mail.Read`, `offline_access`, `openid email profile`
+
+**Risco que se mantem por confirmar:** mesmo com tudo isto feito, o IPL pode bloquear o
+consentimento do utilizador a apps externas ("Need admin approval"). Vale a pena testar
+isso antes de construir: se outras apps de terceiros (Notion, Slack, Figma) entram com a
+conta `@my.ipleiria.pt` sem pedir aprovacao, e bom sinal.
+
+**Nota de arquitetura para quando avancar:** o Supabase entrega o token do provider so no
+momento do login e nao o renova. Para ler email sem reautenticar todos os dias e preciso
+guardar o refresh token do lado do servidor (Edge Function). O Graph nao tem custo.
+
 ### #29 - IA: Plano de Estudos Automatico
 **Labels:** `enhancement`, `future`
 Funcionalidade de IA para gerar planos de estudo automaticos.
