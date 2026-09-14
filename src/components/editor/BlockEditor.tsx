@@ -206,7 +206,13 @@ function normalizeToBlocks(content: Json): PartialBlock[] {
 
 // ─── Headings Extraction ──────────────────────────────────────────────────────
 
-function extractHeadingsFromBlocks(blocks: Block[]): HeadingItem[] {
+type EditorBlock = Block<
+  typeof editorSchema.blockSchema,
+  typeof editorSchema.inlineContentSchema,
+  typeof editorSchema.styleSchema
+>;
+
+function extractHeadingsFromBlocks(blocks: EditorBlock[]): HeadingItem[] {
   const result: HeadingItem[] = [];
   for (const block of blocks) {
     if (block.type === 'heading') {
