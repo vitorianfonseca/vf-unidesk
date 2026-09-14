@@ -5,7 +5,7 @@ import { useExams } from "@/hooks/use-exams";
 import { useAssignments } from "@/hooks/use-assignments";
 import { useSubjects } from "@/hooks/use-subjects";
 import { useAcademicEvents, useCreateAcademicEvent, useUpdateAcademicEvent, useDeleteAcademicEvent } from "@/hooks/use-academic-events";
-import type { EventType } from "@/services/academic-events.service";
+import type { EventType, AcademicEvent } from "@/services/academic-events.service";
 import { academicEventsService } from "@/services/academic-events.service";
 import * as icalService from "@/services/ical.service";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,36 @@ import {
   categoryColors,
   defaultEventForm,
 } from "@/components/schedule";
+
+// Fields we write to academic_events for an iCal-sourced event, shared by
+// both the create and update paths so both build (and compare) the exact
+// same shape.
+interface IcalEventPayload {
+  title: string;
+  abbreviation: string;
+  description: string;
+  location: string | null;
+  event_type: EventType;
+  start_time: string;
+  end_time: string;
+  is_recurring: boolean;
+  recurrence_rule: string | null;
+  subject_id: string | null;
+}
+
+function icalEventHasChanged(existing: AcademicEvent, next: IcalEventPayload): boolean {
+  return (
+    existing.title !== next.title ||
+    existing.abbreviation !== next.abbreviation ||
+    existing.location !== next.location ||
+    existing.event_type !== next.event_type ||
+    existing.start_time !== next.start_time ||
+    existing.end_time !== next.end_time ||
+    Boolean(existing.is_recurring) !== next.is_recurring ||
+    existing.recurrence_rule !== next.recurrence_rule ||
+    existing.subject_id !== next.subject_id
+  );
+}
 
 const Schedule = () => {
   const { t, language } = useLanguage();
@@ -190,11 +220,6 @@ const Schedule = () => {
       const parsed = await icalService.syncFromUrl(url);
       if (!silent) toast.info(`Recebidos ${parsed.length} eventos, a guardar...`);
 
-      // Step 2: delete existing iCal events (single query)
-      const existing = academicEvents.filter(e => icalService.isICalEvent(e));
-      await Promise.all(existing.map(e => academicEventsService.delete(e.id)));
-
-      // Step 3: insert in batches of 20 to avoid overwhelming connections
       const extractAbbrev = (title: string) => {
         // "Aula - SI (PL4) - LDA.DEI" → "SI"
         const parts = title.split(/\s*[-–]\s*/);
@@ -226,37 +251,78 @@ const Schedule = () => {
       const ambiguas = new Set<string>();
       let ligadas = 0;
 
+      // Builds the DB payload for a parsed event, resolving its subject link
+      // as a side effect (tallied once per parsed event, whether it ends up
+      // being created or updated).
+      const buildPayload = (ev: icalService.ParsedICalEvent): IcalEventPayload => {
+        const sigla = extractAbbrev(ev.title);
+        const subjectId = resolverCadeira(sigla);
+        if (subjectId) {
+          ligadas += 1;
+        } else if (porSigla.has(sigla)) {
+          ambiguas.add(sigla);
+        } else {
+          semCadeira.add(sigla);
+        }
+        return {
+          title: ev.title,
+          abbreviation: sigla,
+          description: icalService.makeICalDescription(ev.external_uid),
+          location: ev.location,
+          event_type: ev.event_type,
+          start_time: ev.start_time,
+          end_time: ev.end_time,
+          is_recurring: ev.is_recurring,
+          recurrence_rule: ev.recurrence_rule,
+          subject_id: subjectId,
+        };
+      };
+
+      // Diff by external_uid instead of wiping everything first: a sync that
+      // fails partway through must not leave the schedule empty.
+      const existing = academicEvents.filter(e => icalService.isICalEvent(e));
+      const plan = icalService.planSync(parsed, existing);
+
       const BATCH = 20;
-      for (let i = 0; i < parsed.length; i += BATCH) {
-        await Promise.all(parsed.slice(i, i + BATCH).map(ev => {
-          const sigla = extractAbbrev(ev.title);
-          const subjectId = resolverCadeira(sigla);
-          if (subjectId) {
-            ligadas += 1;
-          } else if (porSigla.has(sigla)) {
-            ambiguas.add(sigla);
-          } else {
-            semCadeira.add(sigla);
-          }
-          return academicEventsService.create({
-            title: ev.title,
-            abbreviation: sigla,
-            description: icalService.makeICalDescription(ev.external_uid),
-            location: ev.location,
-            event_type: 'class' as EventType,
-            start_time: ev.start_time,
-            end_time: ev.end_time,
-            is_recurring: ev.is_recurring,
-            recurrence_rule: ev.recurrence_rule,
-            subject_id: subjectId,
-          });
-        }));
+
+      const createResult = await icalService.runInBatches(plan.toCreate, BATCH, ev =>
+        academicEventsService.create(buildPayload(ev))
+      );
+
+      let updateResult: icalService.BatchRunResult = { succeeded: 0, total: 0, error: null };
+      if (!createResult.error) {
+        const changedUpdates = plan.toUpdate
+          .map(({ existing: existingEv, parsed: ev }) => ({ existingEv, payload: buildPayload(ev) }))
+          .filter(({ existingEv, payload }) => icalEventHasChanged(existingEv, payload));
+
+        updateResult = await icalService.runInBatches(changedUpdates, BATCH, ({ existingEv, payload }) =>
+          academicEventsService.update(existingEv.id, payload)
+        );
+      }
+
+      let deleteResult: icalService.BatchRunResult = { succeeded: 0, total: 0, error: null };
+      if (!createResult.error && !updateResult.error) {
+        deleteResult = await icalService.runInBatches(plan.toDelete, BATCH, e =>
+          academicEventsService.delete(e.id)
+        );
       }
 
       queryClient.invalidateQueries({ queryKey: ['academic-events'] });
       icalService.setLastSynced();
       setLastSyncTime(Date.now());
       icalService.setStoredUrl(url);
+
+      const firstError = createResult.error ?? updateResult.error ?? deleteResult.error;
+      if (firstError) {
+        const msg = firstError instanceof Error ? firstError.message : String(firstError);
+        toast.error(
+          language === 'pt'
+            ? `Sincronização incompleta (${createResult.succeeded}/${createResult.total} criados, ${updateResult.succeeded}/${updateResult.total} atualizados, ${deleteResult.succeeded}/${deleteResult.total} removidos). Erro: ${msg}`
+            : `Sync incomplete (${createResult.succeeded}/${createResult.total} created, ${updateResult.succeeded}/${updateResult.total} updated, ${deleteResult.succeeded}/${deleteResult.total} removed). Error: ${msg}`,
+          { duration: 15000 }
+        );
+        return;
+      }
 
       if (!silent) {
         toast.success(
@@ -298,27 +364,63 @@ const Schedule = () => {
       const text = await file.text();
       const parsed = icalService.parseIcsText(text);
 
-      const existing = academicEvents.filter(e => icalService.isICalEvent(e));
-      await Promise.all(existing.map(e => academicEventsService.delete(e.id)));
+      const buildPayload = (ev: icalService.ParsedICalEvent): IcalEventPayload => ({
+        title: ev.title,
+        abbreviation: ev.title.slice(0, 3).toUpperCase(),
+        description: icalService.makeICalDescription(ev.external_uid),
+        location: ev.location,
+        event_type: ev.event_type,
+        start_time: ev.start_time,
+        end_time: ev.end_time,
+        is_recurring: ev.is_recurring,
+        recurrence_rule: ev.recurrence_rule,
+        subject_id: null,
+      });
 
-      await Promise.all(parsed.map(ev =>
-        academicEventsService.create({
-          title: ev.title,
-          abbreviation: ev.title.slice(0, 3).toUpperCase(),
-          description: icalService.makeICalDescription(ev.external_uid),
-          location: ev.location,
-          event_type: 'class' as EventType,
-          start_time: ev.start_time,
-          end_time: ev.end_time,
-          is_recurring: ev.is_recurring,
-          recurrence_rule: ev.recurrence_rule,
-          subject_id: null,
-        })
-      ));
+      // Diff by external_uid instead of wiping everything first: a failed
+      // upload must not leave the schedule empty.
+      const existing = academicEvents.filter(e => icalService.isICalEvent(e));
+      const plan = icalService.planSync(parsed, existing);
+
+      const BATCH = 20;
+
+      const createResult = await icalService.runInBatches(plan.toCreate, BATCH, ev =>
+        academicEventsService.create(buildPayload(ev))
+      );
+
+      let updateResult: icalService.BatchRunResult = { succeeded: 0, total: 0, error: null };
+      if (!createResult.error) {
+        const changedUpdates = plan.toUpdate
+          .map(({ existing: existingEv, parsed: ev }) => ({ existingEv, payload: buildPayload(ev) }))
+          .filter(({ existingEv, payload }) => icalEventHasChanged(existingEv, payload));
+
+        updateResult = await icalService.runInBatches(changedUpdates, BATCH, ({ existingEv, payload }) =>
+          academicEventsService.update(existingEv.id, payload)
+        );
+      }
+
+      let deleteResult: icalService.BatchRunResult = { succeeded: 0, total: 0, error: null };
+      if (!createResult.error && !updateResult.error) {
+        deleteResult = await icalService.runInBatches(plan.toDelete, BATCH, e =>
+          academicEventsService.delete(e.id)
+        );
+      }
 
       queryClient.invalidateQueries({ queryKey: ['academic-events'] });
       icalService.setLastSynced();
       setLastSyncTime(Date.now());
+
+      const firstError = createResult.error ?? updateResult.error ?? deleteResult.error;
+      if (firstError) {
+        const msg = firstError instanceof Error ? firstError.message : String(firstError);
+        toast.error(
+          language === 'pt'
+            ? `Importação incompleta (${createResult.succeeded}/${createResult.total} criados, ${updateResult.succeeded}/${updateResult.total} atualizados, ${deleteResult.succeeded}/${deleteResult.total} removidos). Erro: ${msg}`
+            : `Import incomplete (${createResult.succeeded}/${createResult.total} created, ${updateResult.succeeded}/${updateResult.total} updated, ${deleteResult.succeeded}/${deleteResult.total} removed). Error: ${msg}`,
+          { duration: 15000 }
+        );
+        return;
+      }
 
       toast.success(language === 'pt' ? `${parsed.length} eventos importados` : `${parsed.length} events imported`);
     } catch (err) {
