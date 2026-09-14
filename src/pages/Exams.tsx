@@ -158,7 +158,7 @@ export default function Exams() {
         saveExamMaterials(editingExam.id, selectedMaterials);
         toast.success(language === 'pt' ? 'Exame atualizado' : 'Exam updated');
       } else {
-        const newExam = await createExamMutation.mutateAsync(examData);
+        const newExam = await createExamMutation.mutateAsync({ ...examData, grade: null, max_grade: null });
         if (newExam && selectedMaterials.length > 0) {
           saveExamMaterials(newExam.id, selectedMaterials);
         }

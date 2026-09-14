@@ -186,7 +186,7 @@ describe('filesService', () => {
   // -------------------------------------------------------
   describe('delete', () => {
     it('should fetch the file, remove from storage, and delete the DB row', async () => {
-      const file = { id: 'f-1', name: 'a.pdf', storage_path: 'u/s/a.pdf' };
+      const file = { id: 'f-1', name: 'a.pdf', file_path: 'u/s/a.pdf' };
 
       // First from() call: getById chain -> .select('*').eq('id', id).single()
       const getByIdChain = {
@@ -235,7 +235,7 @@ describe('filesService', () => {
     });
 
     it('should throw if storage removal fails', async () => {
-      const file = { id: 'f-1', name: 'a.pdf', storage_path: 'u/s/a.pdf' };
+      const file = { id: 'f-1', name: 'a.pdf', file_path: 'u/s/a.pdf' };
 
       const getByIdChain = {
         select: vi.fn().mockReturnThis(),

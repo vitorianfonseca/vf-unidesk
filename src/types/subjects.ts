@@ -37,6 +37,7 @@ export interface File {
   file_path: string;
   file_type?: string | null;
   file_size?: number | null;
+  position: number;
   created_at: string;
   updated_at: string;
 }
@@ -81,6 +82,8 @@ export interface Exam {
   type: 'normal' | 'resit' | 'special' | null;
   notes: string | null;
   is_completed: boolean;
+  grade: number | null;
+  max_grade: number | null;
   created_at: string;
   updated_at: string;
 }

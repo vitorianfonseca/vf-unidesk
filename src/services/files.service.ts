@@ -134,7 +134,7 @@ export const filesService = {
     // Delete from storage
     const { error: storageError } = await supabase.storage
       .from('subject-files')
-      .remove([file.storage_path]);
+      .remove([file.file_path]);
 
     if (storageError) throw storageError;
 

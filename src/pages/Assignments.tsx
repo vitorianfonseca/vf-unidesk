@@ -186,7 +186,7 @@ export default function Assignments() {
         saveExamMaterials(editingExam.id, selectedMaterials);
         toast.success(pt ? 'Exame atualizado' : 'Exam updated');
       } else {
-        const newExam = await createExamMutation.mutateAsync(payload);
+        const newExam = await createExamMutation.mutateAsync({ ...payload, grade: null, max_grade: null });
         if (newExam && selectedMaterials.length > 0) saveExamMaterials(newExam.id, selectedMaterials);
         toast.success(pt ? 'Exame adicionado' : 'Exam added');
       }
