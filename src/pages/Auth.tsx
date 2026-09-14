@@ -130,7 +130,7 @@ export default function Auth() {
       <div className="w-full max-w-md relative z-10">
         {/* Logo */}
         <div className="text-center mb-8">
-          <Logo height={44} className="mb-2 mx-auto" />
+          <Logo height={76} className="mb-2 mx-auto" />
           <p className="text-muted-foreground">
             {isLogin ? 'Entra na tua conta' : 'Cria a tua conta'}
           </p>

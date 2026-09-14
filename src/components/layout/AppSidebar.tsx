@@ -149,7 +149,7 @@ export function AppSidebar({
           </Button>
         ) : (
           <>
-            <Logo height={22} />
+            <Logo height={36} />
             <div className="flex-1" />
             {navContent && headerRight && (
               <div className="shrink-0 mr-1">{headerRight}</div>
