@@ -36,6 +36,17 @@ import { useColorTheme } from '@/hooks/useColorTheme';
 import { useMemo } from 'react';
 
 
+// Parses and validates the "minimum attendance %" form field (0-100 integer).
+// Returns null when the value is missing or out of range.
+function parseMinAttendancePct(value: string): number | null {
+  if (value.trim() === '') return null;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return null;
+  const rounded = Math.round(parsed);
+  if (rounded < 0 || rounded > 100) return null;
+  return rounded;
+}
+
 function SubjectCardStats({ subjectId }: { subjectId: string }) {
   const { data: notes = [] } = useSubjectNotes(subjectId);
   const { subjectAverage } = useSubjectGrades(subjectId);
@@ -86,6 +97,7 @@ export default function Subjects() {
     abbreviation: '',
     professor: '',
     color: null as string | null,
+    minAttendancePct: '75',
   });
 
   // Edit subject state
@@ -96,6 +108,7 @@ export default function Subjects() {
     professor: '',
     room: '',
     color: null as string | null,
+    minAttendancePct: '75',
   });
 
   // Use real data from Supabase
@@ -179,8 +192,24 @@ export default function Subjects() {
       return;
     }
 
+    const minAttendancePct = parseMinAttendancePct(newSubjectData.minAttendancePct);
+    if (minAttendancePct === null) {
+      toast({
+        title: 'Erro',
+        description: 'A percentagem mínima de presenças deve ser um número entre 0 e 100.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     try {
-      await createSubject.mutateAsync(newSubjectData);
+      await createSubject.mutateAsync({
+        name: newSubjectData.name,
+        abbreviation: newSubjectData.abbreviation,
+        professor: newSubjectData.professor || null,
+        color: newSubjectData.color,
+        min_attendance_pct: minAttendancePct,
+      });
 
       toast({
         title: 'Cadeira criada',
@@ -192,6 +221,7 @@ export default function Subjects() {
         abbreviation: '',
         professor: '',
         color: null,
+        minAttendancePct: '75',
       });
       setIsCreatingSubject(false);
     } catch (error) {
@@ -238,11 +268,22 @@ export default function Subjects() {
       professor: subject.professor || '',
       room: subject.room || '',
       color: subject.color || null,
+      minAttendancePct: String(subject.min_attendance_pct ?? 75),
     });
   };
 
   const handleSaveSubject = async () => {
     if (!editingSubject) return;
+
+    const minAttendancePct = parseMinAttendancePct(editSubjectData.minAttendancePct);
+    if (minAttendancePct === null) {
+      toast({
+        title: 'Erro',
+        description: 'A percentagem mínima de presenças deve ser um número entre 0 e 100.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
     try {
       await updateSubject.mutateAsync({
@@ -253,6 +294,7 @@ export default function Subjects() {
           professor: editSubjectData.professor || null,
           room: editSubjectData.room || null,
           color: editSubjectData.color || null,
+          min_attendance_pct: minAttendancePct,
         },
       });
       toast({
@@ -439,6 +481,19 @@ export default function Subjects() {
                 />
               </div>
               <div>
+                <Label htmlFor="subject-min-attendance">Percentagem mínima de presenças</Label>
+                <Input
+                  id="subject-min-attendance"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  value={newSubjectData.minAttendancePct}
+                  onChange={(e) => setNewSubjectData({ ...newSubjectData, minAttendancePct: e.target.value })}
+                  placeholder="Ex: 75"
+                />
+              </div>
+              <div>
                 <Label>Cor</Label>
                 <p className="text-xs text-muted-foreground mt-1 mb-2">
                   {newSubjectData.color ? 'Cor personalizada' : 'Cor do tema (adapta-se ao tema atual)'}
@@ -512,6 +567,19 @@ export default function Subjects() {
                   value={editSubjectData.room}
                   onChange={(e) => setEditSubjectData({ ...editSubjectData, room: e.target.value })}
                   placeholder="Ex: A2.01"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-subject-min-attendance">Percentagem mínima de presenças</Label>
+                <Input
+                  id="edit-subject-min-attendance"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  value={editSubjectData.minAttendancePct}
+                  onChange={(e) => setEditSubjectData({ ...editSubjectData, minAttendancePct: e.target.value })}
+                  placeholder="Ex: 75"
                 />
               </div>
               <div>
