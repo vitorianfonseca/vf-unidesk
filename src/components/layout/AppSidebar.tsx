@@ -149,7 +149,7 @@ export function AppSidebar({
           </Button>
         ) : (
           <>
-            <Logo className="text-[20px] font-semibold tracking-tight text-foreground" strokeWidth={5} />
+            <Logo className="text-[20px] font-semibold tracking-tight text-foreground" padX={10} padY={4} radius={10} />
             <div className="flex-1" />
             {navContent && headerRight && (
               <div className="shrink-0 mr-1">{headerRight}</div>

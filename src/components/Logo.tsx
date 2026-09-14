@@ -1,44 +1,43 @@
 import { cn } from '@/lib/utils';
 
 interface LogoProps {
-  /** Classes de tipografia do texto (tamanho, peso). */
+  /** Classes de tipografia do texto (tamanho, peso, cor). */
   className?: string;
-  /** Espessura do traço, relativa ao tamanho do texto. */
-  strokeWidth?: number;
+  /** Folga horizontal entre a palavra e a forma, em px. */
+  padX?: number;
+  /** Folga vertical entre a palavra e a forma, em px. */
+  padY?: number;
+  /** Raio dos cantos, em px. */
+  radius?: number;
 }
 
 /**
- * O wordmark do Unidesk: o texto, com um traço desenhado por trás.
+ * O wordmark do Unidesk: a palavra, assente numa forma geométrica discreta.
  *
- * O traço é um SVG em vez de imagem para acompanhar o tamanho do texto e
- * seguir a cor do tema — em fundo claro fica escuro, em fundo escuro clareia,
- * sem ficar invisível como aconteceria com preto fixo.
+ * A forma fica estritamente por trás — não toca nas letras nem lhes passa por
+ * cima. Usa a cor do texto com opacidade baixa, por isso escurece no tema claro
+ * e clareia no escuro, em vez de ser preto fixo que desapareceria em fundo
+ * escuro.
  */
-export function Logo({ className, strokeWidth = 5 }: LogoProps) {
+export function Logo({
+  className,
+  padX = 14,
+  padY = 6,
+  radius = 14,
+}: LogoProps) {
   return (
     <span className={cn('relative inline-block whitespace-nowrap', className)}>
-      <svg
-        viewBox="0 0 240 100"
-        preserveAspectRatio="none"
+      <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-[-6%] top-[-14%] h-[128%] w-[112%] text-foreground/85"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {/* Sweep diagonal que atravessa a palavra e volta sobre si mesmo */}
-        <path
-          d="M232 16 C 186 38, 128 60, 66 78 C 36 87, 10 88, 16 75 C 22 62, 74 46, 124 32 C 164 21, 204 13, 230 9"
-          strokeWidth={strokeWidth}
-        />
-        {/* Segundo traço, mais curto e leve, a fechar o gesto em baixo */}
-        <path
-          d="M158 90 C 116 95, 56 93, 30 84"
-          strokeWidth={strokeWidth * 0.62}
-          className="opacity-70"
-        />
-      </svg>
+        className="pointer-events-none absolute bg-foreground/[0.07]"
+        style={{
+          left: -padX,
+          right: -padX,
+          top: -padY,
+          bottom: -padY,
+          borderRadius: radius,
+        }}
+      />
       <span className="relative">Unidesk</span>
     </span>
   );
