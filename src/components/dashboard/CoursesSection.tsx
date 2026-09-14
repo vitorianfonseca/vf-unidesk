@@ -36,8 +36,8 @@ export function CoursesSection() {
     room: '',
   });
 
-  // Get first 4 subjects to display
-  const displaySubjects = subjects?.slice(0, 4) || [];
+  // Todas as cadeiras, deslizáveis na horizontal — cortar em 4 escondia as restantes
+  const displaySubjects = subjects ?? [];
 
   const handleEditSubject = (subject: Subject) => {
     setEditingSubject(subject);
@@ -131,7 +131,7 @@ export function CoursesSection() {
           </Button>
         </div>
       ) : (
-        <div className="flex gap-4 overflow-x-auto py-2 -my-2 snap-x snap-mandatory scrollbar-none">
+        <div className="flex gap-4 overflow-x-auto pb-3 -mb-1 pt-2 -mt-2 snap-x snap-mandatory [scrollbar-width:thin]">
           {displaySubjects.map((subject, index) => (
             <a key={subject.id} href={`/cadeiras/${subject.slug}`} style={{ textDecoration: 'none' }} className="flex-none w-72 snap-start">
               <CourseCard
