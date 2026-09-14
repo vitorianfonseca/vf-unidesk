@@ -4,7 +4,7 @@
 
 **O teu espaço de estudo inteligente**
 
-Uma plataforma all-in-one para estudantes universitários — gere cadeiras, notas, horários, classificações e gera notas de estudo com IA a partir dos teus PDFs.
+Uma plataforma all-in-one para estudantes universitários — gere cadeiras, notas, horários, classificações e faltas.
 
 [![CI](https://github.com/vitorianfonseca/vf-unidesk/actions/workflows/ci.yml/badge.svg)](https://github.com/vitorianfonseca/vf-unidesk/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -22,18 +22,12 @@ Uma plataforma all-in-one para estudantes universitários — gere cadeiras, not
 Organiza todas as tuas cadeiras num só sítio. Acede a notas, recursos, classificações e faltas de forma rápida e intuitiva.
 
 ### 📝 Editor de Notas Rico
-Editor Tiptap com suporte a:
+Editor BlockNote com suporte a:
 - Formatação completa (negrito, itálico, títulos, listas, blockquotes)
 - Blocos de código com syntax highlighting (Monaco Editor)
 - Upload de imagens com redimensionamento
 - Tabelas, colunas, separadores horizontais
 - Highlight de texto e links
-
-### 🤖 Gerador de Notas com IA
-Carrega os teus PDFs e deixa a IA criar notas de estudo estruturadas e bonitas automaticamente.
-- Suporta **Gemini 1.5 Flash** e **GPT-4o**
-- Três modos: Completo · Detalhado · Resumido
-- Output em HTML com sidebar de navegação, índice e componentes visuais
 
 ### 🗂️ Recursos & Pastas
 Organiza ficheiros por pastas dentro de cada cadeira. Faz upload direto para o Supabase Storage.
@@ -60,9 +54,9 @@ Modo claro/escuro e suporte a múltiplos idiomas (PT · EN).
 |-----------|----------|-------|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Cadeiras](docs/screenshots/subjects.png) | ![Notas](docs/screenshots/notes.png) |
 
-| Gerador de IA | Horário | Definições |
-|--------------|---------|-----------|
-| ![IA](docs/screenshots/ai-generator.png) | ![Horário](docs/screenshots/schedule.png) | ![Definições](docs/screenshots/settings.png) |
+| Horário | Definições |
+|---------|-----------|
+| ![Horário](docs/screenshots/schedule.png) | ![Definições](docs/screenshots/settings.png) |
 
 ---
 
@@ -72,10 +66,9 @@ Modo claro/escuro e suporte a múltiplos idiomas (PT · EN).
 |-----------|-----------|
 | Frontend | React 18 + TypeScript + Vite |
 | UI | shadcn/ui + Tailwind CSS + Radix UI |
-| Editor | Tiptap |
+| Editor | BlockNote |
 | Backend | Supabase (PostgreSQL + Storage + Auth) |
 | State | TanStack Query v5 |
-| IA | Google Gemini 1.5 Flash · OpenAI GPT-4o |
 | Testes | Vitest + Testing Library |
 | CI/CD | GitHub Actions |
 
@@ -119,19 +112,6 @@ VITE_SUPABASE_ANON_KEY=eyJ...
 
 ---
 
-## 🤖 Configurar IA
-
-As chaves de API são guardadas localmente no browser (não vão para o servidor).
-
-1. Vai a **Definições → IA**
-2. Escolhe o provider: **Gemini** (recomendado, grátis) ou **OpenAI**
-3. Cola a tua API key e clica **Guardar**
-
-**Obter chave Gemini (grátis):** [Google AI Studio](https://aistudio.google.com/apikey)
-**Obter chave OpenAI:** [OpenAI Platform](https://platform.openai.com/api-keys)
-
----
-
 ## 🧪 Testes & Qualidade
 
 ```bash
@@ -139,7 +119,7 @@ As chaves de API são guardadas localmente no browser (não vão para o servidor
 pnpm test
 
 # Type check
-pnpm exec tsc --noEmit
+pnpm typecheck
 
 # Lint
 pnpm lint
@@ -157,17 +137,14 @@ O CI corre automaticamente em cada push: **Lint → Type Check → Tests → Bui
 ```
 src/
 ├── components/
-│   ├── ai/           # Componentes de IA (SummaryGenerator, QuizGenerator...)
-│   ├── editor/       # RichEditor (Tiptap)
+│   ├── editor/       # RichEditor (BlockNote)
 │   ├── layout/       # AppSidebar, DashboardLayout, GlobalSearch
 │   ├── schedule/     # WeekView, EventDialog
 │   ├── subjects/     # NotesTab, ResourcesTab, GradesTab...
-│   ├── tiptap-*/     # Biblioteca de componentes Tiptap
 │   └── ui/           # shadcn/ui componentes base
 ├── hooks/            # React hooks customizados
 ├── pages/            # Rotas/páginas da app
 ├── services/         # Lógica de negócio e chamadas Supabase
-│   └── ai/           # Serviços de IA (note-generator, summaries...)
 ├── types/            # Tipos TypeScript
 └── integrations/
     └── supabase/     # Cliente e tipos gerados

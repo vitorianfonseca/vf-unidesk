@@ -6,14 +6,6 @@
 
 ## Issues Abertas
 
-### #39 - Pesquisa global no header nao funciona
-**Labels:** `enhancement`, `high-priority`
-O campo de pesquisa no AppHeader e puramente visual — sem onChange, sem state, sem logica.
-
-### #40 - Icone de notificacoes (sino) nao funciona
-**Labels:** `enhancement`, `high-priority`
-O botao Bell no header nao faz nada. Badge sempre visivel sem notificacoes reais.
-
 ### #41 - Icone de mensagens nao funciona - decidir se manter ou remover
 **Labels:** `enhancement`, `medium-priority`
 O botao MessageSquare no header nao faz nada. Decidir se implementar ou remover.
@@ -35,11 +27,11 @@ A app nao esta deployed, so funciona em ambiente local.
 A pagina `src/pages/Attendance.tsx` usa um `useState<AttendanceRecord[]>([])` local que nunca e
 atualizado — a lista de presencas fica sempre vazia e a pagina mostra sempre o estado "Sem
 registos de presencas". Isto apesar de existir um `attendanceService` (src/services/attendance.service.ts)
-e hooks completos em `src/hooks/use-attendance.ts` (useAttendances, useAttendanceBySubject,
-useAttendanceStats, useCreateAttendance, useUpdateAttendance, useDeleteAttendance), incluindo
+e hooks completos em `src/hooks/use-attendance.ts` (useAttendance, useSubjectAttendance,
+useAttendanceRecord, useCreateAttendance, useUpdateAttendance, useDeleteAttendance), incluindo
 subscricao em tempo real — tudo isto ja implementado e testado (ver #34, marcada como resolvida)
-mas nunca ligado a esta pagina. E preciso: (1) trocar o estado local por `useAttendances`/
-`useAttendanceBySubject`, (2) mostrar os dados reais agrupados por cadeira, (3) construir a UI de
+mas nunca ligado a esta pagina. E preciso: (1) trocar o estado local por `useAttendance`/
+`useSubjectAttendance`, (2) mostrar os dados reais agrupados por cadeira, (3) construir a UI de
 registo de presencas (marcar presente/falta por aula) que hoje nao existe em lado nenhum.
 Descoberto ao remover o `setAttendanceData` nunca chamado (TS6133) na Tarefa 8 do plano de
 correcao de erros de TypeScript.
@@ -78,6 +70,45 @@ renderizado — nao ha nenhuma lista nem contagem no ecra. A criacao real das ca
 cadeiras vai receber (ex.: "Vais ficar com N cadeiras: ..."). Removida a chamada morta ao hook na
 Tarefa 8 do plano de correcao de erros de TypeScript (`previewCadeiras` nunca lido, TS6133); esta
 entrada documenta a pequena melhoria de UX que ficou por fazer.
+
+### #50 - IA do lado do servidor (futuro)
+**Labels:** `enhancement`, `future`
+A IA foi removida em 2026-09-13 por nao haver orcamento para tokens e a subscricao do claude.ai
+nao dar acesso a API (ver `docs/superpowers/specs/2026-09-13-fundacoes-design.md`). Quando voltar,
+tem de ser do lado do servidor: a chave nunca pode estar no browser, nem no `user_metadata` do
+Supabase Auth. Para documentos longos (ex.: PDFs extensos), e preciso um pipeline de secoes com
+cache por seccao e um ciclo de revisao por seccao, em vez de enviar o documento inteiro de uma vez.
+
+### #51 - `institutions.service.ts` filtra por uma coluna que pode nao existir
+**Labels:** `bug`, `high-priority`
+Tres funcoes em `src/services/institutions.service.ts` (`getInstitutions`, `getCoursesByInstitution`,
+`searchCourses`) fazem `.eq('is_active', true)`, mas a coluna `is_active` nao aparece nos tipos
+gerados (`src/integrations/supabase/types.ts`) nem na migracao inicial (`supabase/migrations/
+20260116000000_initial_schema.sql`). Isto nao da erro de compilacao — e um risco silencioso de
+runtime: se a coluna nao existir (ou existir mas nao estar populada como esperado), as queries
+podem estar a devolver sempre vazio em producao sem que nada o assinale. Precisa de confirmacao
+direta no dashboard do Supabase antes de decidir se se remove o filtro ou se se cria a coluna.
+
+### #52 - Cast em `Schedule.tsx` deixa gravar categorias de evento invalidas
+**Labels:** `bug`, `high-priority`
+`src/pages/Schedule.tsx:402` faz `eventForm.category as EventType` ao construir o evento antes de o
+gravar. O `EventDialog.tsx` oferece as opcoes `delivery`, `meeting` e `personal` no seletor de
+categoria — mas o enum `event_type` na base de dados (`supabase/migrations/
+20260116000000_initial_schema.sql`) so define `('exam', 'assignment', 'class', 'other')`. O cast
+esconde este desalinhamento do compilador: escolher "Entrega", "Reuniao" ou "Pessoal" no dialogo
+tenta gravar um valor que o enum da base de dados nao aceita. E preciso alinhar as opcoes do
+`EventDialog` com o enum real (ou expandir o enum, com migracao, se as categorias forem desejadas).
+
+### #53 - Historico de issues mede a camada de dados, nao a funcionalidade
+**Labels:** `documentation`, `process`
+A issue #34 ("Sistema de Presencas/Attendance") esta listada na tabela de resolvidas, e de facto
+`src/services/attendance.service.ts` e `src/hooks/use-attendance.ts` existem, completos e com 11
+testes. Mas a pagina `src/pages/Attendance.tsx` nunca foi ligada a nada disso (ver #45) — do ponto
+de vista de quem usa a app, a funcionalidade de presencas nao existe: a pagina mostra sempre "Sem
+registos". Fechar uma issue quando o servico e os hooks existem, sem confirmar que a pagina os usa,
+da uma falsa sensacao de completude. Vale a pena rever as outras issues na tabela de resolvidas com
+o mesmo criterio — servico/hook implementado e testado nao e o mesmo que funcionalidade acessivel
+ao utilizador.
 
 ### #29 - IA: Plano de Estudos Automatico
 **Labels:** `enhancement`, `future`
@@ -128,6 +159,8 @@ Expandir o publico-alvo para alem de estudantes universitarios.
 | 36 | Dashboard: Mostrar Dados Reais | enhancement |
 | 37 | Bug: PDF Viewer setTimeout e fragil | bug |
 | 38 | Feature: Implementar pesquisa de recursos | enhancement |
+| 39 | Pesquisa global no header (implementada em `src/components/layout/GlobalSearch.tsx`) | enhancement |
+| 40 | Icone de notificacoes (implementado em `src/components/layout/NotificationsDropdown.tsx`) | enhancement |
 | 49 | BlockEditor: `extractHeadingsFromBlocks` tipada com o `Block` generico por omissao do BlockNote em vez do schema custom (`editorSchema`, com `codeBlock` Shiki e `monacoCodeBlock`); corrigido tipando a funcao com `Block<typeof editorSchema.blockSchema, typeof editorSchema.inlineContentSchema, typeof editorSchema.styleSchema>` | bug, typescript |
 
 ### Trabalho feito sem issue no GitHub
