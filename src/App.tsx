@@ -129,7 +129,20 @@ const AppRoutes = () => (
   </Suspense>
 );
 
-const App = () => (
+const App = () => {
+  // Limpeza única: a IA foi removida em 2026-09-13 e estas chaves ficaram
+  // órfãs na localStorage de quem chegou a guardar uma chave de API.
+  useEffect(() => {
+    try {
+      localStorage.removeItem('ai_api_key_claude');
+      localStorage.removeItem('ai_api_key');
+      localStorage.removeItem('ai_provider');
+    } catch {
+      // localStorage pode estar indisponível (janela privada, cookies bloqueados)
+    }
+  }, []);
+
+  return (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -160,6 +173,7 @@ const App = () => (
       </ThemeProvider>
     </QueryClientProvider>
   </ErrorBoundary>
-);
+  );
+};
 
 export default App;

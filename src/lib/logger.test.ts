@@ -177,6 +177,33 @@ describe('Logger', () => {
       });
     });
 
+    it('should map debug level to Sentry severity debug', () => {
+      logger.captureMessage('debug msg', 'debug', { detail: 'x' });
+
+      expect(mockCaptureMessage).toHaveBeenCalledWith('debug msg', {
+        level: 'debug',
+        extra: { detail: 'x' },
+      });
+    });
+
+    it('should map info level to Sentry severity info', () => {
+      logger.captureMessage('info msg', 'info', { detail: 'x' });
+
+      expect(mockCaptureMessage).toHaveBeenCalledWith('info msg', {
+        level: 'info',
+        extra: { detail: 'x' },
+      });
+    });
+
+    it('should map error level to Sentry severity error', () => {
+      logger.captureMessage('error msg', 'error', { detail: 'x' });
+
+      expect(mockCaptureMessage).toHaveBeenCalledWith('error msg', {
+        level: 'error',
+        extra: { detail: 'x' },
+      });
+    });
+
     it('should route to the correct internal log method based on level', () => {
       logger.captureMessage('debug msg', 'debug');
       logger.captureMessage('warn msg', 'warn');

@@ -26,7 +26,6 @@ vi.mock('@/hooks/useLanguage', () => ({
         'nav.assignments': 'Trabalhos',
         'nav.grades': 'Notas',
         'nav.courses': 'Cadeiras',
-        'nav.studyPlan': 'Plano de Estudos',
         'nav.library': 'Biblioteca',
         'nav.settings': 'Definições',
         'nav.admin': 'Admin',
@@ -48,6 +47,20 @@ describe('AppSidebar component', () => {
   it('should render the sidebar with logo', () => {
     render(<AppSidebar collapsed={false} onToggle={() => {}} />);
     expect(screen.getByText('Unidesk')).toBeInTheDocument();
+  });
+
+  it('should show pageTitle instead of the logo when navContent and pageTitle are provided', () => {
+    render(
+      <AppSidebar
+        collapsed={false}
+        onToggle={() => {}}
+        navContent={<div>Custom nav</div>}
+        pageTitle="Cálculo II"
+      />
+    );
+
+    expect(screen.getByText('Cálculo II')).toBeInTheDocument();
+    expect(screen.queryByText('Unidesk')).not.toBeInTheDocument();
   });
 
   it('should render navigation items', () => {

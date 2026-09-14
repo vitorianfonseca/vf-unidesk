@@ -1,6 +1,11 @@
 // Remove ai_api_key_claude e ai_provider do user_metadata de todos os
 // utilizadores. Corre uma vez, depois de a IA ter sido removida da app.
 //
+// O GoTrue do Supabase funde (merge) o user_metadata em updateUserById —
+// uma chave só é removida quando é enviada explicitamente com valor null.
+// Por isso este script envia { ai_api_key_claude: null, ai_provider: null }
+// em vez de apagar as chaves do objeto local antes de o enviar.
+//
 // Uso:
 //   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/clear-ai-metadata.mjs
 //
@@ -35,11 +40,8 @@ for (;;) {
     const meta = user.user_metadata ?? {};
     if (!('ai_api_key_claude' in meta) && !('ai_provider' in meta)) continue;
 
-    delete meta.ai_api_key_claude;
-    delete meta.ai_provider;
-
     const { error: updateError } = await admin.auth.admin.updateUserById(user.id, {
-      user_metadata: meta,
+      user_metadata: { ai_api_key_claude: null, ai_provider: null },
     });
 
     if (updateError) {

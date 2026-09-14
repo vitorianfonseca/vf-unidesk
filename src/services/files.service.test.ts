@@ -88,7 +88,7 @@ describe('filesService', () => {
   // -------------------------------------------------------
   describe('getById', () => {
     it('should return a single file by id', async () => {
-      const file = { id: 'f-1', name: 'report.pdf', storage_path: 'u/s/report.pdf' };
+      const file = { id: 'f-1', name: 'report.pdf', file_path: 'u/s/report.pdf' };
       mockChain.single.mockResolvedValueOnce({ data: file, error: null });
 
       const result = await filesService.getById('f-1');

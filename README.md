@@ -4,7 +4,7 @@
 
 **O teu espaço de estudo inteligente**
 
-Uma plataforma all-in-one para estudantes universitários — gere cadeiras, notas, horários, classificações e faltas.
+Uma plataforma all-in-one para estudantes universitários — gere cadeiras, notas, horários e classificações.
 
 [![CI](https://github.com/vitorianfonseca/vf-unidesk/actions/workflows/ci.yml/badge.svg)](https://github.com/vitorianfonseca/vf-unidesk/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -19,7 +19,7 @@ Uma plataforma all-in-one para estudantes universitários — gere cadeiras, not
 ## ✨ Funcionalidades
 
 ### 📚 Gestão de Cadeiras
-Organiza todas as tuas cadeiras num só sítio. Acede a notas, recursos, classificações e faltas de forma rápida e intuitiva.
+Organiza todas as tuas cadeiras num só sítio. Acede a notas, recursos e classificações de forma rápida e intuitiva.
 
 ### 📝 Editor de Notas Rico
 Editor BlockNote com suporte a:
@@ -48,15 +48,7 @@ Modo claro/escuro e suporte a múltiplos idiomas (PT · EN).
 
 ## 📸 Screenshots
 
-<!-- Adiciona aqui os teus screenshots depois de fazer deploy -->
-
-| Dashboard | Cadeiras | Notas |
-|-----------|----------|-------|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Cadeiras](docs/screenshots/subjects.png) | ![Notas](docs/screenshots/notes.png) |
-
-| Horário | Definições |
-|---------|-----------|
-| ![Horário](docs/screenshots/schedule.png) | ![Definições](docs/screenshots/settings.png) |
+Ainda não há capturas de ecrã publicadas.
 
 ---
 
