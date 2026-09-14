@@ -46,7 +46,7 @@ vi.mock('@/hooks/useRole', () => ({
 describe('AppSidebar component', () => {
   it('should render the sidebar with logo', () => {
     render(<AppSidebar collapsed={false} onToggle={() => {}} />);
-    expect(screen.getByText('Unidesk')).toBeInTheDocument();
+    expect(screen.getByAltText('Unidesk')).toBeInTheDocument();
   });
 
   it('should keep showing the logo in subject mode, not the page title', () => {
@@ -60,7 +60,7 @@ describe('AppSidebar component', () => {
       />
     );
 
-    expect(screen.getByText('Unidesk')).toBeInTheDocument();
+    expect(screen.getByAltText('Unidesk')).toBeInTheDocument();
   });
 
   it('should render navigation items', () => {

@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label';
 // Tabs replaced with custom underline-style buttons
 import type { Json } from '@/integrations/supabase/types';
-import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Sparkles, Upload, File, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download, Eye, EyeOff } from 'lucide-react';
+import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Sparkles, Upload, File, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download } from 'lucide-react';
 import { useSubject, useSubjectBySlug } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent, useTrashedNotes, useRestoreNote, usePermanentDeleteNote } from '@/hooks/use-notes';
 import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder, useMoveFolder } from '@/hooks/use-folders';
@@ -125,7 +125,11 @@ export default function SubjectDetail() {
     return localStorage.getItem(`selectedNote-${slug}`) || '';
   });
   const [searchQuery] = useState('');
-  const [isReadMode, setIsReadMode] = useState(false);
+  // O modo de leitura nunca teve forma de ser ligado. O botao acrescentado a
+  // 2026-09-14 foi removido por duplicar ruido na barra; a canalizacao da prop
+  // (NotesTab, NoteItem, FolderItem) fica intacta para quando houver desenho
+  // proprio para isto. Ver GITHUB_ISSUES.md.
+  const isReadMode = false;
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderParentId, setNewFolderParentId] = useState<string | null>(null);
@@ -1418,13 +1422,6 @@ export default function SubjectDetail() {
                 <span className="text-[12px]">A guardar...</span>
               </div>
             )}
-            <button
-              onClick={() => setIsReadMode(prev => !prev)}
-              title={isReadMode ? 'Sair do modo de leitura' : 'Modo de leitura'}
-              className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/60 hover:text-foreground hover:bg-secondary transition-colors shrink-0"
-            >
-              {isReadMode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
           </div>
         }
       />

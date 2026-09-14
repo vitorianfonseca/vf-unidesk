@@ -12,6 +12,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { loginSchema, signupSchema } from '@/schemas/auth.schema';
+import { Logo } from '@/components/Logo';
 
 type LoginFormData = z.infer<typeof loginSchema>;
 type SignupFormData = z.infer<typeof signupSchema>;
@@ -129,7 +130,7 @@ export default function Auth() {
       <div className="w-full max-w-md relative z-10">
         {/* Logo */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-foreground tracking-tight mb-2">Unidesk</h1>
+          <Logo height={44} className="mb-2 mx-auto" />
           <p className="text-muted-foreground">
             {isLogin ? 'Entra na tua conta' : 'Cria a tua conta'}
           </p>
