@@ -240,7 +240,7 @@ export function WeekView({
       <div className="overflow-auto" style={{ maxHeight: 'calc(100vh - 250px)' }}>
         <div className="min-w-[900px]">
           {/* Header row with days — sticky so it stays visible while scrolling */}
-          <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border sticky top-0 z-20 bg-card">
+          <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border sticky top-0 z-30 bg-card">
             <div className="p-3 bg-muted/30" />
             {weekDays.map((day, index) => (
               <div
@@ -310,7 +310,7 @@ export function WeekView({
                           onClick={(e) => { e.stopPropagation(); onEventClick(cls); }}
                           onDoubleClick={(e) => { e.stopPropagation(); onEventDoubleClick?.(cls); }}
                           className={cn(
-                            "absolute left-1 right-1 rounded-lg border-l-2 overflow-hidden cursor-grab active:cursor-grabbing transition-all z-10 hover:shadow-md group",
+                            "absolute left-1 right-1 rounded-lg border-l-2 overflow-hidden cursor-grab active:cursor-grabbing transition-shadow z-10 hover:shadow-md group",
                             isShort ? "p-1.5" : "p-2",
                             colors.border
                           )}
@@ -359,7 +359,7 @@ export function WeekView({
                           onClick={(e) => { e.stopPropagation(); onEventClick(evt); }}
                           onDoubleClick={(e) => { e.stopPropagation(); if (!evt.isSynced) onEventDoubleClick?.(evt); }}
                           className={cn(
-                            "absolute left-1 right-1 rounded-lg border-l-2 overflow-hidden transition-all z-20 hover:shadow-md group",
+                            "absolute left-1 right-1 rounded-lg border-l-2 overflow-hidden transition-shadow z-20 hover:shadow-md group",
                             isShort ? "p-1.5" : "p-2",
                             colors.border,
                             evt.isSynced ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
