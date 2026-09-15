@@ -193,7 +193,7 @@ export function WeekView({
                       key={evt.id}
                       onClick={() => onEventClick(evt)}
                       className={cn(
-                        "flex items-start gap-3 p-3 rounded-xl border-l-2 cursor-pointer active:opacity-70 transition-opacity",
+                        "flex items-start gap-3 p-3 rounded-xl border-l-2 active:opacity-70 transition-opacity",
                         colors.border
                       )}
                       style={{ backgroundColor: `hsl(var(--event-${evt.category}) / 0.12)` }}
@@ -246,7 +246,7 @@ export function WeekView({
               <div
                 key={index}
                 className={cn(
-                  "p-3 text-center border-l border-border cursor-pointer transition-colors bg-muted/30 hover:bg-muted/50"
+                  "p-3 text-center border-l border-border transition-colors bg-muted/30 hover:bg-muted/50"
                 )}
                 onClick={() => setSelectedDate(day)}
               >
@@ -291,7 +291,7 @@ export function WeekView({
                     className={cn(
                       "p-1 min-h-[30px] border-l border-border relative",
                       draggedEvent && "hover:bg-muted/50 transition-colors",
-                      isEmpty && "cursor-pointer hover:bg-muted/30"
+                      isEmpty && "hover:bg-muted/30"
                     )}
                     onDragOver={handleDragOver}
                     onDrop={() => onDrop(dayIndex, time)}
@@ -362,7 +362,7 @@ export function WeekView({
                             "absolute left-1 right-1 rounded-lg border-l-2 overflow-hidden transition-shadow z-20 hover:shadow-md group",
                             isShort ? "p-1.5" : "p-2",
                             colors.border,
-                            evt.isSynced ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
+                            evt.isSynced ? "" : "cursor-grab active:cursor-grabbing"
                           )}
                           style={{
                             height: `calc(${duration * 60}px - 8px)`,

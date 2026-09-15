@@ -111,7 +111,7 @@ export function ExamsTable() {
                 return (
                   <TableRow
                     key={exam.id}
-                    className="border-border/50 hover:bg-primary/[0.03] transition-colors duration-200 cursor-pointer"
+                    className="border-border/50 hover:bg-primary/[0.03] transition-colors duration-200"
                     style={{ animationDelay: `${400 + index * 50}ms` }}
                   >
                     <TableCell className="font-medium text-foreground">{exam.title}</TableCell>

@@ -24,7 +24,7 @@ export function CourseCard({ name, code, professor, room, delay = 0, onEdit, onD
 
   return (
     <Card
-      className="group p-5 bg-card border-border/50 shadow-sm hover:shadow-xl hover:border-l-[3px] hover:border-l-primary hover:-translate-y-1.5 hover:bg-gradient-to-br hover:from-card hover:to-primary/[0.02] transition-all duration-300 ease-out cursor-pointer animate-fade-in"
+      className="group p-5 bg-card border-border/50 shadow-sm hover:shadow-xl hover:border-l-[3px] hover:border-l-primary hover:-translate-y-1.5 hover:bg-gradient-to-br hover:from-card hover:to-primary/[0.02] transition-all duration-300 ease-out animate-fade-in"
       style={{ animationDelay: `${delay}ms`, animationFillMode: 'backwards' }}
     >
       <div className="flex items-start gap-3 mb-4">

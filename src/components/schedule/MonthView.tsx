@@ -131,7 +131,7 @@ export function MonthView({
               key={day.toISOString()}
               onClick={() => onDayClick(day)}
               className={cn(
-                "min-h-[140px] p-2 cursor-pointer transition-all",
+                "min-h-[140px] p-2 transition-all",
                 "border-b border-r border-border/40",
                 isLastRow && "border-b-0",
                 isLastCol && "border-r-0",

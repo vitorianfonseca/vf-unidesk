@@ -557,7 +557,7 @@ export default function Admin() {
                             <select
                               value={report.status}
                               onChange={(e) => handleUpdateBugStatus(report.id, e.target.value as BugReport['status'])}
-                              className="text-[12px] bg-background border border-border rounded-md px-2 py-1 cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring"
+                              className="text-[12px] bg-background border border-border rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-ring"
                             >
                               <option value="open">Aberto</option>
                               <option value="in_progress">Em curso</option>

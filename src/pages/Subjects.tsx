@@ -365,7 +365,7 @@ export default function Subjects() {
                 onDragStart={(e) => handleSubjectDragStart(e, subject.id)}
                 onDragOver={(e) => handleSubjectDragOver(e, subject.id)}
                 onDragEnd={handleSubjectDragEnd}
-                className="p-4 cursor-pointer group animate-fade-in transition-[box-shadow,background-color,border-color,transform] duration-200 ease-out hover:shadow-md hover:bg-muted hover:-translate-y-0.5"
+                className="p-4 group animate-fade-in transition-[box-shadow,background-color,border-color,transform] duration-200 ease-out hover:shadow-md hover:bg-muted hover:-translate-y-0.5"
                 style={{
                   animationDelay: `${index * 30}ms`,
                   animationFillMode: 'backwards',

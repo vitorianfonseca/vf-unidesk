@@ -204,7 +204,7 @@ export function MultiFileUpload({
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
         className={cn(
-          "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-all",
+          "border-2 border-dashed rounded-lg p-8 text-center transition-all",
           isDragActive
             ? "border-primary bg-primary/5"
             : "border-border hover:border-primary/50 hover:bg-secondary/30"

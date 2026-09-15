@@ -71,7 +71,7 @@ export function ExamMaterialSelector({
             key={file.id}
             type="button"
             className={cn(
-              'w-full flex items-center gap-2 py-1.5 px-2 rounded-md cursor-pointer transition-colors text-left',
+              'w-full flex items-center gap-2 py-1.5 px-2 rounded-md transition-colors text-left',
               selected ? 'bg-primary/10' : 'hover:bg-secondary/50'
             )}
             onClick={() => toggleSelection({ id: file.id, name: file.name, type: 'file', url: file.url })}

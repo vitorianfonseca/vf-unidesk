@@ -156,7 +156,7 @@
 }
 
 .bn-suggestion-menu-item {
-  @apply px-3 py-2 hover:bg-accent cursor-pointer transition-colors;
+  @apply px-3 py-2 hover:bg-accent transition-colors;
 }
 
 .bn-suggestion-menu-item[data-selected="true"] {

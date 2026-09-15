@@ -117,7 +117,7 @@ export function AssignmentsTable() {
                 return (
                   <TableRow
                     key={assignment.id}
-                    className="border-border/50 hover:bg-primary/[0.03] transition-colors duration-200 cursor-pointer"
+                    className="border-border/50 hover:bg-primary/[0.03] transition-colors duration-200"
                     style={{ animationDelay: `${550 + index * 50}ms` }}
                   >
                     <TableCell className="font-medium text-foreground">{assignment.title}</TableCell>

@@ -695,7 +695,7 @@ export function NotesTab({
                       role="button"
                       onClick={() => onNoteSelect(tabId)}
                       className={cn(
-                        "group flex items-center gap-1.5 px-3 border-r border-border/40 cursor-pointer shrink-0 max-w-[180px] min-w-0 relative",
+                        "group flex items-center gap-1.5 px-3 border-r border-border/40 shrink-0 max-w-[180px] min-w-0 relative",
                         "text-[14px] font-semibold transition-colors duration-100 select-none",
                         isActive
                           ? "bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"

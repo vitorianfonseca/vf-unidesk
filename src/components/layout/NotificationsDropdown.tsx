@@ -30,7 +30,7 @@ function NotificationItem({
 }) {
   return (
     <DropdownMenuItem
-      className="cursor-pointer px-3 py-2.5 bg-primary/5 focus:bg-primary/10"
+      className="px-3 py-2.5 bg-primary/5 focus:bg-primary/10"
       onClick={() => onRead(notif.id)}
     >
       {NOTIF_ICON[notif.type] ?? <Bell className="h-4 w-4 text-muted-foreground shrink-0" />}
@@ -114,7 +114,7 @@ export function NotificationsDropdown() {
             {examsThisWeek.map((exam) => (
               <DropdownMenuItem
                 key={exam.id}
-                className="cursor-pointer px-3 py-2.5"
+                className="px-3 py-2.5"
                 onClick={() => navigate("/exames")}
               >
                 <FileText className="h-4 w-4 mr-3 text-orange-500 shrink-0" />
@@ -134,7 +134,7 @@ export function NotificationsDropdown() {
             {assignmentsThisWeek.map((assignment) => (
               <DropdownMenuItem
                 key={assignment.id}
-                className="cursor-pointer px-3 py-2.5"
+                className="px-3 py-2.5"
                 onClick={() => navigate("/trabalhos")}
               >
                 <ClipboardList className="h-4 w-4 mr-3 text-blue-500 shrink-0" />

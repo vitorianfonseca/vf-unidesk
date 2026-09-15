@@ -231,7 +231,7 @@ export function ColorPicker({ value, onChange, presetColors }: ColorPickerProps)
           {/* Hue slider */}
           <div
             ref={hueRef}
-            className="relative w-full h-3 rounded-full cursor-pointer"
+            className="relative w-full h-3 rounded-full"
             style={{
               background: 'linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)',
             }}

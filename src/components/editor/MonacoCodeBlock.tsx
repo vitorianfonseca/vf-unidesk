@@ -66,7 +66,7 @@ function MonacoBlockRenderer({ block, editor }: { block: any; editor: any }) {
         <select
           value={language}
           onChange={(e) => handleLanguageChange(e.target.value)}
-          className="text-xs bg-transparent text-muted-foreground border-none outline-none cursor-pointer"
+          className="text-xs bg-transparent text-muted-foreground border-none outline-none"
           onKeyDown={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
         >

@@ -432,13 +432,13 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           ))}
           {/* Custom color */}
           <label
-            className={cn("w-4 h-4 rounded-full border-2 cursor-pointer transition-all hover:scale-110 relative overflow-hidden block shrink-0",
+            className={cn("w-4 h-4 rounded-full border-2 transition-all hover:scale-110 relative overflow-hidden block shrink-0",
               activeColor === 'custom' ? "border-foreground/50 scale-110" : "border-border/50")}
             style={activeColor === 'custom' ? { backgroundColor: customHex } : { background: 'conic-gradient(red,yellow,green,cyan,blue,magenta,red)' }}
             title="Cor personalizada"
             onMouseDown={e => e.preventDefault()}
           >
-            <input type="color" className="absolute inset-0 opacity-0 w-full h-full cursor-pointer" value={customHex}
+            <input type="color" className="absolute inset-0 opacity-0 w-full h-full" value={customHex}
               onChange={e => { setCustomHex(e.target.value); setActiveColor('custom'); }} />
           </label>
           <div className="w-px h-4 bg-border/40" />
@@ -526,12 +526,12 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
               ))}
               {/* Custom color */}
               <label
-                className={cn("w-4 h-4 rounded-full border-2 cursor-pointer transition-all hover:scale-110 relative overflow-hidden block",
+                className={cn("w-4 h-4 rounded-full border-2 transition-all hover:scale-110 relative overflow-hidden block",
                   activeColor === 'custom' ? "border-foreground/50 scale-110" : "border-border/50")}
                 style={activeColor === 'custom' ? { backgroundColor: customHex } : { background: 'conic-gradient(red,yellow,green,cyan,blue,magenta,red)' }}
                 title="Cor personalizada"
               >
-                <input type="color" className="absolute inset-0 opacity-0 w-full h-full cursor-pointer" value={customHex}
+                <input type="color" className="absolute inset-0 opacity-0 w-full h-full" value={customHex}
                   onChange={e => { setCustomHex(e.target.value); setActiveColor('custom'); }} />
               </label>
             </>
@@ -762,12 +762,12 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
                               ))}
                               {/* Custom color */}
                               <label
-                                className={cn("w-3.5 h-3.5 rounded-full border-2 cursor-pointer transition-all hover:scale-110 relative overflow-hidden block shrink-0",
+                                className={cn("w-3.5 h-3.5 rounded-full border-2 transition-all hover:scale-110 relative overflow-hidden block shrink-0",
                                   activeColor === 'custom' ? "border-foreground/50 scale-110" : "border-border/50")}
                                 style={activeColor === 'custom' ? { backgroundColor: customHex } : { background: 'conic-gradient(red,yellow,green,cyan,blue,magenta,red)' }}
                                 title="Cor personalizada"
                               >
-                                <input type="color" className="absolute inset-0 opacity-0 w-full h-full cursor-pointer" value={customHex}
+                                <input type="color" className="absolute inset-0 opacity-0 w-full h-full" value={customHex}
                                   onChange={e => { setCustomHex(e.target.value); setActiveColor('custom'); }} />
                               </label>
                             </div>

@@ -98,13 +98,13 @@ export function AppHeader({ showSearch = true, showNotifications = true, onMenuC
               </div>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link to="/definicoes" className="cursor-pointer">
+                <Link to="/definicoes" className="">
                   <User className="h-4 w-4 mr-2" />
                   Definições
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={signOut} className="text-destructive cursor-pointer">
+              <DropdownMenuItem onClick={signOut} className="text-destructive">
                 <LogOut className="h-4 w-4 mr-2" />
                 Terminar sessão
               </DropdownMenuItem>
