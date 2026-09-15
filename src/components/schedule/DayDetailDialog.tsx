@@ -61,7 +61,7 @@ export function DayDetailDialog({
                     key={evt.id}
                     onClick={() => { onEventClick(evt); if (!evt.isSynced) onOpenChange(false); }}
                     className={cn(
-                      "p-3 rounded-lg cursor-pointer hover:opacity-80 transition-opacity backdrop-blur-sm border-l-2",
+                      "p-3 rounded-lg cursor-pointer hover:opacity-80 transition-opacity border-l-2",
                       colors.border
                     )}
                     style={{ backgroundColor: `hsl(var(--event-${evt.category}-bg) / 0.5)` }}
