@@ -125,15 +125,6 @@ outras). Comparando as migracoes com `types.ts`:
 codigo novo que use estas colunas/tabelas continua sem proteccao do compilador — o proprio motivo
 pelo qual `is_active` (e as outras) passaram despercebidas ate agora.
 
-### #52 - Cast em `Schedule.tsx` deixa gravar categorias de evento invalidas
-**Labels:** `bug`, `high-priority`
-`src/pages/Schedule.tsx:402` faz `eventForm.category as EventType` ao construir o evento antes de o
-gravar. O `EventDialog.tsx` oferece as opcoes `delivery`, `meeting` e `personal` no seletor de
-categoria — mas o enum `event_type` na base de dados (`supabase/migrations/
-20260116000000_initial_schema.sql`) so define `('exam', 'assignment', 'class', 'other')`. O cast
-esconde este desalinhamento do compilador: escolher "Entrega", "Reuniao" ou "Pessoal" no dialogo
-tenta gravar um valor que o enum da base de dados nao aceita. E preciso alinhar as opcoes do
-`EventDialog` com o enum real (ou expandir o enum, com migracao, se as categorias forem desejadas).
 
 ### #53 - Historico de issues mede a camada de dados, nao a funcionalidade
 **Labels:** `documentation`, `process`
@@ -226,6 +217,7 @@ Expandir o publico-alvo para alem de estudantes universitarios.
 | 38 | Feature: Implementar pesquisa de recursos | enhancement |
 | 39 | Pesquisa global no header (implementada em `src/components/layout/GlobalSearch.tsx`) | enhancement |
 | 40 | Icone de notificacoes (implementado em `src/components/layout/NotificationsDropdown.tsx`) | enhancement |
+| 52 | Eventos Pessoal/Reuniao/Entrega nao gravavam (enum incompleto) | bug |
 | 49 | BlockEditor: `extractHeadingsFromBlocks` tipada com o `Block` generico por omissao do BlockNote em vez do schema custom (`editorSchema`, com `codeBlock` Shiki e `monacoCodeBlock`); corrigido tipando a funcao com `Block<typeof editorSchema.blockSchema, typeof editorSchema.inlineContentSchema, typeof editorSchema.styleSchema>` | bug, typescript |
 
 ### Trabalho feito sem issue no GitHub

@@ -1084,7 +1084,14 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
-      event_type: "exam" | "assignment" | "class" | "other"
+      event_type:
+        | "exam"
+        | "assignment"
+        | "class"
+        | "other"
+        | "delivery"
+        | "meeting"
+        | "personal"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1213,7 +1220,15 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
-      event_type: ["exam", "assignment", "class", "other"],
+      event_type: [
+        "exam",
+        "assignment",
+        "class",
+        "other",
+        "delivery",
+        "meeting",
+        "personal",
+      ],
     },
   },
 } as const

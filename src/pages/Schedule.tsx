@@ -555,7 +555,7 @@ const Schedule = () => {
       abbreviation: eventForm.abbreviation || null,
       description: eventForm.description || null,
       location: eventForm.location || null,
-      event_type: eventForm.category as EventType,
+      event_type: eventForm.category,
       start_time: startTime.toISOString(),
       end_time: endTime.toISOString(),
       is_recurring: eventForm.recurring,
