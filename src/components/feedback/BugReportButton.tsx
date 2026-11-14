@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Bug, Send, Loader2, Inbox, Plus, ImagePlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -77,6 +77,14 @@ export function BugReportButton() {
   const [tickets, setTickets] = useState<BugReport[]>([]);
   const [loadingTickets, setLoadingTickets] = useState(false);
 
+  // No computador o diálogo abre a partir do menu da conta, na calha.
+  const handleOpenRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const onRequest = () => handleOpenRef.current();
+    window.addEventListener('unidesk:report-bug', onRequest);
+    return () => window.removeEventListener('unidesk:report-bug', onRequest);
+  }, []);
+
   if (!user) return null;
 
   const addImage = (file: File) => {
@@ -136,6 +144,8 @@ export function BugReportButton() {
     setTab('new');
     setOpen(true);
   };
+
+  handleOpenRef.current = handleOpen;
 
   const handleTabChange = (newTab: 'new' | 'mine') => {
     setTab(newTab);
@@ -212,7 +222,7 @@ export function BugReportButton() {
       <button
         onClick={handleOpen}
         title="Reportar um problema"
-        className="fixed bottom-6 left-4 sm:left-auto sm:right-6 z-40 flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 text-[13px] font-medium select-none"
+        className="fixed bottom-6 left-4 z-40 flex md:hidden items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 text-[13px] font-medium select-none"
       >
         <Bug className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">Reportar bug</span>

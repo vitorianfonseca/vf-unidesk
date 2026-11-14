@@ -46,14 +46,14 @@
     /* Background principal: #faf9f7 — mesmo que o template das notas IA */
     --background: 38 23% 97%;
     /* Texto principal: #6B7280 */
-    --foreground: 220 13% 28%;
+    --foreground: 20 14% 21%;
 
     /* Background cards: branco puro para contrastar com o fundo quente */
     --card: 0 0% 100%;
-    --card-foreground: 220 13% 28%;
+    --card-foreground: 20 14% 21%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 13% 28%;
+    --popover-foreground: 20 14% 21%;
 
     /* Cor principal: lime orgânico (saturação 72%, sem neon) */
     --primary: 62 72% 44%;
@@ -61,11 +61,11 @@
 
     /* Background hover cards */
     --secondary: 55 15% 96%;
-    --secondary-foreground: 220 13% 28%;
+    --secondary-foreground: 20 14% 21%;
 
     --muted: 55 15% 96%;
     /* Texto secundário: #9CA3AF */
-    --muted-foreground: 220 9% 48%;
+    --muted-foreground: 26 7% 44%;
 
     /* Lime accent suave */
     --accent: 62 68% 50%;
@@ -80,12 +80,14 @@
     --border: 55 10% 90%;
     --input: 55 10% 90%;
     --ring: 62 72% 44%;
+    /* Tinta quente do portfolio (#241712): títulos, números e o cartão escuro. */
+    --ink: 17 33% 11%;
 
     --radius: 0.75rem;
 
     /* Sidebar - branco puro para contrastar */
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 220 10% 40%;
+    --sidebar-foreground: 24 9% 36%;
     --sidebar-primary: 62 72% 44%;
     --sidebar-primary-foreground: 30 10% 15%;
     --sidebar-accent: 62 60% 95%;
@@ -108,7 +110,7 @@
 
     /* Cinzento claro para botões: #E5E7EB */
     --neutral-accent: 220 13% 97%;
-    --neutral-accent-foreground: 220 13% 28%;
+    --neutral-accent-foreground: 20 14% 21%;
 
     /* Neutral scale — brand system (Tailwind Gray-based) */
     --neutral-900: 221 39% 11%;
@@ -202,6 +204,7 @@
     --border: 0 0% 24%;
     --input: 0 0% 24%;
     --ring: 62 75% 48%;
+    --ink: 40 20% 92%;
 
     /* Sidebar: #252526 */
     --sidebar-background: 0 0% 15%;
@@ -449,15 +452,75 @@
     animation: ambient-b 32s ease-in-out infinite;
   }
 
-  /* O wordmark: a mesma letra a pincel do portfolio (Kolker Brush), em preto. */
+  /* A letra a pincel do portfolio (Kolker Brush). */
   .wordmark {
     font-family: 'Kolker Brush', 'Brush Script MT', cursive;
     font-weight: 400;
     line-height: 1;
-    color: hsl(30 8% 10%);
   }
-  .dark .wordmark {
-    color: hsl(0 0% 92%);
+
+  /* Títulos: a serifa de alto contraste do portfolio, na tinta quente dele. */
+  .serif {
+    font-family: 'Bodoni Moda Variable', 'Bodoni Moda', Georgia, serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+    color: hsl(var(--ink));
+  }
+  .ink {
+    color: hsl(var(--ink));
+  }
+  /* Só a letra da serifa, sem impor cor (para fundos escuros). */
+  .serif-face {
+    font-family: 'Bodoni Moda Variable', 'Bodoni Moda', Georgia, serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+  }
+
+  /* Cartão do painel: folha branca, canto largo, sombra longa e suave. */
+  .bento {
+    position: relative;
+    border-radius: 28px;
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border) / 0.7);
+    box-shadow:
+      0 1px 0 hsl(0 0% 100% / 0.9) inset,
+      0 24px 48px -32px hsl(var(--ink) / 0.28),
+      0 2px 6px -3px hsl(var(--ink) / 0.08);
+  }
+  /* O cartão escuro: um por ecrã, para o que interessa agora. */
+  .bento-ink {
+    background: hsl(var(--ink));
+    border-color: transparent;
+    color: hsl(38 30% 92%);
+    box-shadow: 0 30px 60px -30px hsl(var(--ink) / 0.6);
+  }
+  .dark .bento-ink {
+    background: hsl(0 0% 9%);
+    border-color: hsl(0 0% 100% / 0.08);
+  }
+
+  /* Calha de navegação em vidro. */
+  .rail-btn {
+    position: relative;
+    display: flex;
+    height: 44px;
+    width: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    color: hsl(var(--sidebar-foreground));
+    transition: color 0.2s ease, background-color 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .rail-btn:hover {
+    color: hsl(var(--ink));
+    background: hsl(0 0% 100% / 0.55);
+    transform: scale(1.06);
+  }
+  .dark .rail-btn:hover {
+    background: hsl(0 0% 100% / 0.08);
+  }
+  .rail-btn[aria-current='page'] {
+    color: hsl(var(--ink));
   }
 
   /* Revelação única, de baixo para cima. */
@@ -491,3 +554,10 @@
   .ambient::before, .ambient::after, .reveal-up { animation: none; }
   .tilt { transform: none; transition: none; }
 }
+
+@keyframes page-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.page-in { animation: page-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .page-in { animation: none; } }
