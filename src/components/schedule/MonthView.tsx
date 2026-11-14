@@ -3,7 +3,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isToday, i
 import { CheckSquare } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { ScheduleEvent, Task, categoryColors } from "./types";
+import { ScheduleEvent, Task, eventCardStyle } from "./types";
 
 interface MonthViewProps {
   currentMonth: Date;
@@ -47,7 +47,8 @@ export function MonthView({
     daysInMonth.forEach(date => {
       const dateKey = format(date, 'yyyy-MM-dd');
       const dayOfWeek = getDay(date);
-      const adjustedDayIndex = dayOfWeek === 0 ? 4 : dayOfWeek - 1;
+      // Coluna do horário (0 = segunda). O domingo é a 6; antes caía na sexta.
+      const adjustedDayIndex = (dayOfWeek + 6) % 7;
 
       const events: ScheduleEvent[] = [];
 
@@ -156,16 +157,11 @@ export function MonthView({
               {/* Events list */}
               <div className="space-y-1">
                 {dayEvents.slice(0, 3).map((evt) => {
-                  const colors = categoryColors[evt.category];
                   return (
                     <div
                       key={evt.id}
-                      className={cn(
-                        "text-[11px] px-2 py-0.5 rounded truncate font-medium",
-                        colors.bg,
-                        "border-l-2",
-                        colors.border
-                      )}
+                      className="truncate rounded border-l-2 px-2 py-0.5 text-[11px] font-medium text-foreground"
+                      style={eventCardStyle(evt)}
                       title={`${evt.title} (${evt.startTime} - ${evt.endTime})`}
                     >
                       {evt.abbreviation || evt.title}

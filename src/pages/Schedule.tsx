@@ -36,6 +36,8 @@ import {
   categoryColors,
   defaultEventForm,
 } from "@/components/schedule";
+import { bydayOfColumn, columnOfDate, nextDateForColumn } from "@/components/schedule/weekday";
+import { loadTasks, saveTasks } from "@/components/schedule/task-storage";
 
 // Fields we write to academic_events for an iCal-sourced event, shared by
 // both the create and update paths so both build (and compare) the exact
@@ -94,7 +96,11 @@ const Schedule = () => {
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [localEvents, setLocalEvents] = useState<ScheduleEvent[]>([]); // Only for non-persisted events
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasks, setTasksState] = useState<Task[]>(loadTasks);
+  const setTasks = useCallback((next: Task[]) => {
+    setTasksState(next);
+    saveTasks(next);
+  }, []);
 
   // Convert academic events from database to ScheduleEvent format
   const persistedEvents = useMemo((): ScheduleEvent[] => {
@@ -112,11 +118,13 @@ const Schedule = () => {
         startTime: format(startDate, 'HH:mm'),
         endTime: format(endDate, 'HH:mm'),
         recurring: event.is_recurring || false,
-        day: event.is_recurring ? startDate.getDay() : undefined,
+        // `day` é a coluna do horário (0 = segunda), não o getDay() do JavaScript.
+        day: event.is_recurring ? columnOfDate(startDate) : undefined,
+        color: getSubject(event.subject_id)?.color || undefined,
         isPersisted: true,
       };
     });
-  }, [academicEvents]);
+  }, [academicEvents, getSubject]);
 
   // Combined events: local (non-persisted) + persisted from database
   const events = useMemo(() => [...localEvents, ...persistedEvents], [localEvents, persistedEvents]);
@@ -530,10 +538,8 @@ const Schedule = () => {
     // Calculate start and end times based on form data
     const eventDate = eventForm.recurring
       ? (() => {
-          // For recurring, use the next occurrence of the selected day
-          const today = new Date();
-          const daysUntil = (eventForm.day - today.getDay() + 7) % 7;
-          return addDays(today, daysUntil);
+          // Recorrente: a próxima data que calha na coluna escolhida.
+          return nextDateForColumn(eventForm.day, new Date());
         })()
       : selectedDate;
 
@@ -559,7 +565,7 @@ const Schedule = () => {
       start_time: startTime.toISOString(),
       end_time: endTime.toISOString(),
       is_recurring: eventForm.recurring,
-      recurrence_rule: eventForm.recurring ? `BYDAY=${['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][eventForm.day]}` : null,
+      recurrence_rule: eventForm.recurring ? bydayOfColumn(eventForm.day) : null,
       subject_id: null, // Could be linked to a subject in the future
     };
 
@@ -622,8 +628,8 @@ const Schedule = () => {
   const addTask = () => {
     if (newTaskTitle.trim()) {
       setTasks([...tasks, {
-        id: Date.now().toString(),
-        title: newTaskTitle,
+        id: crypto.randomUUID(),
+        title: newTaskTitle.trim(),
         completed: false,
         dueDate: selectedDate,
       }]);
@@ -740,8 +746,8 @@ const Schedule = () => {
       <div className="mb-4 sm:mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">{t('schedule.title')}</h1>
-            <p className="text-muted-foreground mt-1 hidden sm:block">{t('schedule.subtitle')}</p>
+            <h1 className="text-[28px] font-semibold leading-[1.1] sm:text-[34px]">{t('schedule.title')}</h1>
+            <p className="mt-1.5 hidden text-[15px] text-muted-foreground sm:block">{t('schedule.subtitle')}</p>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {/* View Toggle */}
@@ -791,8 +797,9 @@ const Schedule = () => {
             </Button>
 
             {/* Add Event Button */}
-            <Button onClick={() => openNewEventDialog()} size="icon">
+            <Button variant="primary" onClick={() => openNewEventDialog()} className="px-3" aria-label={language === 'pt' ? 'Novo evento' : 'New event'}>
               <Plus className="h-4 w-4" />
+              <span className="hidden lg:inline">{language === 'pt' ? 'Novo evento' : 'New event'}</span>
             </Button>
           </div>
         </div>

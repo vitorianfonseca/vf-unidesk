@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { ScheduleEvent, Task, categoryColors } from "./types";
+import { ScheduleEvent, Task, eventCardStyle } from "./types";
 
 interface DayDetailDialogProps {
   open: boolean;
@@ -55,16 +55,12 @@ export function DayDetailDialog({
             <div className="space-y-2">
               <h4 className="text-sm font-semibold text-muted-foreground">{language === 'pt' ? 'Eventos' : 'Events'}</h4>
               {dayEvents.map((evt) => {
-                const colors = categoryColors[evt.category];
                 return (
                   <div
                     key={evt.id}
                     onClick={() => { onEventClick(evt); if (!evt.isSynced) onOpenChange(false); }}
-                    className={cn(
-                      "p-3 rounded-lg hover:opacity-80 transition-opacity border-l-2",
-                      colors.border
-                    )}
-                    style={{ backgroundColor: `hsl(var(--event-${evt.category}-bg) / 0.5)` }}
+                    className="rounded-lg border-l-[3px] p-3 text-foreground transition-opacity hover:opacity-80"
+                    style={eventCardStyle(evt)}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
