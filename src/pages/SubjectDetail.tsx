@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label';
 // Tabs replaced with custom underline-style buttons
 import type { Json } from '@/integrations/supabase/types';
-import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Sparkles, Upload, File, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download } from 'lucide-react';
+import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Sparkles, Upload, File, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download, ClipboardList, CalendarCheck } from 'lucide-react';
 import { useSubject, useSubjectBySlug } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent, useTrashedNotes, useRestoreNote, usePermanentDeleteNote } from '@/hooks/use-notes';
 import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder, useMoveFolder } from '@/hooks/use-folders';
@@ -26,6 +26,9 @@ import { BlockEditor } from '@/components/editor/BlockEditor';
 import { ResourcesTab, ResourceItem } from '@/components/subjects/ResourcesTab';
 import { ResourceFolderItem } from '@/components/subjects/ResourceFolderItem';
 import type { ResourceFolderNode } from '@/components/subjects/ResourceFolderItem';
+import { GradesPanel } from '@/components/subjects/GradesPanel';
+import { SubjectExamsTab } from '@/components/subjects/SubjectExamsTab';
+import { SubjectAttendanceTab } from '@/components/subjects/SubjectAttendanceTab';
 import { useResourceFiles, useCreateResourceFiles, useDeleteResourceFile, useRenameResourceFile, useReorderResourceFiles, useResourceFolders, useCreateResourceFolder, useDeleteResourceFolder, useRenameResourceFolder, useMoveResourceFileToFolder } from '@/hooks/use-resource-folders';
 import type { ResourceFile, ResourceFolder } from '@/services/resource-folders.service';
 import '@/components/subjects/modern-notes.css';
@@ -82,6 +85,8 @@ export default function SubjectDetail() {
   const subject = subjectBySlug ?? subjectById;
   const subjectLoading = isUuid ? idLoading : slugLoading;
   const subjectId = subject?.id;
+  // Header wordmark: the cadeira's own abbreviation, else the first letters of its name.
+  const subjectAbbreviation = (subject?.abbreviation || subject?.name?.substring(0, 3) || '').toUpperCase();
 
   // App sidebar state (persisted)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("sidebarCollapsed") === "true");
@@ -179,9 +184,9 @@ export default function SubjectDetail() {
   }, [activePdfScale]);
 
   // Active content state (what to show in the main area)
-  const [activeContent, setActiveContent] = useState<'notas' | 'recursos' | 'lixo'>(() => {
+  const [activeContent, setActiveContent] = useState<'notas' | 'recursos' | 'lixo' | 'classificacoes' | 'exames' | 'presencas'>(() => {
     const saved = localStorage.getItem(`subject-tab-${slug}`);
-    if (saved === 'recursos' || saved === 'lixo') return saved;
+    if (saved === 'recursos' || saved === 'lixo' || saved === 'classificacoes' || saved === 'exames' || saved === 'presencas') return saved;
     return 'notas';
   });
 
@@ -248,7 +253,7 @@ export default function SubjectDetail() {
 
       if (Math.abs(accX) >= THRESHOLD) {
         const cur = activeContentRef.current;
-        if (cur === 'lixo') { accX = 0; return; }
+        if (cur !== 'notas' && cur !== 'recursos') { accX = 0; return; }
         const idx = TABS.indexOf(cur);
         if (accX > 0 && idx < TABS.length - 1) {
           setActiveContent(TABS[idx + 1]);
@@ -274,7 +279,6 @@ export default function SubjectDetail() {
   const restoreNoteMutation = useRestoreNote();
   const permanentDeleteNoteMutation = usePermanentDeleteNote();
 
-  const [showAddMenu, setShowAddMenu] = useState(false);
 
   // Resources state
   const { data: resourceFiles = [], isLoading: resourcesLoading } = useResourceFiles(subjectId || '');
@@ -286,57 +290,17 @@ export default function SubjectDetail() {
     return localStorage.getItem(`selectedResource-${slug}`) || null;
   });
 
-  // Unified tab list — holds both note tabs and resource tabs in order of opening
-  type UnifiedTab = { type: 'note'; id: string } | { type: 'resource'; id: string };
-  const [openUnifiedTabs, setOpenUnifiedTabs] = useState<UnifiedTab[]>([]);
-
-  // Add note tab when a note is selected
+  // As notas e os recursos abrem diretamente no conteúdo — sem barra de separadores.
+  // Se o item selecionado for apagado, limpa a seleção para não ficar pendurada.
   useEffect(() => {
-    if (!selectedId) return;
-    setOpenUnifiedTabs(prev => {
-      if (prev.some(t => t.type === 'note' && t.id === selectedId)) return prev;
-      return [...prev, { type: 'note', id: selectedId }];
-    });
-  }, [selectedId]);
+    if (notesLoading || !selectedId) return;
+    if (!notes.some(n => n.id === selectedId)) setSelectedId('');
+  }, [notes, notesLoading, selectedId]);
 
-  // Add resource tab when a resource is selected
   useEffect(() => {
-    if (!selectedResourceId) return;
-    setOpenUnifiedTabs(prev => {
-      if (prev.some(t => t.type === 'resource' && t.id === selectedResourceId)) return prev;
-      return [...prev, { type: 'resource', id: selectedResourceId }];
-    });
-  }, [selectedResourceId]);
-
-  // Clean up deleted note tabs
-  useEffect(() => {
-    if (notesLoading) return;
-    setOpenUnifiedTabs(prev => prev.filter(t => t.type !== 'note' || notes.some(n => n.id === t.id)));
-  }, [notes, notesLoading]);
-
-  // Clean up deleted resource tabs
-  useEffect(() => {
-    if (resourcesLoading) return;
-    setOpenUnifiedTabs(prev => prev.filter(t => t.type !== 'resource' || resourceFiles.some(f => f.id === t.id)));
-  }, [resourceFiles, resourcesLoading]);
-
-  const selectUnifiedTab = (tab: UnifiedTab) => {
-    if (tab.type === 'note') { setSelectedId(tab.id); setActiveContent('notas'); }
-    else { setSelectedResourceId(tab.id); setActiveContent('recursos'); }
-  };
-
-  const closeUnifiedTab = (tab: UnifiedTab, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const idx = openUnifiedTabs.findIndex(t => t.type === tab.type && t.id === tab.id);
-    const newTabs = openUnifiedTabs.filter(t => !(t.type === tab.type && t.id === tab.id));
-    setOpenUnifiedTabs(newTabs);
-    const isActive = (tab.type === 'note' && selectedId === tab.id) || (tab.type === 'resource' && selectedResourceId === tab.id);
-    if (isActive) {
-      const next = newTabs[Math.min(idx, newTabs.length - 1)];
-      if (next) selectUnifiedTab(next);
-      else { setSelectedId(''); setSelectedResourceId(null); setActiveContent('notas'); }
-    }
-  };
+    if (resourcesLoading || !selectedResourceId) return;
+    if (!resourceFiles.some(f => f.id === selectedResourceId)) setSelectedResourceId(null);
+  }, [resourceFiles, resourcesLoading, selectedResourceId]);
 
   const [showResourceUpload, setShowResourceUpload] = useState(false);
   const [uploadTargetFolderId, setUploadTargetFolderId] = useState<string | null>(null);
@@ -1330,56 +1294,6 @@ export default function SubjectDetail() {
 
       </div>
 
-      {/* ── Unified bottom action bar ────────────────────────── */}
-      {!isReadMode && (
-        <div className="shrink-0 border-t border-border/30">
-          <div
-            className="overflow-hidden transition-all duration-200 ease-out"
-            style={{ maxHeight: showAddMenu ? '280px' : '0px', opacity: showAddMenu ? 1 : 0 }}
-          >
-            <div className="border-b border-border/20">
-              <button
-                onClick={() => { createNote(); setShowAddMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
-              >
-                <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>Adicionar nota</span>
-              </button>
-              <button
-                onClick={() => { setNewFolderParentId(null); setShowNewFolder(true); setShowAddMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
-              >
-                <FolderPlus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>Adicionar pasta</span>
-              </button>
-              <button
-                onClick={() => { setShowResourceUpload(true); setShowAddMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
-              >
-                <Upload className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>Adicionar recurso</span>
-              </button>
-              <button
-                onClick={() => { htmlImportInputRef.current?.click(); setShowAddMenu(false); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-[15px] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
-              >
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span>Importar HTML</span>
-              </button>
-            </div>
-          </div>
-          <div className="flex items-center">
-            <button
-              onClick={() => setShowAddMenu(v => !v)}
-              className="flex-1 flex items-center gap-2 px-4 py-2.5 text-[15px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
-            >
-              <Plus className={cn("h-3.5 w-3.5 shrink-0 transition-transform duration-200", showAddMenu && "rotate-45")} />
-              <span>Adicionar</span>
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Bottom bar: Trash */}
       <div className="shrink-0 border-t border-border/40 flex flex-col px-2 py-1.5 gap-0.5">
         <button
@@ -1413,6 +1327,8 @@ export default function SubjectDetail() {
         mobileOpen={mobileSidebarOpen}
         onMobileOpenChange={setMobileSidebarOpen}
         navContent={notesSidebarContent}
+        title={subjectAbbreviation}
+        titleTooltip={subject?.name}
         onBack={() => navigate('/cadeiras')}
         headerRight={
           <div className="flex items-center gap-1.5">
@@ -1455,110 +1371,123 @@ export default function SubjectDetail() {
             </button>
           </div>
         )}
-        {/* Subject name bar — desktop only, above tab bar */}
-        {!isMobile && (
-          <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center justify-center px-4">
-            <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate">{subject?.name || ''}</span>
-          </div>
-        )}
-        {/* Unified tab bar — note + resource tabs together, desktop only */}
-        {!isMobile && openUnifiedTabs.length > 0 && (
-          <div className="flex items-stretch h-11 shrink-0 border-b border-border/50 bg-card overflow-x-auto notes-tabbar">
-            {openUnifiedTabs.map(tab => {
-              const isNote = tab.type === 'note';
-              const isActive = isNote
-                ? activeContent === 'notas' && selectedId === tab.id
-                : activeContent === 'recursos' && selectedResourceId === tab.id;
-              const title = isNote
-                ? (notes.find(n => n.id === tab.id)?.title || 'Sem título')
-                : (resourceFiles.find(f => f.id === tab.id)?.name || 'Sem título');
-              return (
-                <div
-                  key={`${tab.type}:${tab.id}`}
-                  role="button"
-                  onClick={() => selectUnifiedTab(tab)}
-                  className={cn(
-                    "group flex items-center gap-1.5 px-3 border-r border-border/40 shrink-0 max-w-[180px] min-w-0 relative",
-                    "text-[14px] font-semibold transition-colors duration-100 select-none",
-                    isActive
-                      ? "bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
-                      : "bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-                  )}
-                >
-                  {!isNote && <File className="h-3.5 w-3.5 shrink-0 opacity-60" />}
-                  <span className="truncate flex-1 min-w-0">{title}</span>
-                  <button
-                    onClick={e => closeUnifiedTab(tab, e)}
-                    className={cn(
-                      "shrink-0 rounded p-0.5 transition-all",
-                      isActive ? "opacity-40 hover:opacity-100" : "opacity-0 group-hover:opacity-100",
-                      "hover:bg-foreground/10 text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              );
-            })}
-            {/* Note export — shown when active tab is a note */}
+        {/* Section bar — the cadeira's main categories, in the title row.
+            Equal-width and centred from sm up; scrollable on narrow phones so
+            the longer labels stay readable instead of truncating. */}
+        <div className="flex items-stretch h-12 shrink-0 border-b border-border/40 bg-card overflow-x-auto sm:overflow-x-visible notes-tabbar">
+          {([
+            { key: 'notas', label: 'Notas & Recursos', icon: FileText },
+            { key: 'classificacoes', label: 'Classificações', icon: GraduationCap },
+            { key: 'exames', label: 'Exames & Trabalhos', icon: ClipboardList },
+            { key: 'presencas', label: 'Presenças', icon: CalendarCheck },
+          ] as const).map(({ key, label, icon: Icon }) => {
+            // 'notas' owns the notes/resources workspace — both states light it up.
+            const isActive = key === 'notas'
+              ? activeContent === 'notas' || activeContent === 'recursos'
+              : activeContent === key;
+            return (
+              <button
+                key={key}
+                onClick={() => { if (!isActive) setActiveContent(key); }}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 px-4 shrink-0 sm:flex-1 sm:shrink relative",
+                  "text-[14px] font-semibold transition-colors duration-100 select-none",
+                  isActive
+                    ? "bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
+                    : "bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                )}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                <span className="whitespace-nowrap">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+        {/* Barra de ações das Notas & Recursos — mesma faixa das restantes tabs */}
+        {(activeContent === 'notas' || activeContent === 'recursos') && (
+          <div className="h-11 shrink-0 border-b border-border/40 bg-card flex items-center justify-end px-4 gap-1.5">
+            {/* Exportar a nota aberta */}
             {activeContent === 'notas' && selectedId && (
-              <div className="flex items-center shrink-0 px-2 border-l border-border/30 ml-auto">
-                <button
-                  className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
-                  title="Exportar nota (.md)"
-                  onClick={() => exportNoteRef.current?.()}
-                >
+              <>
+                <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs" title="Exportar nota (.md)" onClick={() => exportNoteRef.current?.()}>
                   <Download className="h-3.5 w-3.5" />
-                </button>
-              </div>
+                  Exportar
+                </Button>
+                <div className="w-px h-4 bg-border/40 mx-0.5" />
+              </>
             )}
-            {/* PDF zoom controls — shown when active tab is a PDF resource */}
+
+            {/* Zoom do PDF aberto */}
             {(() => {
               const activeFile = activeContent === 'recursos' && selectedResourceId
                 ? resourceFiles.find(f => f.id === selectedResourceId)
                 : null;
               if (!activeFile || activeFile.type !== 'pdf') return null;
               return (
-                <div className="flex items-center gap-0.5 shrink-0 px-2 border-l border-border/30 ml-auto">
-                  <button
-                    className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
-                    onClick={() => setActivePdfScale(s => +(Math.max(0.25, s - 0.25)).toFixed(2))}
-                    title="Diminuir zoom"
-                  >
-                    <ZoomOut className="h-3.5 w-3.5" />
-                  </button>
-                  <input
-                    ref={pdfZoomInputRef}
-                    type="text"
-                    className="text-[13px] text-muted-foreground min-w-[44px] text-center bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-border rounded px-1"
-                    defaultValue={`${Math.round(activePdfScale * 100)}%`}
-                    onFocus={e => e.target.select()}
-                    onBlur={e => {
-                      const n = parseFloat(e.target.value.replace('%', '').trim());
-                      if (!isNaN(n) && n >= 10 && n <= 500) setActivePdfScale(+(n / 100).toFixed(2));
-                      else e.target.value = `${Math.round(activePdfScale * 100)}%`;
-                    }}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                      if (e.key === 'Escape') { (e.target as HTMLInputElement).value = `${Math.round(activePdfScale * 100)}%`; (e.target as HTMLInputElement).blur(); }
-                    }}
-                  />
-                  <button
-                    className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
-                    onClick={() => setActivePdfScale(s => +(Math.min(5, s + 0.25)).toFixed(2))}
-                    title="Aumentar zoom"
-                  >
-                    <ZoomIn className="h-3.5 w-3.5" />
-                  </button>
+                <>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button
+                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
+                      onClick={() => setActivePdfScale(s => +(Math.max(0.25, s - 0.25)).toFixed(2))}
+                      title="Diminuir zoom"
+                    >
+                      <ZoomOut className="h-3.5 w-3.5" />
+                    </button>
+                    <input
+                      ref={pdfZoomInputRef}
+                      type="text"
+                      className="text-[13px] text-muted-foreground min-w-[44px] text-center bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-border rounded px-1"
+                      defaultValue={`${Math.round(activePdfScale * 100)}%`}
+                      onFocus={e => e.target.select()}
+                      onBlur={e => {
+                        const n = parseFloat(e.target.value.replace('%', '').trim());
+                        if (!isNaN(n) && n >= 10 && n <= 500) setActivePdfScale(+(n / 100).toFixed(2));
+                        else e.target.value = `${Math.round(activePdfScale * 100)}%`;
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                        if (e.key === 'Escape') { (e.target as HTMLInputElement).value = `${Math.round(activePdfScale * 100)}%`; (e.target as HTMLInputElement).blur(); }
+                      }}
+                    />
+                    <button
+                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
+                      onClick={() => setActivePdfScale(s => +(Math.min(5, s + 0.25)).toFixed(2))}
+                      title="Aumentar zoom"
+                    >
+                      <ZoomIn className="h-3.5 w-3.5" />
+                    </button>
+                    <a href={activeFile.url} target="_blank" rel="noopener noreferrer" title="Abrir em nova aba"
+                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
                   <div className="w-px h-4 bg-border/40 mx-0.5" />
-                  <a href={activeFile.url} target="_blank" rel="noopener noreferrer" title="Abrir em nova aba"
-                    className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </div>
+                </>
               );
             })()}
+
+            {/* Ferramentas de criação — antes escondidas no "Adicionar" da barra lateral */}
+            {!isReadMode && (
+              <>
+                <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs" onClick={() => createNote()}>
+                  <FileText className="h-3.5 w-3.5" />
+                  Nota
+                </Button>
+                <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs" onClick={() => { setNewFolderParentId(null); setShowNewFolder(true); }}>
+                  <FolderPlus className="h-3.5 w-3.5" />
+                  Pasta
+                </Button>
+                <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs" onClick={() => setShowResourceUpload(true)}>
+                  <Upload className="h-3.5 w-3.5" />
+                  Recurso
+                </Button>
+                <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs" onClick={() => htmlImportInputRef.current?.click()}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Importar HTML
+                </Button>
+              </>
+            )}
           </div>
         )}
         {/* Content area — all tabs kept mounted, animated with opacity + translate */}
@@ -1667,9 +1596,35 @@ export default function SubjectDetail() {
             )}
           </div>
 
+          {/* Classificações, Exames & Trabalhos, Presenças — subject-scoped tabs */}
+          <div className={cn(
+            "absolute inset-0 overflow-hidden transition-[opacity,transform] duration-200 ease-out",
+            activeContent === 'classificacoes'
+              ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
+              : 'opacity-0 translate-y-1 z-0 pointer-events-none'
+          )}>
+            {subjectId && <GradesPanel subjectId={subjectId} />}
+          </div>
+          <div className={cn(
+            "absolute inset-0 overflow-hidden transition-[opacity,transform] duration-200 ease-out",
+            activeContent === 'exames'
+              ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
+              : 'opacity-0 translate-y-1 z-0 pointer-events-none'
+          )}>
+            {subjectId && <SubjectExamsTab subjectId={subjectId} />}
+          </div>
+          <div className={cn(
+            "absolute inset-0 overflow-hidden transition-[opacity,transform] duration-200 ease-out",
+            activeContent === 'presencas'
+              ? 'opacity-100 translate-y-0 z-10 pointer-events-auto'
+              : 'opacity-0 translate-y-1 z-0 pointer-events-none'
+          )}>
+            {subjectId && <SubjectAttendanceTab subjectId={subjectId} minAttendancePct={subject?.min_attendance_pct ?? 75} />}
+          </div>
+
           {/* Mobile empty state — no duplicate list, sidebar handles navigation */}
           {/* Mobile empty state — same welcome card as desktop */}
-          {isMobile && !selectedId && !selectedResourceId && activeContent !== 'lixo' && (
+          {isMobile && !selectedId && !selectedResourceId && (activeContent === 'notas' || activeContent === 'recursos') && (
             <div className="absolute inset-0 z-20 bg-background overflow-y-auto">
               <div className="p-4">
                 <section className="relative rounded-2xl overflow-hidden">

@@ -34,6 +34,10 @@ interface AppSidebarProps {
   onBack?: () => void;
   /** Extra content shown on the right side of the header (e.g. save indicator) */
   headerRight?: React.ReactNode;
+  /** Replaces the "Unidesk" wordmark in the header (e.g. a cadeira's abbreviation) */
+  title?: string;
+  /** Tooltip for the header title, when it is an abbreviation */
+  titleTooltip?: string;
 }
 
 const MIN_WIDTH = 200;
@@ -51,6 +55,8 @@ export function AppSidebar({
   navContent,
   onBack,
   headerRight,
+  title,
+  titleTooltip,
 }: AppSidebarProps) {
   const location = useLocation();
   const { t } = useLanguage();
@@ -148,8 +154,11 @@ export function AppSidebar({
           </Button>
         ) : (
           <>
-            <span className="text-[20px] font-semibold tracking-tight text-foreground whitespace-nowrap">
-              Unidesk
+            <span
+              title={titleTooltip}
+              className="text-[20px] font-semibold tracking-tight text-foreground whitespace-nowrap"
+            >
+              {title || 'Unidesk'}
             </span>
             <div className="flex-1" />
             {navContent && headerRight && (
