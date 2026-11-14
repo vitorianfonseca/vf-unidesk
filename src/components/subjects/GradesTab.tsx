@@ -1,374 +1,372 @@
-import { useState, forwardRef, useImperativeHandle } from 'react';
-import { Plus, Loader2, GraduationCap, MoreHorizontal, Edit, Trash2 } from 'lucide-react';
-import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
+import { useState, type FormEvent } from 'react';
+import { format, parseISO } from 'date-fns';
+import { enGB, pt } from 'date-fns/locale';
+import { GraduationCap, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+
+import { GradeSimulator } from '@/components/subjects/GradeSimulator';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { useSubjectGrades, useCreateGrade, useUpdateGrade, useDeleteGrade } from '@/hooks/use-grades';
-import type { Grade } from '@/types/subjects';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
+import { useCreateGrade, useDeleteGrade, useSubjectGrades, useUpdateGrade } from '@/hooks/use-grades';
+import { useLanguage } from '@/hooks/useLanguage';
+import { PASS_MARK } from '@/lib/grade-simulator';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
-import './modern-notes.css';
+import type { Grade } from '@/types/subjects';
 
 interface GradesTabProps {
   subjectId: string;
 }
 
-export interface GradesTabRef {
-  openNewGrade: () => void;
-}
+const copy = {
+  pt: {
+    title: 'Classificações',
+    add: 'Nova avaliação',
+    emptyTitle: 'Sem avaliações',
+    emptyBody: 'Regista testes, trabalhos e exames para veres a média e quanto precisas no que falta.',
+    emptyAction: 'Adicionar avaliação',
+    average: 'Média da cadeira',
+    outOf20: 'em 20',
+    passing: 'Acima da linha dos 9,5',
+    failing: 'Abaixo da linha dos 9,5',
+    count: (n: number) => (n === 1 ? '1 avaliação' : `${n} avaliações`),
+    weight: (w: string) => `${w} % da nota`,
+    noWeight: 'Sem peso',
+    options: (name: string) => `Opções de ${name}`,
+    edit: 'Editar',
+    remove: 'Eliminar',
+    newTitle: 'Nova avaliação',
+    editTitle: 'Editar avaliação',
+    dialogBody: 'O peso é a percentagem que esta avaliação vale na nota final.',
+    name: 'Nome',
+    namePlaceholder: 'Ex.: Teste 1',
+    grade: 'Nota',
+    max: 'Escala',
+    weightLabel: 'Peso (%)',
+    date: 'Data',
+    notes: 'Observações',
+    cancel: 'Cancelar',
+    save: 'Guardar',
+    create: 'Adicionar',
+    saving: 'A guardar…',
+    nameRequired: 'Escreve o nome da avaliação.',
+    gradeInvalid: 'A nota tem de ser um número entre 0 e a escala.',
+    maxInvalid: 'A escala tem de ser maior do que 0.',
+    weightInvalid: 'O peso tem de estar entre 1 e 100.',
+    weightOver: (left: string) => `Os pesos passariam dos 100 %. Sobram ${left} %.`,
+    created: 'Avaliação adicionada',
+    updated: 'Avaliação atualizada',
+    removed: 'Avaliação eliminada',
+    saveFailed: 'Não foi possível guardar a avaliação',
+    removeFailed: 'Não foi possível eliminar a avaliação',
+    confirmTitle: 'Eliminar avaliação',
+    confirmBody: (name: string) => `"${name}" deixa de contar para a média. Não dá para desfazer.`,
+  },
+  en: {
+    title: 'Grades',
+    add: 'New grade',
+    emptyTitle: 'No grades yet',
+    emptyBody: 'Record tests, assignments and exams to see your average and what you need on the rest.',
+    emptyAction: 'Add grade',
+    average: 'Course average',
+    outOf20: 'out of 20',
+    passing: 'Above the 9.5 pass mark',
+    failing: 'Below the 9.5 pass mark',
+    count: (n: number) => (n === 1 ? '1 grade' : `${n} grades`),
+    weight: (w: string) => `${w}% of the grade`,
+    noWeight: 'No weight',
+    options: (name: string) => `Options for ${name}`,
+    edit: 'Edit',
+    remove: 'Delete',
+    newTitle: 'New grade',
+    editTitle: 'Edit grade',
+    dialogBody: 'Weight is the percentage this assessment counts towards the final grade.',
+    name: 'Name',
+    namePlaceholder: 'E.g. Test 1',
+    grade: 'Grade',
+    max: 'Scale',
+    weightLabel: 'Weight (%)',
+    date: 'Date',
+    notes: 'Notes',
+    cancel: 'Cancel',
+    save: 'Save',
+    create: 'Add',
+    saving: 'Saving…',
+    nameRequired: 'Enter a name for the assessment.',
+    gradeInvalid: 'The grade must be a number between 0 and the scale.',
+    maxInvalid: 'The scale must be greater than 0.',
+    weightInvalid: 'Weight must be between 1 and 100.',
+    weightOver: (left: string) => `Weights would exceed 100%. ${left}% left.`,
+    created: 'Grade added',
+    updated: 'Grade updated',
+    removed: 'Grade deleted',
+    saveFailed: "Couldn't save the grade",
+    removeFailed: "Couldn't delete the grade",
+    confirmTitle: 'Delete grade',
+    confirmBody: (name: string) => `"${name}" will no longer count towards the average. This can't be undone.`,
+  },
+} as const;
 
-const gradeColor = (normalized: number): string =>
-  normalized >= 14 ? 'hsl(var(--primary))' :
-  normalized >= 10 ? 'hsl(var(--warning))' :
-  'hsl(var(--destructive))';
+const emptyForm = { name: '', grade: '', max_grade: '20', weight: '', date: '', notes: '' };
+type FormErrors = Partial<Record<'name' | 'grade' | 'max_grade' | 'weight', string>>;
 
-export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function GradesTab({ subjectId }, ref) {
-  const { grades, subjectAverage, isLoading: gradesLoading } = useSubjectGrades(subjectId);
-  const createGradeMutation = useCreateGrade();
-  const updateGradeMutation = useUpdateGrade();
-  const deleteGradeMutation = useDeleteGrade();
+const toNumber = (text: string) => Number(text.trim().replace(',', '.'));
 
+export function GradesTab({ subjectId }: GradesTabProps) {
+  const { language } = useLanguage();
+  const t = copy[language];
+  const locale = language === 'pt' ? pt : enGB;
+  const { grades, subjectAverage, isLoading } = useSubjectGrades(subjectId);
+  const createGrade = useCreateGrade();
+  const updateGrade = useUpdateGrade();
+  const deleteGrade = useDeleteGrade();
   const { confirm, confirmDialogJsx } = useConfirmDialog();
-  const [showGradeDialog, setShowGradeDialog] = useState(false);
+
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [editingGrade, setEditingGrade] = useState<Grade | null>(null);
-  const [gradeForm, setGradeForm] = useState({
-    name: '',
-    grade: '',
-    max_grade: '20',
-    weight: '',
-    date: '',
-    notes: '',
-  });
+  const [form, setForm] = useState(emptyForm);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const saving = createGrade.isPending || updateGrade.isPending;
 
-  useImperativeHandle(ref, () => ({
-    openNewGrade: () => {
-      setEditingGrade(null);
-      setGradeForm({ name: '', grade: '', max_grade: '20', weight: '', date: '', notes: '' });
-      setShowGradeDialog(true);
-    },
-  }));
+  const number = (value: number, digits = 1) =>
+    value.toLocaleString(language === 'pt' ? 'pt-PT' : 'en-GB', { minimumFractionDigits: 0, maximumFractionDigits: digits });
 
-  const openNewGrade = () => {
+  const openNew = () => {
     setEditingGrade(null);
-    setGradeForm({ name: '', grade: '', max_grade: '20', weight: '', date: '', notes: '' });
-    setShowGradeDialog(true);
+    setForm(emptyForm);
+    setErrors({});
+    setDialogOpen(true);
   };
 
-  const openEditGrade = (grade: Grade) => {
+  const openEdit = (grade: Grade) => {
     setEditingGrade(grade);
-    setGradeForm({
+    setForm({
       name: grade.name,
       grade: String(grade.grade),
       max_grade: String(grade.max_grade || 20),
-      weight: grade.weight ? String(grade.weight) : '',
+      weight: grade.weight != null ? String(grade.weight) : '',
       date: grade.date || '',
       notes: grade.notes || '',
     });
-    setShowGradeDialog(true);
+    setErrors({});
+    setDialogOpen(true);
   };
 
-  const handleSaveGrade = async () => {
-    if (!gradeForm.name.trim() || !gradeForm.grade) {
-      toast.error('Preenche o nome e a nota');
-      return;
-    }
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (saving) return;
+
+    const value = toNumber(form.grade);
+    const max = form.max_grade.trim() === '' ? 20 : toNumber(form.max_grade);
+    const weight = form.weight.trim() === '' ? null : toNumber(form.weight);
+    const otherWeights = grades.filter((g) => g.id !== editingGrade?.id).reduce((sum, g) => sum + (g.weight ?? 0), 0);
+
+    const next: FormErrors = {};
+    if (!form.name.trim()) next.name = t.nameRequired;
+    if (!Number.isFinite(max) || max <= 0) next.max_grade = t.maxInvalid;
+    if (form.grade.trim() === '' || !Number.isFinite(value) || value < 0 || (!next.max_grade && value > max)) next.grade = t.gradeInvalid;
+    if (weight !== null && (!Number.isFinite(weight) || weight <= 0 || weight > 100)) next.weight = t.weightInvalid;
+    else if (weight !== null && otherWeights + weight > 100.0001) next.weight = t.weightOver(number(Math.max(100 - otherWeights, 0), 0));
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    const payload = {
+      subject_id: subjectId || null,
+      name: form.name.trim(),
+      grade: value,
+      max_grade: max,
+      weight,
+      date: form.date || null,
+      notes: form.notes.trim() || null,
+    };
+
     try {
-      const gradeData = {
-        subject_id: subjectId || null,
-        name: gradeForm.name.trim(),
-        grade: parseFloat(gradeForm.grade),
-        max_grade: gradeForm.max_grade ? parseFloat(gradeForm.max_grade) : 20,
-        weight: gradeForm.weight ? parseFloat(gradeForm.weight) : null,
-        date: gradeForm.date || null,
-        notes: gradeForm.notes.trim() || null,
-      };
       if (editingGrade) {
-        await updateGradeMutation.mutateAsync({ id: editingGrade.id, updates: gradeData });
-        toast.success('Avaliação atualizada');
+        await updateGrade.mutateAsync({ id: editingGrade.id, updates: payload });
+        toast.success(t.updated);
       } else {
-        await createGradeMutation.mutateAsync(gradeData);
-        toast.success('Avaliação adicionada');
+        await createGrade.mutateAsync(payload);
+        toast.success(t.created);
       }
-      setShowGradeDialog(false);
+      setDialogOpen(false);
     } catch {
-      toast.error('Erro ao guardar avaliação');
+      toast.error(t.saveFailed);
     }
   };
 
-  const handleDeleteGrade = async (gradeId: string) => {
+  const handleDelete = async (grade: Grade) => {
     const confirmed = await confirm({
-      title: 'Eliminar avaliação',
-      description: 'Tens a certeza que queres eliminar esta avaliação?',
-      confirmLabel: 'Eliminar',
+      title: t.confirmTitle,
+      description: t.confirmBody(grade.name),
+      confirmLabel: t.remove,
       destructive: true,
     });
     if (!confirmed) return;
     try {
-      await deleteGradeMutation.mutateAsync(gradeId);
-      toast.success('Avaliação eliminada');
+      await deleteGrade.mutateAsync(grade.id);
+      toast.success(t.removed);
     } catch {
-      toast.error('Erro ao eliminar avaliação');
+      toast.error(t.removeFailed);
     }
   };
 
-  if (gradesLoading) {
-    return (
-      <div className="flex-1 overflow-auto p-6">
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </div>
-      </div>
-    );
-  }
+  const field = (key: keyof typeof emptyForm) => ({
+    value: form[key],
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => setForm((prev) => ({ ...prev, [key]: event.target.value })),
+  });
+
+  const formatDate = (value: string) => {
+    const date = parseISO(value);
+    return Number.isNaN(date.getTime()) ? null : format(date, language === 'pt' ? "d 'de' MMM yyyy" : 'd MMM yyyy', { locale });
+  };
 
   return (
     <>
-      <div className="flex-1 overflow-auto p-6">
-        {grades.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center max-w-sm mx-auto modern-empty-state">
-            <div className="modern-empty-editor-icon mb-5">
-              <div className="w-20 h-20 rounded-2xl bg-secondary/60 flex items-center justify-center mx-auto modern-empty-icon">
-                <GraduationCap className="h-10 w-10 text-muted-foreground/30" />
-              </div>
-            </div>
-            <h3 className="text-lg font-semibold text-foreground/80 mb-2">Sem avaliações</h3>
-            <p className="text-sm text-muted-foreground mb-6">Regista as tuas notas de testes, trabalhos e exames para acompanhar o teu progresso.</p>
-            <Button onClick={openNewGrade} className="modern-create-btn">
-              <Plus className="h-4 w-4 mr-2" /> Adicionar avaliação
-            </Button>
+      <div className="flex-1 overflow-auto">
+        <div className="mx-auto w-full max-w-[1080px] px-4 py-6 md:px-8 md:py-8">
+          <div className="mb-6 flex items-center justify-between gap-3">
+            <h2 className="font-display text-[26px] font-semibold leading-tight text-foreground">{t.title}</h2>
+            {grades.length > 0 && (
+              <Button variant="primary" onClick={openNew}>
+                <Plus />
+                {t.add}
+              </Button>
+            )}
           </div>
-        ) : (
-          <>
-            {/* Summary Header */}
-            <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Average Card */}
-              <div className="col-span-1 md:col-span-2 p-5 rounded-xl border border-border bg-card modern-grade-summary hover:shadow-soft transition-shadow duration-300">
-                <div className="flex items-center gap-6">
-                  <div className="relative shrink-0">
-                    <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
-                      <circle cx="50" cy="50" r="42" fill="none" stroke="hsl(var(--secondary))" strokeWidth="8" />
-                      <circle
-                        cx="50" cy="50" r="42" fill="none"
-                        strokeWidth="8"
-                        strokeLinecap="round"
-                        strokeDasharray={`${((subjectAverage || 0) / 20) * 264} 264`}
-                        stroke={gradeColor(subjectAverage || 0)}
-                        className="transition-all duration-700 modern-grade-circle"
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="text-2xl font-bold text-foreground">
-                        {subjectAverage !== null ? subjectAverage.toFixed(1) : '—'}
-                      </span>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-1">Média da Cadeira</p>
-                    <p className="text-lg font-semibold text-foreground">
-                      {subjectAverage !== null
-                        ? subjectAverage >= 10 ? 'Aprovado' : 'Reprovado'
-                        : 'Sem dados'}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {grades.length} {grades.length === 1 ? 'avaliação' : 'avaliações'} registadas
-                    </p>
-                  </div>
-                </div>
-              </div>
 
-              {/* Quick Stats */}
-              <div className="p-5 rounded-xl border border-border bg-card flex flex-col justify-center gap-3 modern-grade-summary hover:shadow-soft transition-shadow duration-300" style={{ animationDelay: '100ms' }}>
-                <div>
-                  <p className="text-xs text-muted-foreground">Melhor nota</p>
-                  <p
-                    className="text-xl font-bold"
-                    style={{ color: 'hsl(var(--primary))' }}
-                  >
-                    {Math.max(...grades.map(g => (g.grade / (g.max_grade || 20)) * 20)).toFixed(1)}
-                  </p>
-                </div>
-                <div className="h-px bg-border" />
-                <div>
-                  <p className="text-xs text-muted-foreground">Pior nota</p>
-                  <p
-                    className="text-xl font-bold"
-                    style={{ color: 'hsl(var(--destructive))' }}
-                  >
-                    {Math.min(...grades.map(g => (g.grade / (g.max_grade || 20)) * 20)).toFixed(1)}
-                  </p>
-                </div>
-              </div>
+          {isLoading ? (
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" aria-busy="true">
+              <Skeleton className="h-64 rounded-xl" />
+              <Skeleton className="h-64 rounded-xl" />
             </div>
-
-            {/* Grade Cards Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {grades.map((grade, index) => {
-                const normalizedGrade = (grade.grade / (grade.max_grade || 20)) * 20;
-                const percentage = (grade.grade / (grade.max_grade || 20)) * 100;
-                const borderColor = gradeColor(normalizedGrade);
-                const progressColor = gradeColor(normalizedGrade);
-
-                return (
-                  <div
-                    key={grade.id}
-                    className={cn(
-                      "p-4 rounded-xl border border-border border-l-[3px] bg-card hover:bg-secondary/20 transition-all duration-200 group modern-grade-card hover:-translate-y-0.5 hover:shadow-soft"
-                    )}
-                    style={{ borderLeftColor: borderColor, animationDelay: `${index * 60}ms` }}
-                  >
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-semibold text-foreground">{grade.name}</h3>
-                          {grade.weight && (
-                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground font-medium">
-                              {grade.weight}%
-                            </span>
-                          )}
+          ) : grades.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-input">
+              <EmptyState icon={GraduationCap} title={t.emptyTitle} description={t.emptyBody} action={{ label: t.emptyAction, onClick: openNew, icon: Plus }} />
+            </div>
+          ) : (
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <ul className="overflow-hidden rounded-xl border border-border bg-card">
+                {grades.map((grade) => {
+                  const scale = grade.max_grade || 20;
+                  const normalized = (grade.grade / scale) * 20;
+                  const date = grade.date ? formatDate(grade.date) : null;
+                  return (
+                    <li key={grade.id} className="flex items-center gap-4 border-b border-border px-5 py-3.5 last:border-b-0">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-medium text-foreground">{grade.name}</p>
+                        <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+                          {grade.weight ? t.weight(number(grade.weight, 0)) : t.noWeight}
+                          {date && <> · {date}</>}
+                          {grade.notes && <> · {grade.notes}</>}
+                        </p>
+                        <div className="mt-2 h-1 overflow-hidden rounded-full bg-secondary" aria-hidden>
+                          <div
+                            className={cn('h-full rounded-full', normalized >= PASS_MARK ? 'bg-foreground' : 'bg-destructive')}
+                            style={{ width: `${Math.max(0, Math.min(grade.grade / scale, 1)) * 100}%` }}
+                          />
                         </div>
-                        {grade.date && (
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {new Date(grade.date).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric' })}
-                          </p>
-                        )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-2xl font-bold text-foreground tabular-nums">
-                          {grade.grade}
+                      <p className="tabular shrink-0 text-right">
+                        <span className={cn('font-display text-[24px] font-semibold leading-none', normalized >= PASS_MARK ? 'text-foreground' : 'text-destructive')}>
+                          {number(grade.grade, 2)}
                         </span>
-                        <span className="text-sm text-muted-foreground">/{grade.max_grade || 20}</span>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => openEditGrade(grade)}>
-                              <Edit className="h-4 w-4 mr-2" /> Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="text-destructive"
-                              onClick={() => handleDeleteGrade(grade.id)}
-                            >
-                              <Trash2 className="h-4 w-4 mr-2" /> Eliminar
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </div>
-                    {/* Progress bar */}
-                    <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full modern-grade-progress transition-all duration-500"
-                        style={{
-                          width: `${Math.min(percentage, 100)}%`,
-                          backgroundColor: progressColor,
-                        }}
-                      />
-                    </div>
-                    {grade.notes && (
-                      <p className="text-xs text-muted-foreground mt-2 truncate">{grade.notes}</p>
-                    )}
-                  </div>
-                );
-              })}
+                        <span className="text-[13px] text-muted-foreground"> / {number(scale, 0)}</span>
+                      </p>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground" aria-label={t.options(grade.name)}>
+                            <MoreHorizontal />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => openEdit(grade)}>
+                            <Pencil className="mr-2 h-4 w-4" /> {t.edit}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => handleDelete(grade)}>
+                            <Trash2 className="mr-2 h-4 w-4" /> {t.remove}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <div className="min-w-0 space-y-5">
+                <section className="rounded-xl border border-border bg-card p-5">
+                  <h2 className="section-label font-sans tracking-normal">{t.average}</h2>
+                  <p className="mt-3 flex items-baseline gap-2">
+                    <span className={cn('font-display tabular text-[48px] font-semibold leading-none', subjectAverage !== null && subjectAverage < PASS_MARK ? 'text-destructive' : 'text-foreground')}>
+                      {subjectAverage !== null ? number(subjectAverage) : '—'}
+                    </span>
+                    <span className="text-sm text-muted-foreground">{t.outOf20}</span>
+                  </p>
+                  <p className="mt-2 text-[13px] text-muted-foreground">
+                    {subjectAverage !== null && <>{subjectAverage >= PASS_MARK ? t.passing : t.failing} · </>}
+                    {t.count(grades.length)}
+                  </p>
+                </section>
+                <GradeSimulator grades={grades} language={language} />
+              </div>
             </div>
-          </>
-        )}
+          )}
+        </div>
       </div>
 
       {confirmDialogJsx}
 
-      {/* Grade dialog */}
-      <Dialog open={showGradeDialog} onOpenChange={setShowGradeDialog}>
+      <Dialog open={dialogOpen} onOpenChange={(open) => !saving && setDialogOpen(open)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingGrade ? 'Editar Avaliação' : 'Nova Avaliação'}</DialogTitle>
+            <DialogTitle>{editingGrade ? t.editTitle : t.newTitle}</DialogTitle>
+            <DialogDescription>{t.dialogBody}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div>
-              <Label>Nome da avaliação *</Label>
-              <Input
-                value={gradeForm.name}
-                onChange={(e) => setGradeForm({ ...gradeForm, name: e.target.value })}
-                placeholder="Ex: Teste 1, Trabalho Final, Exame"
-                autoFocus
-              />
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="grade-name">{t.name}</Label>
+              <Input id="grade-name" autoFocus placeholder={t.namePlaceholder} aria-invalid={!!errors.name} {...field('name')} />
+              {errors.name && <p className="text-[13px] text-destructive">{errors.name}</p>}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <Label>Nota obtida *</Label>
-                <Input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  value={gradeForm.grade}
-                  onChange={(e) => setGradeForm({ ...gradeForm, grade: e.target.value })}
-                  placeholder="Ex: 15.5"
-                />
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="grade-value">{t.grade}</Label>
+                <Input id="grade-value" inputMode="decimal" placeholder="15,5" aria-invalid={!!errors.grade} {...field('grade')} />
               </div>
-              <div>
-                <Label>Nota máxima</Label>
-                <Input
-                  type="number"
-                  step="1"
-                  min="1"
-                  value={gradeForm.max_grade}
-                  onChange={(e) => setGradeForm({ ...gradeForm, max_grade: e.target.value })}
-                  placeholder="Ex: 20"
-                />
+              <div className="space-y-1.5">
+                <Label htmlFor="grade-max">{t.max}</Label>
+                <Input id="grade-max" inputMode="decimal" placeholder="20" aria-invalid={!!errors.max_grade} {...field('max_grade')} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="grade-weight">{t.weightLabel}</Label>
+                <Input id="grade-weight" inputMode="decimal" placeholder="40" aria-invalid={!!errors.weight} {...field('weight')} />
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <Label>Peso na média (%)</Label>
-                <Input
-                  type="number"
-                  step="1"
-                  min="0"
-                  max="100"
-                  value={gradeForm.weight}
-                  onChange={(e) => setGradeForm({ ...gradeForm, weight: e.target.value })}
-                  placeholder="Ex: 40"
-                />
+            {(errors.grade || errors.max_grade || errors.weight) && (
+              <p className="-mt-1 text-[13px] text-destructive">{errors.grade || errors.max_grade || errors.weight}</p>
+            )}
+            <div className="grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
+              <div className="space-y-1.5">
+                <Label htmlFor="grade-date">{t.date}</Label>
+                <Input id="grade-date" type="date" {...field('date')} />
               </div>
-              <div>
-                <Label>Data</Label>
-                <Input
-                  type="date"
-                  value={gradeForm.date}
-                  onChange={(e) => setGradeForm({ ...gradeForm, date: e.target.value })}
-                />
+              <div className="space-y-1.5">
+                <Label htmlFor="grade-notes">{t.notes}</Label>
+                <Input id="grade-notes" {...field('notes')} />
               </div>
             </div>
-            <div>
-              <Label>Notas/Observações</Label>
-              <Input
-                value={gradeForm.notes}
-                onChange={(e) => setGradeForm({ ...gradeForm, notes: e.target.value })}
-                placeholder="Observações opcionais"
-              />
-            </div>
-            <div className="flex gap-2 justify-end">
-              <Button variant="ghost" onClick={() => setShowGradeDialog(false)}>Cancelar</Button>
-              <Button onClick={handleSaveGrade}>
-                {editingGrade ? 'Guardar' : 'Adicionar'}
-              </Button>
-            </div>
-          </div>
+            <DialogFooter className="gap-2 pt-2 sm:space-x-0">
+              <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} disabled={saving}>{t.cancel}</Button>
+              <Button type="submit" variant="primary" disabled={saving}>{saving ? t.saving : editingGrade ? t.save : t.create}</Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </>
   );
-});
+}
