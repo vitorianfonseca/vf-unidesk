@@ -59,7 +59,6 @@
   /* Títulos de página e números grandes: Bricolage Grotesque.
      O resto da interface fica em DM Sans. */
   h1,
-  h2,
   .font-display {
     font-family: 'Bricolage Grotesque Variable', 'DM Sans Variable', system-ui, sans-serif;
     font-variation-settings: 'opsz' 32, 'wdth' 96;

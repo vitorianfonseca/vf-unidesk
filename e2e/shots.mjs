@@ -39,6 +39,7 @@ const env = Object.fromEntries(
 const SCREENS = [
   { name: 'hoje', path: '/' },
   { name: 'cadeiras', path: '/cadeiras' },
+  { name: 'cadeiras-nova', path: '/cadeiras', click: [/Nova cadeira|New course/] },
   { name: 'cadeira-notas', path: '/cadeiras/pa' },
   { name: 'cadeira-classificacoes', path: '/cadeiras/pa', tab: /Classificações|Grades/ },
   { name: 'cadeira-exames', path: '/cadeiras/pa', tab: /Exames/ },
@@ -109,6 +110,9 @@ for (const screen of SCREENS) {
     if (screen.tab) {
       const tab = page.getByRole('tab', { name: screen.tab }).or(page.getByRole('button', { name: screen.tab })).first();
       await tab.click({ timeout: 5000 }).catch(() => errors.push(`separador ${screen.tab} não encontrado`));
+    }
+    for (const name of screen.click ?? []) {
+      await page.getByRole('button', { name }).first().click({ timeout: 5000 }).catch(() => errors.push(`botão ${name} não encontrado`));
     }
     await page.waitForTimeout(700);
 

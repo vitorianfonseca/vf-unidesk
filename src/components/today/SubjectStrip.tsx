@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import { subjectColor, subjectShortName } from "@/lib/subject-color";
+import { subjectShortName, subjectTileStyle } from "@/lib/subject-color";
 import type { TodayCopy } from "./copy";
 
 interface SubjectStripProps {
@@ -23,8 +23,8 @@ export function SubjectStrip({ copy, subjects }: SubjectStripProps) {
             >
               <span
                 aria-hidden
-                className="flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold text-white"
-                style={{ background: subjectColor(subject) }}
+                className="flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold"
+                style={subjectTileStyle(subject)}
               >
                 {subjectShortName(subject)}
               </span>
