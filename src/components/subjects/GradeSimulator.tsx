@@ -54,7 +54,7 @@ export function GradeSimulator({ grades, language }: GradeSimulatorProps) {
     sentence = t.noWeights;
   } else if (result.status === 'complete') {
     const [before, value, after] = t.complete(number(result.final ?? 0));
-    sentence = <>{before}<mark className="marker tabular">{value}</mark>{after}</>;
+    sentence = <>{before}<span className="font-bold tabular-nums" style={{ color: 'hsl(var(--primary))' }}>{value}</span>{after}</>;
   } else if (result.status === 'secured') {
     tone = 'good';
     sentence = t.secured(target, number(result.worst ?? 0));
@@ -63,19 +63,19 @@ export function GradeSimulator({ grades, language }: GradeSimulatorProps) {
     sentence = t.unreachable(target, number(result.best ?? 0), remaining);
   } else {
     const [before, value, after] = t.open(number(result.needed ?? 0), remaining, target);
-    sentence = <>{before}<mark className="marker tabular">{value}</mark>{after}</>;
+    sentence = <>{before}<span className="font-bold tabular-nums" style={{ color: 'hsl(var(--primary))' }}>{value}</span>{after}</>;
   }
 
   const showTarget = result.status !== 'no-weights' && result.status !== 'complete';
 
   return (
-    <section aria-labelledby={`${inputId}-title`} className="rounded-xl border border-border bg-card p-5">
-      <h2 id={`${inputId}-title`} className="section-label font-sans tracking-normal">{t.title}</h2>
+    <section aria-labelledby={`${inputId}-title`} className="p-5 rounded-xl border border-border bg-card">
+      <h3 id={`${inputId}-title`} className="text-sm text-muted-foreground mb-1">{t.title}</h3>
 
       <p
         role="status"
         className={cn(
-          'font-display mt-3 text-[20px] leading-snug sm:text-[22px]',
+          'text-lg font-semibold',
           tone === 'good' && 'text-success',
           tone === 'bad' && 'text-destructive',
           tone === 'neutral' && 'text-foreground',
@@ -92,7 +92,7 @@ export function GradeSimulator({ grades, language }: GradeSimulatorProps) {
             inputMode="decimal"
             value={targetText}
             onChange={(event) => setTargetText(event.target.value.replace(/[^0-9.,]/g, '').slice(0, 5))}
-            className="tabular h-8 w-16 px-2 text-center"
+            className="h-8 w-16 px-2 text-center tabular-nums"
           />
           <div className="flex flex-wrap gap-1.5">
             {TARGETS.map((value) => {
@@ -104,8 +104,8 @@ export function GradeSimulator({ grades, language }: GradeSimulatorProps) {
                   aria-pressed={active}
                   onClick={() => setTargetText(number(value))}
                   className={cn(
-                    'tabular h-8 rounded-full border px-3 text-[13px] font-medium transition-colors duration-150',
-                    active ? 'border-foreground bg-foreground text-background' : 'border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground',
+                    'h-8 rounded-full border px-3 text-xs font-medium tabular-nums transition-colors duration-150',
+                    active ? 'border-primary/50 bg-primary/15 text-foreground' : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
                   )}
                 >
                   {number(value)}
@@ -119,7 +119,7 @@ export function GradeSimulator({ grades, language }: GradeSimulatorProps) {
       {result.status !== 'no-weights' && (
         <div className="mt-4">
           <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-            <div className="h-full rounded-full bg-foreground" style={{ width: `${result.assessedWeight}%` }} />
+            <div className="h-full rounded-full bg-primary" style={{ width: `${result.assessedWeight}%` }} />
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">{t.assessed(number(result.assessedWeight, 0))}</p>
         </div>

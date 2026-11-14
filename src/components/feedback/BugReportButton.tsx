@@ -1,5 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
-import { REPORT_BUG_EVENT } from './report-bug-event';
+import { useState, useRef } from 'react';
 import { Bug, Send, Loader2, Inbox, Plus, ImagePlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -48,7 +47,7 @@ function StatusBadge({ status }: { status: string | null }) {
       variant="outline"
       className={cn(
         'text-[11px] font-medium px-2 py-0.5 border',
-        s === 'open' && 'border-primary/40 text-primary-ink bg-primary/10',
+        s === 'open' && 'border-primary/40 text-primary bg-primary/10',
         s === 'in_progress' && 'border-amber-500 bg-amber-500 text-white font-semibold',
         s === 'resolved' && 'border-muted-foreground/30 text-muted-foreground bg-muted/40',
         s === 'not_planned' && 'border-slate-300 text-slate-500 bg-slate-50 dark:bg-slate-900/20',
@@ -77,16 +76,6 @@ export function BugReportButton() {
   // My tickets state
   const [tickets, setTickets] = useState<BugReport[]>([]);
   const [loadingTickets, setLoadingTickets] = useState(false);
-
-  // Sem botão flutuante: o diálogo abre a pedido da barra lateral e do menu "Mais".
-  // O ref é preenchido mais abaixo, depois de `handleOpen` existir; os hooks têm
-  // de ficar antes do retorno antecipado.
-  const handleOpenRef = useRef<() => void>(() => {});
-  useEffect(() => {
-    const onRequest = () => handleOpenRef.current();
-    window.addEventListener(REPORT_BUG_EVENT, onRequest);
-    return () => window.removeEventListener(REPORT_BUG_EVENT, onRequest);
-  }, []);
 
   if (!user) return null;
 
@@ -147,8 +136,6 @@ export function BugReportButton() {
     setTab('new');
     setOpen(true);
   };
-
-  handleOpenRef.current = handleOpen;
 
   const handleTabChange = (newTab: 'new' | 'mine') => {
     setTab(newTab);
@@ -222,6 +209,15 @@ export function BugReportButton() {
 
   return (
     <>
+      <button
+        onClick={handleOpen}
+        title="Reportar um problema"
+        className="fixed bottom-6 left-4 sm:left-auto sm:right-6 z-40 flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 text-[13px] font-medium select-none"
+      >
+        <Bug className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Reportar bug</span>
+      </button>
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-sm" onPaste={tab === 'new' ? handlePaste : undefined}>
           <DialogHeader>
@@ -365,7 +361,7 @@ export function BugReportButton() {
                 </div>
               ) : tickets.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 text-center gap-2">
-                  <Inbox className="h-8 w-8 text-muted-foreground" />
+                  <Inbox className="h-8 w-8 text-muted-foreground/40" />
                   <p className="text-sm text-muted-foreground">Ainda não enviaste nenhum report.</p>
                 </div>
               ) : (
@@ -378,7 +374,7 @@ export function BugReportButton() {
                         className="rounded-lg border border-border/60 bg-card p-3 space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold text-muted-foreground">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
                             {typeLabel[ticket.type] ?? ticket.type}
                           </span>
                           <StatusBadge status={ticket.status} />
@@ -400,10 +396,10 @@ export function BugReportButton() {
                           </div>
                         )}
                         <div className="flex items-center justify-between gap-2">
-                          <code className="text-[11px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded truncate max-w-[140px]">
+                          <code className="text-[11px] text-muted-foreground/60 bg-muted px-1.5 py-0.5 rounded truncate max-w-[140px]">
                             {ticket.page || '/'}
                           </code>
-                          <span className="text-[11px] text-muted-foreground shrink-0">
+                          <span className="text-[11px] text-muted-foreground/60 shrink-0">
                             {new Date(ticket.created_at).toLocaleDateString('pt-PT', {
                               day: '2-digit',
                               month: '2-digit',

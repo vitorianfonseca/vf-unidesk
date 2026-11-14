@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { Eye, EyeOff, Mail, Lock, User, WifiOff } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
@@ -28,7 +29,7 @@ export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [rememberMe, setRememberMe] = useState(false);
 
   const { user, signIn, signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
@@ -53,7 +54,6 @@ export default function Auth() {
 
   const onSubmit = currentForm.handleSubmit(async (data) => {
     setLoading(true);
-    setServerError(null);
 
     try {
       if (isLogin) {
@@ -61,7 +61,7 @@ export default function Auth() {
         const { error } = await signIn(loginData.email, loginData.password);
         if (error) {
           if (isNetworkError(error)) {
-            setServerError(NETWORK_MESSAGE);
+            toast.error(NETWORK_MESSAGE, { duration: 6000 });
           } else if (error.message.includes('Invalid login credentials')) {
             toast.error('Email ou password incorretos');
           } else if (error.message.toLowerCase().includes('email not confirmed')) {
@@ -78,7 +78,7 @@ export default function Auth() {
         const { error, session, isDuplicateEmail } = await signUp(signupData.email, signupData.password, signupData.firstName, signupData.lastName);
         if (error) {
           if (isNetworkError(error)) {
-            setServerError(NETWORK_MESSAGE);
+            toast.error(NETWORK_MESSAGE, { duration: 6000 });
           } else if (error.message.includes('already registered')) {
             toast.error('Este email já está registado');
           } else {
@@ -95,8 +95,8 @@ export default function Auth() {
           navigate('/onboarding');
         }
       }
-    } catch {
-      setServerError(NETWORK_MESSAGE);
+    } catch (error) {
+      toast.error('Ocorreu um erro. Tenta novamente.');
     } finally {
       setLoading(false);
     }
@@ -106,30 +106,43 @@ export default function Auth() {
     setLoading(true);
     const { error } = await signInWithGoogle();
     if (error) {
-      if (isNetworkError(error)) setServerError(NETWORK_MESSAGE);
-      else toast.error('Não foi possível entrar com a conta Google');
+      toast.error('Erro ao entrar com Google');
     }
     setLoading(false);
   };
 
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Duas manchas do marcador, paradas. Usam a cor do tema. */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-        <div
-          className="absolute -right-[100px] -top-[300px] h-[900px] w-[900px] rounded-full"
-          style={{ background: 'radial-gradient(circle, hsl(var(--primary) / 0.26) 0%, hsl(var(--primary) / 0.08) 40%, transparent 70%)' }}
+      {/* Animated Gradient Mesh Background */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div 
+          className="absolute w-[900px] h-[900px] -top-[300px] -right-[100px] rounded-full animate-float"
+          style={{
+            background: `radial-gradient(circle, hsl(62 91% 47% / 0.25) 0%, hsl(62 91% 47% / 0.08) 40%, transparent 70%)`,
+          }}
         />
-        <div
-          className="absolute -bottom-[200px] -left-[100px] h-[700px] w-[700px] rounded-full"
-          style={{ background: 'radial-gradient(circle, hsl(var(--primary) / 0.2) 0%, hsl(var(--primary) / 0.05) 40%, transparent 70%)' }}
+        <div 
+          className="absolute w-[700px] h-[700px] -bottom-[200px] -left-[100px] rounded-full animate-float"
+          style={{
+            background: `radial-gradient(circle, hsl(62 91% 47% / 0.2) 0%, hsl(62 91% 47% / 0.05) 40%, transparent 70%)`,
+            animationDelay: '-10s',
+            animationDirection: 'reverse',
+          }}
+        />
+        <div 
+          className="absolute w-[500px] h-[500px] top-[20%] right-[10%] rounded-full animate-float"
+          style={{
+            background: `radial-gradient(circle, hsl(62 91% 47% / 0.15) 0%, transparent 60%)`,
+            animationDelay: '-5s',
+            animationDuration: '25s',
+          }}
         />
       </div>
 
       <div className="w-full max-w-md relative z-10">
         {/* Logo */}
         <div className="text-center mb-8">
-          <h1 className="mb-2 text-[44px] font-semibold leading-none text-foreground">Unidesk</h1>
+          <h1 className="text-4xl font-bold text-foreground tracking-tight mb-2">Unidesk</h1>
           <p className="text-muted-foreground">
             {isLogin ? 'Entra na tua conta' : 'Cria a tua conta'}
           </p>
@@ -209,14 +222,23 @@ export default function Auth() {
               )}
             </div>
 
-            {serverError && (
-              <div role="alert" className="flex items-start gap-2 rounded-md bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
-                <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                <span>{serverError}</span>
+            {isLogin && (
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="remember"
+                  checked={rememberMe}
+                  onCheckedChange={(checked) => setRememberMe(checked as boolean)}
+                />
+                <label
+                  htmlFor="remember"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                >
+                  Lembrar-me
+                </label>
               </div>
             )}
 
-            <Button type="submit" variant="primary" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'A processar...' : isLogin ? 'Entrar' : 'Criar conta'}
             </Button>
           </form>
@@ -225,7 +247,7 @@ export default function Auth() {
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t border-border" />
             </div>
-            <div className="relative flex justify-center text-[13px]">
+            <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-card px-2 text-muted-foreground">ou continua com</span>
             </div>
           </div>
@@ -262,7 +284,7 @@ export default function Auth() {
             {isLogin ? 'Ainda não tens conta?' : 'Já tens conta?'}{' '}
             <button
               type="button"
-              onClick={() => { setIsLogin(!isLogin); setServerError(null); }}
+              onClick={() => setIsLogin(!isLogin)}
               className="text-foreground font-medium hover:underline"
             >
               {isLogin ? 'Criar conta' : 'Entrar'}

@@ -10,10 +10,7 @@ export interface ScheduleEvent {
   category: EventCategory;
   classType?: ClassType;
   date?: Date;
-  /** Coluna do horário, 0 = segunda … 6 = domingo (eventos recorrentes). Ver weekday.ts. */
-  day?: number;
-  /** Cor da cadeira a que o evento pertence, quando tem uma. */
-  color?: string;
+  day?: number; // coluna do horário: 0 = segunda … 6 = domingo (ver weekday.ts)
   startTime: string;
   endTime: string;
   recurring?: boolean;
@@ -83,17 +80,3 @@ export const defaultEventForm: EventFormData = {
   day: 0,
   recurring: false,
 };
-
-/** Fundo e traço de um cartão de evento: a cor da cadeira se existir, senão a do tipo de evento. Sempre opaco. */
-export function eventCardStyle(evt: Pick<ScheduleEvent, 'category' | 'color'>): { backgroundColor: string; borderLeftColor: string } {
-  if (evt.color) {
-    return {
-      backgroundColor: `color-mix(in srgb, ${evt.color} 16%, hsl(var(--card)))`,
-      borderLeftColor: evt.color,
-    };
-  }
-  return {
-    backgroundColor: `hsl(var(--event-${evt.category}-bg))`,
-    borderLeftColor: `hsl(var(--event-${evt.category}))`,
-  };
-}

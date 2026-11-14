@@ -1,7 +1,7 @@
 # Redesign do Unidesk — papel, tinta e marcador
 
 **Data:** 2026-11-14
-**Estado:** direção aprovada pela Vitória em conversa ("sim e sim")
+**Estado:** REJEITADO pela Vitória depois de ver o resultado. O design e o layout voltaram ao original; ficaram só as correções de bugs e as funcionalidades. Ver a secção final.
 **Base:** `79078e8` (feat/presencas), ramo `feat/redesign`
 
 ## Porquê
@@ -133,3 +133,28 @@ Ficou por fazer:
 - Dados já gravados pelo horário antigo: aulas criadas na grelha ficaram guardadas um dia antes do pretendido e vão aparecer um dia antes. Sem acesso ao backend não foi possível corrigi-los.
 - Separadores "Exames e trabalhos" e "Presenças" dentro da cadeira, Definições e Admin só receberam as mudanças transversais (cores, tipografia, botões).
 - 179 avisos de lint (eram 177).
+
+## Reversão (14/11)
+
+A Vitória viu o resultado e rejeitou-o: "antes estava bem mais elegante", "o design e
+layout todo, estava bem melhor antes". O Unidesk era um dos projetos onde o estilo do
+portfolio não se aplicava; o pedido era só bugs e funcionalidades.
+
+Todo o código visual voltou ao estado de `79078e8`. Por cima ficou apenas:
+
+- Horário: uma só convenção de dia da semana (`weekday.ts`), domingo certo na vista
+  mensal e no diálogo do dia, tarefas guardadas no dispositivo.
+- Cadeira inexistente mostra o aviso que já existia mas nunca aparecia.
+- Simulador "quanto preciso no que falta" nas classificações da cadeira, com o aspeto original.
+- Validação de nota, escala e peso; edição de cadeira exige nome e abreviatura; botões
+  de guardar bloqueados enquanto gravam.
+- "Ver Estatísticas Completas" leva às Notas; o ecrã de erro das cadeiras oferece "Tentar novamente".
+- Trabalho por entregar fora de prazo diz "Em atraso" em vez de "Passou".
+- Falha de rede ao entrar mostra uma mensagem clara em vez de "Failed to fetch".
+- Tema personalizado escolhe a cor da letra pela luminância real.
+- Seletor de cor sem chaves duplicadas.
+- Editor e leitor de PDF carregam a pedido; cache de instalação mais leve.
+- `npm run shots` e `npm run demo`.
+
+Saíram com a reversão: o painel "Hoje", a barra inferior do telemóvel, o formulário único
+de cadeira, o ecrã inicial da cadeira e a página 404 nova. Continuam no histórico do ramo.

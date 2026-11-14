@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, User, LogOut } from "lucide-react";
-import { useLanguage } from "@/hooks/useLanguage";
+import { Search, User, LogOut, Menu } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import {
@@ -17,72 +16,67 @@ import { NotificationsDropdown } from "./NotificationsDropdown";
 interface AppHeaderProps {
   showSearch?: boolean;
   showNotifications?: boolean;
+  onMenuClick?: () => void;
 }
 
-export function AppHeader({ showSearch = true, showNotifications = true }: AppHeaderProps) {
+export function AppHeader({ showSearch = true, showNotifications = true, onMenuClick }: AppHeaderProps) {
   const { user, signOut } = useAuth();
   const { profile } = useProfile();
-  const { t } = useLanguage();
   const [searchOpen, setSearchOpen] = useState(false);
-  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   const displayName = profile?.first_name
     ? `${profile.first_name} ${profile.last_name || ''}`.trim()
     : 'Utilizador';
-
-  const initials = [profile?.first_name, profile?.last_name]
-    .map((part) => part?.trim()?.[0] ?? '')
-    .join('')
-    .toUpperCase();
 
   // Use Google avatar as fallback if no custom avatar is set
   const googleAvatarUrl = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
   const avatarUrl = profile?.avatar_url || googleAvatarUrl;
 
   return (
-    <header className="sticky top-0 z-20 h-14 border-b border-border bg-background/90 backdrop-blur-md">
-      <div className="flex h-full items-center justify-between gap-3 px-4 md:px-8">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          {/* No telemóvel não há barra lateral: a marca vive aqui. */}
-          <Link to="/" className="font-display text-[20px] font-semibold text-foreground md:hidden">
-            Unidesk
-          </Link>
+    <header className="h-12 border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
+      <div className="h-full px-4 md:px-6 flex items-center justify-between gap-2">
+        {/* Left side: hamburger (mobile) + search */}
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          {/* Hamburger - mobile only */}
+          <button
+            onClick={onMenuClick}
+            className="md:hidden p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+          >
+            <Menu className="h-5 w-5" strokeWidth={1.5} />
+          </button>
 
           {showSearch && (
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="hidden h-9 w-full max-w-sm items-center gap-2 rounded-md border border-transparent bg-secondary px-3 text-sm text-muted-foreground transition-colors duration-150 hover:border-input hover:text-foreground md:flex"
-            >
-              <Search className="h-4 w-4" />
-              <span>{t('nav.search')}</span>
-              <kbd className="pointer-events-none ml-auto inline-flex h-5 select-none items-center gap-0.5 rounded border border-border bg-card px-1.5 text-[11px] font-medium text-muted-foreground">
-                <span>{isMac ? '⌘' : 'Ctrl'}</span>K
-              </kbd>
-            </button>
+            <>
+              {/* Desktop: full search bar */}
+              <button
+                onClick={() => setSearchOpen(true)}
+                className="hidden md:flex relative w-80 items-center gap-2 px-3 py-2 rounded-md bg-secondary/50 text-muted-foreground text-sm hover:bg-secondary transition-colors"
+              >
+                <Search className="h-4 w-4" />
+                <span>Pesquisar...</span>
+                <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+                  <span className="text-xs">⌘</span>K
+                </kbd>
+              </button>
+
+              {/* Mobile: search icon button */}
+              <button
+                onClick={() => setSearchOpen(true)}
+                className="md:hidden p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+              >
+                <Search className="h-5 w-5" strokeWidth={1.5} />
+              </button>
+            </>
           )}
         </div>
 
         {/* Right side: notifications + avatar */}
         <div className="flex items-center gap-1">
-          {showSearch && (
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label={t('nav.search')}
-              className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground md:hidden"
-            >
-              <Search className="h-5 w-5" strokeWidth={1.75} />
-            </button>
-          )}
           {showNotifications && <NotificationsDropdown />}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
-                aria-label={displayName}
-                className="ml-1 overflow-hidden rounded-full ring-offset-2 ring-offset-background transition-shadow hover:ring-2 hover:ring-border md:ml-2"
-              >
+              <button className="ml-1 md:ml-2 rounded-full overflow-hidden hover:ring-2 hover:ring-primary/20 transition-all">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -91,8 +85,8 @@ export function AppHeader({ showSearch = true, showNotifications = true }: AppHe
                     referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-[13px] font-semibold text-background">
-                    {initials || <User className="h-4 w-4" strokeWidth={1.75} />}
+                  <div className="h-9 w-9 rounded-full bg-secondary flex items-center justify-center">
+                    <User className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
                   </div>
                 )}
               </button>

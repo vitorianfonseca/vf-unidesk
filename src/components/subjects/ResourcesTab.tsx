@@ -283,9 +283,9 @@ export function ResourcesTab({
         {resourceFiles.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center py-10 px-6 text-center">
             <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center mb-4">
-              <File className="h-7 w-7 text-muted-foreground" />
+              <File className="h-7 w-7 text-muted-foreground/40" />
             </div>
-            <p className="text-sm font-semibold text-foreground mb-1">Sem recursos ainda</p>
+            <p className="text-sm font-semibold text-foreground/70 mb-1">Sem recursos ainda</p>
             <p className="text-xs text-muted-foreground mb-4 leading-relaxed">Carrega PDFs, imagens e outros ficheiros.</p>
             <Button size="sm" onClick={onUpload} className="w-full">
               <Plus className="h-3.5 w-3.5 mr-1.5" />
@@ -361,7 +361,7 @@ export function ResourcesTab({
             <img src={file.url} alt={file.name} className="max-w-full object-contain rounded-lg shadow-sm" />
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center flex-1 gap-3 text-muted-foreground">
+          <div className="flex flex-col items-center justify-center flex-1 gap-3 text-muted-foreground/50">
             <File className="h-12 w-12" />
             <p className="text-sm font-medium">Pré-visualização não disponível</p>
             <a href={file.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2 text-[13px] font-medium rounded-lg border border-border hover:bg-foreground/[0.04] text-foreground transition-colors">
@@ -381,7 +381,7 @@ export function ResourcesTab({
       {!hideSubjectBar && (
         <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center justify-center">
           {_subjectName && (
-            <span className="text-[17px] font-semibold text-foreground tracking-tight truncate px-4">{_subjectName}</span>
+            <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate px-4">{_subjectName}</span>
           )}
         </div>
       )}
@@ -445,7 +445,7 @@ export function ResourcesTab({
                     onClick={(e) => closeTab(tabId, e)}
                     className={cn(
                       'shrink-0 rounded p-0.5 transition-all',
-                      isActive ? 'opacity-40 hover:opacity-100' : 'md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100',
+                      isActive ? 'opacity-40 hover:opacity-100' : 'opacity-0 group-hover:opacity-100',
                       'hover:bg-foreground/10 text-muted-foreground hover:text-foreground'
                     )}
                   >
@@ -534,7 +534,7 @@ export function ResourcesTab({
             </div>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center flex-1 gap-3 text-muted-foreground">
+          <div className="flex flex-col items-center justify-center flex-1 gap-3 text-muted-foreground/50">
             <File className="h-12 w-12" />
             <p className="text-sm font-medium">Pré-visualização não disponível</p>
             <a href={file.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2 text-[13px] font-medium rounded-lg border border-border hover:bg-foreground/[0.04] text-foreground transition-colors">
@@ -560,7 +560,7 @@ export function ResourcesTab({
                 <p className="text-muted-foreground max-w-xl text-sm leading-relaxed mb-5">Carrega PDFs, documentos Word, apresentações, imagens e muito mais.</p>
                 <div className="flex flex-wrap gap-2">
                   {['PDFs', 'Word & PowerPoint', 'Imagens', 'Excel'].map(feat => (
-                    <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-muted-foreground text-xs">
+                    <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-foreground/60 text-xs">
                       <span className="w-1 h-1 rounded-full bg-primary/60 shrink-0" />
                       {feat}
                     </span>

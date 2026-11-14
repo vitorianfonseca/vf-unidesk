@@ -52,7 +52,7 @@ function hexToHsv(hex: string): { h: number; s: number; v: number } {
 }
 
 export function ColorPicker({ value, onChange, presetColors }: ColorPickerProps) {
-  // Sem repetições: no modo escuro várias cores do tema coincidem e geravam chaves duplicadas.
+  // Sem repetições: a cor do tema e a das aulas são a mesma e geravam chaves duplicadas.
   const themePresets = useMemo(() => Array.from(new Set([
     getCssColorAsHex('--primary'),
     getCssColorAsHex('--event-delivery', '#3B82F6'),
@@ -206,7 +206,7 @@ export function ColorPicker({ value, onChange, presetColors }: ColorPickerProps)
 
       {/* Expanded: gradient picker */}
       {isExpanded && (
-        <div className="space-y-3" style={{ animationDuration: '0.2s' }}>
+        <div className="space-y-3 animate-fade-in" style={{ animationDuration: '0.2s' }}>
           {/* Saturation/Brightness gradient */}
           <div
             ref={gradientRef}

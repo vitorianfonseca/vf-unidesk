@@ -78,7 +78,7 @@ export function ExamMaterialSelector({
           >
             <File className="h-4 w-4 text-muted-foreground shrink-0" />
             <span className="text-sm truncate flex-1">{file.name}</span>
-            {selected && <Check className="h-4 w-4 text-primary-ink shrink-0" />}
+            {selected && <Check className="h-4 w-4 text-primary shrink-0" />}
           </button>
         );
       })}

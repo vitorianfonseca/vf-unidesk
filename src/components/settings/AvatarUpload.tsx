@@ -135,7 +135,7 @@ export function AvatarUpload({ currentAvatarUrl, onUploadComplete }: AvatarUploa
               </span>
             )}
           </div>
-          <div className="absolute inset-0 rounded-full bg-foreground/50 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center">
+          <div className="absolute inset-0 rounded-full bg-foreground/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
             <Camera className="h-6 w-6 text-background" />
           </div>
         </button>

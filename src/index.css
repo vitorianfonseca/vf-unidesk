@@ -1,7 +1,7 @@
 @import './styles/_variables.scss';
 @import './styles/_keyframe-animations.scss';
 
-@import './styles/tokens.css';
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -42,39 +42,223 @@
 }
 
 @layer base {
-  * {
-    @apply border-border;
+  :root {
+    /* Background principal: #faf9f7 — mesmo que o template das notas IA */
+    --background: 38 23% 97%;
+    /* Texto principal: #6B7280 */
+    --foreground: 220 9% 46%;
+
+    /* Background cards: branco puro para contrastar com o fundo quente */
+    --card: 0 0% 100%;
+    --card-foreground: 220 9% 46%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 9% 46%;
+
+    /* Cor principal: lime orgânico (saturação 72%, sem neon) */
+    --primary: 62 72% 44%;
+    --primary-foreground: 30 10% 15%;
+
+    /* Background hover cards */
+    --secondary: 55 15% 96%;
+    --secondary-foreground: 220 9% 46%;
+
+    --muted: 55 15% 96%;
+    /* Texto secundário: #9CA3AF */
+    --muted-foreground: 220 9% 64%;
+
+    /* Lime accent suave */
+    --accent: 62 68% 50%;
+    --accent-foreground: 30 10% 15%;
+
+    /* Error — #DC2626 */
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-soft: 0 86% 97%;
+
+    /* Borders neutros */
+    --border: 55 10% 90%;
+    --input: 55 10% 90%;
+    --ring: 62 72% 44%;
+
+    --radius: 0.75rem;
+
+    /* Sidebar - branco puro para contrastar */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 9% 46%;
+    --sidebar-primary: 62 72% 44%;
+    --sidebar-primary-foreground: 30 10% 15%;
+    --sidebar-accent: 62 60% 95%;
+    --sidebar-accent-foreground: 30 10% 15%;
+    --sidebar-border: 55 10% 91%;
+    --sidebar-ring: 62 72% 44%;
+
+    /* Success — #16A34A */
+    --success: 142 72% 36%;
+    --success-foreground: 0 0% 100%;
+    --success-soft: 141 84% 97%;
+    /* Warning — #F59E0B */
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    --warning-soft: 48 96% 98%;
+    /* Info — #0EA5E9 */
+    --info: 199 89% 48%;
+    --info-foreground: 0 0% 100%;
+    --info-soft: 204 100% 97%;
+
+    /* Cinzento claro para botões: #E5E7EB */
+    --neutral-accent: 220 13% 97%;
+    --neutral-accent-foreground: 220 9% 46%;
+
+    /* Neutral scale — brand system (Tailwind Gray-based) */
+    --neutral-900: 221 39% 11%;
+    --neutral-800: 215 28% 17%;
+    --neutral-700: 217 19% 27%;
+    --neutral-600: 215 14% 34%;
+    --neutral-500: 220 9% 46%;
+    --neutral-400: 220 9% 64%;
+    --neutral-300: 220 13% 84%;
+    --neutral-200: 220 13% 91%;
+    --neutral-100: 220 14% 96%;
+    --neutral-50: 210 20% 98%;
+
+    /* Typography scale tokens — editor content */
+    --text-h1: 2.25rem;
+    --text-h2: 1.75rem;
+    --text-h3: 1.375rem;
+    --text-base: 1rem;
+    --text-secondary: 0.95rem;
+    --text-caption: 0.875rem;
+    --leading-content: 1.65;
+
+    /* UI typography scale — layout components (sidebar, tabs, topbar, panels) */
+    --ui-xs:   11px;   /* badges, kbd shortcuts, micro labels          */
+    --ui-sm:   12px;   /* section headers (all-caps), captions         */
+    --ui-base: 13px;   /* standard UI: tabs, subject name, nav items   */
+    --ui-nav:  14px;   /* primary navigation links                     */
+
+    /* UI font weights */
+    --ui-w-normal: 400;   /* passive list items                        */
+    --ui-w-medium: 500;   /* interactive labels, tab titles             */
+    --ui-w-strong: 600;   /* active/selected states, section headers   */
+
+    /* UI letter-spacing */
+    --ui-tracking-tight:  -0.012em;  /* nav items, sidebar titles       */
+    --ui-tracking-label:   0.07em;   /* all-caps section headers        */
+
+    /* Semantic colour tokens — follow --primary by default */
+    --color-active-indicator: hsl(var(--primary));
+    --color-primary-soft: hsl(var(--primary) / 0.08);
+    --color-primary-hover: color-mix(in oklch, hsl(var(--primary)) 80%, black);
+    --color-focus-ring: hsl(var(--primary) / 0.4);
+
+    /* Schedule colors - neutral for fixed classes */
+    --schedule-class: 220 10% 50%;
+    --schedule-class-bg: 220 10% 95%;
+
+    /* Event category colors - class: primary accent border, neutral background */
+    --event-class: var(--primary);
+    --event-class-bg: 220 10% 93%;
+    --event-exam: 0 50% 75%;
+    --event-exam-bg: 0 30% 98%;
+    --event-delivery: 200 50% 70%;
+    --event-delivery-bg: 200 30% 98%;
+    --event-meeting: 280 40% 75%;
+    --event-meeting-bg: 280 30% 98%;
+    --event-personal: 160 40% 65%;
+    --event-personal-bg: 160 30% 97%;
+    --event-other: 45 50% 70%;
+    --event-other-bg: 45 30% 98%;
   }
 
-  html {
-    font-family: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+  .dark {
+    /* VS Code style: #1e1e1e */
+    --background: 0 0% 12%;
+    --foreground: 0 0% 83%;
+
+    /* Cards: #252526 */
+    --card: 0 0% 15%;
+    --card-foreground: 0 0% 83%;
+
+    /* Popovers: #252526 */
+    --popover: 0 0% 15%;
+    --popover-foreground: 0 0% 83%;
+
+    --primary: 62 75% 48%;
+    --primary-foreground: 0 0% 10%;
+
+    /* Secondary: #2d2d2d */
+    --secondary: 0 0% 18%;
+    --secondary-foreground: 0 0% 80%;
+
+    /* Muted: #333333 */
+    --muted: 0 0% 20%;
+    --muted-foreground: 0 0% 55%;
+
+    --accent: 62 70% 42%;
+    --accent-foreground: 0 0% 10%;
+
+    /* Borders: #3c3c3c */
+    --border: 0 0% 24%;
+    --input: 0 0% 24%;
+    --ring: 62 75% 48%;
+
+    /* Sidebar: #252526 */
+    --sidebar-background: 0 0% 15%;
+    --sidebar-foreground: 0 0% 75%;
+    --sidebar-primary: 62 75% 48%;
+    --sidebar-primary-foreground: 0 0% 10%;
+    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent-foreground: 0 0% 90%;
+    --sidebar-border: 0 0% 20%;
+    --sidebar-ring: 62 75% 48%;
+
+    --success: 142 60% 45%;
+    --success-foreground: 0 0% 100%;
+    --success-soft: 142 40% 18%;
+    --warning: 38 85% 55%;
+    --warning-foreground: 0 0% 100%;
+    --warning-soft: 38 50% 18%;
+    --info: 199 80% 55%;
+    --info-foreground: 0 0% 100%;
+    --info-soft: 199 40% 18%;
+    --destructive: 0 72% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-soft: 0 40% 18%;
+
+    --neutral-accent: 0 0% 30%;
+    --neutral-accent-foreground: 0 0% 90%;
+
+    /* Schedule colors - dark mode */
+    --schedule-class: 220 15% 60%;
+    --schedule-class-bg: 220 10% 22%;
+
+    /* Event category colors - dark mode - class: primary accent border, neutral background */
+    --event-class: var(--primary);
+    --event-class-bg: 220 7% 22%;
+    --event-exam: 0 65% 55%;
+    --event-exam-bg: 0 40% 20%;
+    --event-delivery: 200 65% 55%;
+    --event-delivery-bg: 200 40% 20%;
+    --event-meeting: 280 55% 60%;
+    --event-meeting-bg: 280 35% 20%;
+    --event-personal: 160 55% 50%;
+    --event-personal-bg: 160 35% 18%;
+    --event-other: 45 65% 55%;
+    --event-other-bg: 45 40% 18%;
+  }
+
+}
+
+@layer base {
+  * {
+    @apply border-border;
+    font-family: 'DM Sans', system-ui, sans-serif;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
-    line-height: 1.55;
-    font-feature-settings: 'ss01', 'cv11';
-  }
-
-  /* Títulos de página e números grandes: Bricolage Grotesque.
-     O resto da interface fica em DM Sans. */
-  h1,
-  .font-display {
-    font-family: 'Bricolage Grotesque Variable', 'DM Sans Variable', system-ui, sans-serif;
-    font-variation-settings: 'opsz' 32, 'wdth' 96;
-    letter-spacing: -0.02em;
-    color: hsl(var(--foreground));
-  }
-
-  /* Foco visível e igual em toda a app */
-  :focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 2px;
-  }
-
-  ::selection {
-    background: hsl(var(--primary) / 0.55);
-    color: hsl(var(--primary-foreground));
+    line-height: 1.6;
   }
 
   /* Smooth animations for interactive elements */
@@ -211,40 +395,3 @@
   /* Gráficos mais escuros */
 }
 
-
-@layer components {
-  /* O marcador sobre texto: a assinatura do Unidesk. Usa-se em factos
-     (uma hora, um número), nunca para decorar. */
-  .marker {
-    background: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
-    padding: 0.02em 0.22em;
-    margin: 0 -0.04em;
-    border-radius: 0.14em;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-  }
-
-  /* Rótulo de secção: pequeno, em minúsculas, sem espaçamento forçado. */
-  .section-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: hsl(var(--muted-foreground));
-  }
-
-  /* Números que têm de alinhar em coluna. */
-  .tabular {
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}

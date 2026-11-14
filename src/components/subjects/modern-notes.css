@@ -757,8 +757,8 @@
   background: transparent;
 }
 
-/* `.bn-container .bn-editor` e não só `.bn-editor`: o editor passou a carregar a pedido,
-   a sua folha de estilos chega depois desta e, com a mesma especificidade, ganhava. */
+/* `.bn-container .bn-editor` e não só `.bn-editor`: o editor carrega a pedido, a folha de
+   estilos dele chega depois desta e, com a mesma especificidade, anulava estas margens. */
 .bn-container .bn-editor {
   padding: 2.5rem 4rem 4rem 5.5rem;
   font-size: 1rem;

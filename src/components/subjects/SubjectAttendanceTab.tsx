@@ -109,10 +109,10 @@ export function SubjectAttendanceTab({ subjectId, minAttendancePct }: SubjectAtt
           <div className="flex flex-col items-center justify-center py-16 text-center max-w-sm mx-auto modern-empty-state">
             <div className="modern-empty-editor-icon mb-5">
               <div className="w-20 h-20 rounded-2xl bg-secondary/60 flex items-center justify-center mx-auto modern-empty-icon">
-                <ClipboardList className="h-10 w-10 text-muted-foreground" />
+                <ClipboardList className="h-10 w-10 text-muted-foreground/30" />
               </div>
             </div>
-            <h3 className="text-lg font-semibold text-foreground mb-2">{pt ? 'Sem registos de presença' : 'No attendance records'}</h3>
+            <h3 className="text-lg font-semibold text-foreground/80 mb-2">{pt ? 'Sem registos de presença' : 'No attendance records'}</h3>
             <p className="text-sm text-muted-foreground mb-6">
               {pt ? 'Regista a tua primeira presença nesta cadeira para veres as tuas estatísticas.' : "Record your first attendance for this subject to see your stats."}
             </p>
@@ -146,7 +146,7 @@ export function SubjectAttendanceTab({ subjectId, minAttendancePct }: SubjectAtt
                     : (pt ? 'Não podes faltar mais' : "Can't miss more")}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground/70 mt-1">
                 {pt ? `Mínimo exigido: ${minPct}%` : `Minimum required: ${minPct}%`}
               </p>
             </div>
@@ -162,7 +162,7 @@ export function SubjectAttendanceTab({ subjectId, minAttendancePct }: SubjectAtt
                     <Badge variant="outline" className="text-[11px]">{pt ? meta.labelPt : meta.labelEn}</Badge>
                     <Button
                       variant="ghost" size="sm"
-                      className="h-7 w-7 p-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100 transition-opacity shrink-0"
+                      className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
                       onClick={() => handleDelete(record.id)}
                     >
                       <Trash2 className="h-3.5 w-3.5 text-destructive" />

@@ -1,366 +1,627 @@
-import { useMemo, useState, type DragEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen, FileText, GraduationCap, GripVertical, MoreVertical, Pencil, Plus, Search, SearchX, Trash2, User } from 'lucide-react';
-
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { SubjectFormDialog, type SubjectFormValues } from '@/components/subjects/SubjectFormDialog';
-import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Input } from '@/components/ui/input';
-import { LoadError } from '@/components/ui/load-error';
-import { PageHeader } from '@/components/ui/page-header';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
-import { useSubjectGrades } from '@/hooks/use-grades';
-import { useSubjectNotes } from '@/hooks/use-notes';
-import { useCreateSubject, useDeleteSubject, useSubjects, useUpdateSubject } from '@/hooks/use-subjects';
-import { useToast } from '@/hooks/use-toast';
+import { SubjectsHero } from '@/components/subjects/SubjectsHero';
 import { useLanguage } from '@/hooks/useLanguage';
-import { logger } from '@/lib/logger';
-import { subjectShortName, subjectTileStyle } from '@/lib/subject-color';
-import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Folder, Plus, Search, ChevronRight, MoreVertical, Trash2, Edit, FileText, GraduationCap, GripVertical } from 'lucide-react';
+import { useSubjects, useCreateSubject, useDeleteSubject, useUpdateSubject } from '@/hooks/use-subjects';
+import { useSubjectNotes } from '@/hooks/use-notes';
+import { useSubjectGrades } from '@/hooks/use-grades';
+import { useToast } from '@/hooks/use-toast';
+import { cn, getCssColorAsHex } from '@/lib/utils';
 import type { Subject } from '@/types/subjects';
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
+import { ColorPicker } from '@/components/ui/color-picker';
+import { logger } from '@/lib/logger';
+import { useTheme } from '@/hooks/useTheme';
+import { useColorTheme } from '@/hooks/useColorTheme';
+import { useMemo } from 'react';
 
-const copy = {
-  pt: {
-    title: 'Cadeiras',
-    count: (n: number) => (n === 1 ? '1 cadeira neste semestre' : `${n} cadeiras neste semestre`),
-    search: 'Procurar cadeira',
-    add: 'Nova cadeira',
-    notes: (n: number) => (n === 1 ? '1 nota' : `${n} notas`),
-    average: 'Média',
-    noProfessor: 'Docente por indicar',
-    options: (name: string) => `Opções de ${name}`,
-    edit: 'Editar',
-    remove: 'Eliminar',
-    reorder: 'Arrastar para reordenar',
-    emptyTitle: 'Ainda não tens cadeiras',
-    emptyBody: 'Cria a primeira para começares a guardar notas, exames e presenças.',
-    emptyAction: 'Criar cadeira',
-    noResultsTitle: 'Nenhuma cadeira com esse nome',
-    noResultsBody: 'Confirma como escreveste ou limpa a pesquisa.',
-    clearSearch: 'Limpar pesquisa',
-    errorTitle: 'Não foi possível carregar as cadeiras',
-    errorBody: 'Verifica a ligação à internet e tenta outra vez.',
-    retry: 'Tentar outra vez',
-    created: 'Cadeira criada',
-    updated: 'Alterações guardadas',
-    removed: 'Cadeira eliminada',
-    createFailed: 'Não foi possível criar a cadeira',
-    updateFailed: 'Não foi possível guardar as alterações',
-    removeFailed: 'Não foi possível eliminar a cadeira',
-    tryAgain: 'Tenta outra vez daqui a pouco.',
-    confirmTitle: 'Eliminar cadeira',
-    confirmBody: (name: string) => `"${name}" e tudo o que lhe pertence (notas, exames, presenças) vai ser eliminado. Não dá para desfazer.`,
-  },
-  en: {
-    title: 'Courses',
-    count: (n: number) => (n === 1 ? '1 course this semester' : `${n} courses this semester`),
-    search: 'Find a course',
-    add: 'New course',
-    notes: (n: number) => (n === 1 ? '1 note' : `${n} notes`),
-    average: 'Average',
-    noProfessor: 'No lecturer set',
-    options: (name: string) => `Options for ${name}`,
-    edit: 'Edit',
-    remove: 'Delete',
-    reorder: 'Drag to reorder',
-    emptyTitle: 'No courses yet',
-    emptyBody: 'Create your first one to start keeping notes, exams and attendance.',
-    emptyAction: 'Create course',
-    noResultsTitle: 'No course with that name',
-    noResultsBody: 'Check the spelling or clear the search.',
-    clearSearch: 'Clear search',
-    errorTitle: "Couldn't load your courses",
-    errorBody: 'Check your internet connection and try again.',
-    retry: 'Try again',
-    created: 'Course created',
-    updated: 'Changes saved',
-    removed: 'Course deleted',
-    createFailed: "Couldn't create the course",
-    updateFailed: "Couldn't save the changes",
-    removeFailed: "Couldn't delete the course",
-    tryAgain: 'Try again in a moment.',
-    confirmTitle: 'Delete course',
-    confirmBody: (name: string) => `"${name}" and everything in it (notes, exams, attendance) will be deleted. This can't be undone.`,
-  },
-} as const;
 
-type Copy = (typeof copy)['pt' | 'en'];
+// Parses and validates the "minimum attendance %" form field (0-100 integer).
+// Returns null when the value is missing or out of range.
+function parseMinAttendancePct(value: string): number | null {
+  if (value.trim() === '') return null;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return null;
+  const rounded = Math.round(parsed);
+  if (rounded < 0 || rounded > 100) return null;
+  return rounded;
+}
 
-function SubjectCardStats({ subjectId, t, lang }: { subjectId: string; t: Copy; lang: 'pt' | 'en' }) {
+function SubjectCardStats({ subjectId }: { subjectId: string }) {
   const { data: notes = [] } = useSubjectNotes(subjectId);
   const { subjectAverage } = useSubjectGrades(subjectId);
 
+  if (notes.length === 0 && subjectAverage === null) return null;
+
   return (
-    <dl className="mt-4 flex items-center gap-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
-      <div className="flex items-center gap-1.5">
-        <FileText className="h-3.5 w-3.5" aria-hidden />
-        <dd>{t.notes(notes.length)}</dd>
-      </div>
-      {subjectAverage !== null && (
-        <div className="ml-auto flex items-center gap-1.5">
-          <GraduationCap className="h-3.5 w-3.5" aria-hidden />
-          <dt className="sr-only">{t.average}</dt>
-          <dd className={cn('tabular font-semibold', subjectAverage >= 9.5 ? 'text-foreground' : 'text-destructive')}>
-            {subjectAverage.toLocaleString(lang === 'pt' ? 'pt-PT' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-          </dd>
-        </div>
+    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+      {notes.length > 0 && (
+        <span className="flex items-center gap-1">
+          <FileText className="h-3 w-3" />
+          {notes.length} {notes.length === 1 ? 'nota' : 'notas'}
+        </span>
       )}
-    </dl>
+      {subjectAverage !== null && (
+        <span className={cn(
+          "flex items-center gap-1 font-medium",
+          subjectAverage >= 10 ? "text-green-600" : "text-red-500"
+        )}>
+          <GraduationCap className="h-3 w-3" />
+          {subjectAverage.toFixed(1)} val
+        </span>
+      )}
+    </div>
   );
 }
 
 export default function Subjects() {
   const { language } = useLanguage();
-  const t = copy[language];
+  const navigate = useNavigate();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const { confirm, confirmDialogJsx } = useConfirmDialog();
+  const { resolvedTheme } = useTheme();
+  const { colorTheme, customColor } = useColorTheme();
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isCreatingSubject, setIsCreatingSubject] = useState(false);
+
+  // Recalculate theme color when light/dark mode or color theme changes.
+  // For custom color, use state directly to avoid CSS timing issues.
+  const themeColor = useMemo(() => {
+    if (colorTheme === 'custom') return customColor;
+    return getCssColorAsHex('--primary');
+  }, [resolvedTheme, colorTheme, customColor]);
+
+  const [newSubjectData, setNewSubjectData] = useState({
+    name: '',
+    abbreviation: '',
+    professor: '',
+    color: null as string | null,
+    minAttendancePct: '75',
+  });
+
+  // Edit subject state
+  const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
+  const [editSubjectData, setEditSubjectData] = useState({
+    name: '',
+    abbreviation: '',
+    professor: '',
+    room: '',
+    color: null as string | null,
+    minAttendancePct: '75',
+  });
+
+  // Use real data from Supabase
   const { subjects, isLoading, error } = useSubjects();
   const createSubject = useCreateSubject();
   const deleteSubject = useDeleteSubject();
   const updateSubject = useUpdateSubject();
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
-
-  // Ordem escolhida pelo utilizador, guardada neste dispositivo.
+  // Drag-to-reorder
   const [subjectOrder, setSubjectOrder] = useState<string[]>(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem('subjectOrder') || '[]');
-      return Array.isArray(stored) ? stored : [];
-    } catch {
-      return [];
-    }
+    try { return JSON.parse(localStorage.getItem('subjectOrder') || '[]'); } catch { return []; }
   });
   const [draggedId, setDraggedId] = useState<string | null>(null);
 
   const orderedSubjects = useMemo(() => {
     const all = subjects || [];
     if (subjectOrder.length === 0) return all;
-    const index = new Map(subjectOrder.map((id, i) => [id, i]));
-    return [...all].sort((a, b) => (index.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (index.get(b.id) ?? Number.MAX_SAFE_INTEGER));
+    const idx = new Map(subjectOrder.map((id, i) => [id, i]));
+    return [...all].sort((a, b) => (idx.get(a.id) ?? 999) - (idx.get(b.id) ?? 999));
   }, [subjects, subjectOrder]);
 
-  const query = searchQuery.trim().toLowerCase();
-  const filteredSubjects = query
-    ? orderedSubjects.filter((s) => s.name.toLowerCase().includes(query) || (s.abbreviation || '').toLowerCase().includes(query))
-    : orderedSubjects;
+  const filteredSubjects = orderedSubjects.filter(s =>
+    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (s.abbreviation || '').toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
-  const handleDragOver = (event: DragEvent, overId: string) => {
-    event.preventDefault();
+  const handleSubjectDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleSubjectDragOver = (e: React.DragEvent, overId: string) => {
+    e.preventDefault();
     if (!draggedId || draggedId === overId) return;
-    const base = orderedSubjects.map((s) => s.id);
+    const all = subjects || [];
+    const base = subjectOrder.length > 0 ? subjectOrder : all.map(s => s.id);
     const from = base.indexOf(draggedId);
     const to = base.indexOf(overId);
     if (from === -1 || to === -1) return;
-    base.splice(from, 1);
-    base.splice(to, 0, draggedId);
-    setSubjectOrder(base);
+    const next = [...base];
+    next.splice(from, 1);
+    next.splice(to, 0, draggedId);
+    setSubjectOrder(next);
   };
 
-  const handleDragEnd = () => {
-    try {
-      localStorage.setItem('subjectOrder', JSON.stringify(subjectOrder));
-    } catch {
-      // Sem localStorage a ordem vale só para esta sessão.
-    }
+  const handleSubjectDragEnd = () => {
+    localStorage.setItem('subjectOrder', JSON.stringify(subjectOrder));
     setDraggedId(null);
   };
 
-  const openCreate = () => {
-    setEditingSubject(null);
-    setFormOpen(true);
-  };
+  // Show error if database tables don't exist
+  // Exibir erro real do Supabase, mas permitir criar cadeira se for só "tabela vazia"
+  if (error) {
+    logger.error('Erro ao buscar cadeiras', error);
+    return (
+      <DashboardLayout>
+        <div className="flex flex-col items-center justify-center h-96 gap-4">
+          <div className="text-center">
+            <h2 className="text-xl font-semibold text-destructive mb-2">Erro ao carregar cadeiras</h2>
+            <p className="text-muted-foreground mb-4">
+              Ocorreu um erro ao tentar buscar as cadeiras.<br />
+              <span className="text-destructive">{error.message}</span>
+            </p>
+            {/* Este ramo não desenha o diálogo de criação: o botão antigo não abria nada. */}
+            <Button onClick={() => window.location.reload()}>
+              Tentar novamente
+            </Button>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
-  const openEdit = (subject: Subject) => {
-    setEditingSubject(subject);
-    setFormOpen(true);
-  };
+  const handleCreateSubject = async () => {
+    if (!newSubjectData.name.trim() || !newSubjectData.abbreviation.trim()) {
+      toast({
+        title: 'Erro',
+        description: 'Nome e abreviatura são obrigatórios.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
-  const handleSubmit = async (values: SubjectFormValues) => {
+    const minAttendancePct = parseMinAttendancePct(newSubjectData.minAttendancePct);
+    if (minAttendancePct === null) {
+      toast({
+        title: 'Erro',
+        description: 'A percentagem mínima de presenças deve ser um número entre 0 e 100.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     try {
-      if (editingSubject) {
-        await updateSubject.mutateAsync({ id: editingSubject.id, updates: values });
-        toast({ title: t.updated, description: values.name });
-      } else {
-        await createSubject.mutateAsync(values);
-        toast({ title: t.created, description: values.name });
-      }
-      setFormOpen(false);
-    } catch (err) {
-      logger.error('Erro ao guardar cadeira', err);
-      toast({ title: editingSubject ? t.updateFailed : t.createFailed, description: t.tryAgain, variant: 'destructive' });
+      await createSubject.mutateAsync({
+        name: newSubjectData.name,
+        abbreviation: newSubjectData.abbreviation,
+        professor: newSubjectData.professor || null,
+        color: newSubjectData.color,
+        min_attendance_pct: minAttendancePct,
+      });
+
+      toast({
+        title: 'Cadeira criada',
+        description: `A cadeira "${newSubjectData.name}" foi criada com sucesso.`,
+      });
+
+      setNewSubjectData({
+        name: '',
+        abbreviation: '',
+        professor: '',
+        color: null,
+        minAttendancePct: '75',
+      });
+      setIsCreatingSubject(false);
+    } catch (error) {
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível criar a cadeira.',
+        variant: 'destructive',
+      });
     }
   };
 
-  const handleDelete = async (subject: Subject) => {
+  const handleDeleteSubject = async (subjectId: string, subjectName: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+
     const confirmed = await confirm({
-      title: t.confirmTitle,
-      description: t.confirmBody(subject.name),
-      confirmLabel: t.remove,
+      title: 'Eliminar cadeira',
+      description: `Tens a certeza que queres eliminar a cadeira "${subjectName}"? Esta ação não pode ser revertida.`,
+      confirmLabel: 'Eliminar',
       destructive: true,
     });
     if (!confirmed) return;
 
     try {
-      await deleteSubject.mutateAsync(subject.id);
-      toast({ title: t.removed, description: subject.name });
-    } catch (err) {
-      logger.error('Erro ao eliminar cadeira', err);
-      toast({ title: t.removeFailed, description: t.tryAgain, variant: 'destructive' });
+      await deleteSubject.mutateAsync(subjectId);
+      toast({
+        title: 'Cadeira eliminada',
+        description: `A cadeira "${subjectName}" foi eliminada com sucesso.`,
+      });
+    } catch {
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível eliminar a cadeira.',
+        variant: 'destructive',
+      });
     }
   };
 
-  const total = subjects?.length ?? 0;
+  const handleEditSubject = (subject: Subject, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingSubject(subject);
+    setEditSubjectData({
+      name: subject.name,
+      abbreviation: subject.abbreviation || '',
+      professor: subject.professor || '',
+      room: subject.room || '',
+      color: subject.color || null,
+      minAttendancePct: String(subject.min_attendance_pct ?? 75),
+    });
+  };
 
-  let content;
+  const handleSaveSubject = async () => {
+    if (!editingSubject) return;
+
+    // A criação já exigia isto; a edição deixava gravar uma cadeira sem nome.
+    if (!editSubjectData.name.trim() || !editSubjectData.abbreviation.trim()) {
+      toast({
+        title: 'Erro',
+        description: 'Nome e abreviatura são obrigatórios.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const minAttendancePct = parseMinAttendancePct(editSubjectData.minAttendancePct);
+    if (minAttendancePct === null) {
+      toast({
+        title: 'Erro',
+        description: 'A percentagem mínima de presenças deve ser um número entre 0 e 100.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      await updateSubject.mutateAsync({
+        id: editingSubject.id,
+        updates: {
+          name: editSubjectData.name,
+          abbreviation: editSubjectData.abbreviation,
+          professor: editSubjectData.professor || null,
+          room: editSubjectData.room || null,
+          color: editSubjectData.color || null,
+          min_attendance_pct: minAttendancePct,
+        },
+      });
+      toast({
+        title: 'Cadeira atualizada',
+        description: 'As informações foram guardadas com sucesso.',
+      });
+      setEditingSubject(null);
+    } catch {
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível atualizar a cadeira.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   if (isLoading) {
-    content = (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-[148px] rounded-xl" />
-        ))}
-      </div>
-    );
-  } else if (error) {
-    content = (
-      <LoadError
-        title={t.errorTitle}
-        description={t.errorBody}
-        retryLabel={t.retry}
-        onRetry={() => queryClient.invalidateQueries({ queryKey: ['subjects'] })}
-      />
-    );
-  } else if (total === 0) {
-    content = (
-      <div className="rounded-xl border border-dashed border-input">
-        <EmptyState icon={BookOpen} title={t.emptyTitle} description={t.emptyBody} action={{ label: t.emptyAction, onClick: openCreate, icon: Plus }} />
-      </div>
-    );
-  } else if (filteredSubjects.length === 0) {
-    content = (
-      <div className="rounded-xl border border-dashed border-input">
-        <EmptyState icon={SearchX} title={t.noResultsTitle} description={t.noResultsBody}>
-          <Button onClick={() => setSearchQuery('')}>{t.clearSearch}</Button>
-        </EmptyState>
-      </div>
-    );
-  } else {
-    content = (
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filteredSubjects.map((subject) => (
-          <li
-            key={subject.id}
-            draggable={!query}
-            onDragStart={(event) => {
-              setDraggedId(subject.id);
-              event.dataTransfer.effectAllowed = 'move';
-            }}
-            onDragOver={(event) => handleDragOver(event, subject.id)}
-            onDragEnd={handleDragEnd}
-            className={cn(
-              'group relative rounded-xl border border-border bg-card p-4 transition-[border-color,box-shadow,opacity] duration-150 hover:border-foreground/25 hover:shadow-soft focus-within:border-foreground/40',
-              draggedId === subject.id && 'opacity-40',
-            )}
-          >
-            <div className="flex items-start gap-3">
-              <span
-                aria-hidden
-                className="flex h-11 min-w-11 items-center justify-center rounded-lg px-2 text-[13px] font-bold tracking-tight"
-                style={subjectTileStyle(subject)}
-              >
-                {subjectShortName(subject)}
-              </span>
-              <div className="min-w-0 flex-1 pr-8">
-                <h2 className="font-sans text-[15px] font-semibold leading-snug tracking-normal text-foreground">
-                  {/* A ligação cobre o cartão inteiro; o menu fica por cima. */}
-                  <Link to={`/cadeiras/${subject.slug}`} className="line-clamp-2 outline-none after:absolute after:inset-0 after:rounded-xl">
-                    {subject.name}
-                  </Link>
-                </h2>
-                <p className="mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-muted-foreground">
-                  <User className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span className="truncate">{subject.professor || t.noProfessor}</span>
-                </p>
-              </div>
-            </div>
-
-            <SubjectCardStats subjectId={subject.id} t={t} lang={language} />
-
-            <div className="absolute right-2 top-2 z-10 flex items-center">
-              {!query && (
-                <GripVertical
-                  aria-label={t.reorder}
-                  className="hidden h-4 w-4 cursor-grab text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 md:block"
-                />
-              )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t.options(subject.name)}
-                    className="h-8 w-8 text-muted-foreground md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100 md:data-[state=open]:opacity-100"
-                  >
-                    <MoreVertical />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => openEdit(subject)}>
-                    <Pencil className="mr-2 h-4 w-4" />
-                    {t.edit}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => handleDelete(subject)} className="text-destructive focus:text-destructive">
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    {t.remove}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </li>
-        ))}
-      </ul>
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-64">
+          <p className="text-muted-foreground">A carregar...</p>
+        </div>
+      </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout>
-      <PageHeader
-        title={t.title}
-        description={!isLoading && !error && total > 0 ? t.count(total) : undefined}
-        actions={
-          <>
-            {total > 0 && (
-              <div className="relative min-w-0 flex-1 sm:flex-none">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <SubjectsHero />
+      <div className="space-y-4 animate-fade-in">
+        {/* Info bar with count and actions */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{subjects?.length || 0}</span>
+            <span>{language === 'pt' ? (subjects?.length === 1 ? 'cadeira' : 'cadeiras') : (subjects?.length === 1 ? 'subject' : 'subjects')}</span>
+            {searchQuery && (
+              <>
+                <span>•</span>
+                <span>{filteredSubjects.length} {language === 'pt' ? 'resultados' : 'results'}</span>
+              </>
+            )}
+          </div>
+          <div className="flex items-center gap-2 sm:ml-auto">
+            <div className="relative flex-1 sm:flex-none">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={language === 'pt' ? 'Pesquisar...' : 'Search...'}
+                className="pl-9 w-full sm:w-56"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <Button onClick={() => setIsCreatingSubject(true)} className="shrink-0">
+              <Plus className="h-4 w-4 mr-2" />
+              {language === 'pt' ? 'Nova Cadeira' : 'New Subject'}
+            </Button>
+          </div>
+        </div>
+
+        {filteredSubjects.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredSubjects.map((subject, index) => {
+              const subjectColor = subject.color || themeColor;
+              return (
+              <Card
+                key={subject.id}
+                draggable
+                onDragStart={(e) => handleSubjectDragStart(e, subject.id)}
+                onDragOver={(e) => handleSubjectDragOver(e, subject.id)}
+                onDragEnd={handleSubjectDragEnd}
+                className="p-4 group animate-fade-in transition-[box-shadow,background-color,border-color,transform] duration-200 ease-out hover:shadow-md hover:bg-muted hover:-translate-y-0.5"
+                style={{
+                  animationDelay: `${index * 30}ms`,
+                  animationFillMode: 'backwards',
+                  borderLeft: `3px solid ${subjectColor}`,
+                  opacity: draggedId === subject.id ? 0.4 : 1,
+                }}
+                onClick={() => navigate(`/cadeiras/${subject.slug}`)}
+              >
+                <div className="flex items-start gap-3">
+                  <GripVertical className="h-4 w-4 shrink-0 mt-1 text-muted-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab" onClick={e => e.stopPropagation()} />
+                  <div
+                    className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 group-hover:scale-110 bg-secondary text-muted-foreground"
+                  >
+                    {(subject.abbreviation || subject.name).substring(0, 3).toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold truncate">{subject.name}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {subject.professor || <span className="italic opacity-60">Por preencher</span>}
+                    </p>
+                    <SubjectCardStats subjectId={subject.id} />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={(e) => handleEditSubject(subject, e)}>
+                          <Edit className="mr-2 h-4 w-4" />
+                          Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={(e) => handleDeleteSubject(subject.id, subject.name, e)}
+                          className="text-destructive"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Eliminar
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <ChevronRight className="h-5 w-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
+                  </div>
+                </div>
+              </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <Card className="p-12 text-center animate-fade-in">
+            <Folder className="h-16 w-16 mx-auto text-muted-foreground/30 mb-4 animate-bounce-in" />
+            <p className="text-muted-foreground mb-2">
+              {searchQuery
+                ? 'Nenhuma cadeira encontrada'
+                : 'Ainda não tens cadeiras'}
+            </p>
+            <p className="text-sm text-muted-foreground/70 mb-4">
+              {searchQuery
+                ? 'Tenta outro termo de pesquisa'
+                : 'Cria a tua primeira cadeira para começar'}
+            </p>
+            {!searchQuery && (
+              <Button onClick={() => setIsCreatingSubject(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                Criar primeira cadeira
+              </Button>
+            )}
+          </Card>
+        )}
+
+        {/* Dialog for creating new subject */}
+        <Dialog open={isCreatingSubject} onOpenChange={setIsCreatingSubject}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Nova Cadeira</DialogTitle>
+              <DialogDescription>
+                Adiciona uma nova cadeira ao teu perfil.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="subject-name">Nome da cadeira *</Label>
                 <Input
-                  type="search"
-                  aria-label={t.search}
-                  placeholder={t.search}
-                  className="h-9 w-full pl-9 sm:w-56"
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
+                  id="subject-name"
+                  value={newSubjectData.name}
+                  onChange={(e) => setNewSubjectData({ ...newSubjectData, name: e.target.value })}
+                  placeholder="Ex: Análise Matemática I"
                 />
               </div>
-            )}
-            <Button variant="primary" onClick={openCreate} className="shrink-0">
-              <Plus />
-              {t.add}
-            </Button>
-          </>
-        }
-      />
+              <div>
+                <Label htmlFor="subject-abbr">Abreviatura *</Label>
+                <Input
+                  id="subject-abbr"
+                  value={newSubjectData.abbreviation}
+                  onChange={(e) => setNewSubjectData({ ...newSubjectData, abbreviation: e.target.value })}
+                  placeholder="Ex: AM1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="subject-professor">Professor</Label>
+                <Input
+                  id="subject-professor"
+                  value={newSubjectData.professor}
+                  onChange={(e) => setNewSubjectData({ ...newSubjectData, professor: e.target.value })}
+                  placeholder="Ex: Dr. João Silva"
+                />
+              </div>
+              <div>
+                <Label htmlFor="subject-min-attendance">Percentagem mínima de presenças</Label>
+                <Input
+                  id="subject-min-attendance"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  value={newSubjectData.minAttendancePct}
+                  onChange={(e) => setNewSubjectData({ ...newSubjectData, minAttendancePct: e.target.value })}
+                  placeholder="Ex: 75"
+                />
+              </div>
+              <div>
+                <Label>Cor</Label>
+                <p className="text-xs text-muted-foreground mt-1 mb-2">
+                  {newSubjectData.color ? 'Cor personalizada' : 'Cor do tema (adapta-se ao tema atual)'}
+                </p>
+                <div className="space-y-2">
+                  <ColorPicker
+                    value={newSubjectData.color || themeColor}
+                    onChange={(color) => setNewSubjectData({ ...newSubjectData, color })}
+                  />
+                  {newSubjectData.color && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => setNewSubjectData({ ...newSubjectData, color: null })}
+                    >
+                      Usar cor do tema
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <Button onClick={handleCreateSubject} className="w-full" disabled={createSubject.isPending}>
+                Criar Cadeira
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
-      {content}
-
-      <SubjectFormDialog open={formOpen} onOpenChange={setFormOpen} subject={editingSubject} onSubmit={handleSubmit} language={language} />
+        {/* Dialog for editing subject */}
+        <Dialog open={!!editingSubject} onOpenChange={(open) => !open && setEditingSubject(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Editar Cadeira</DialogTitle>
+              <DialogDescription>
+                Atualiza as informações da cadeira.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="edit-subject-name">Nome da cadeira *</Label>
+                <Input
+                  id="edit-subject-name"
+                  value={editSubjectData.name}
+                  onChange={(e) => setEditSubjectData({ ...editSubjectData, name: e.target.value })}
+                  placeholder="Ex: Análise Matemática I"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-subject-abbr">Abreviatura *</Label>
+                <Input
+                  id="edit-subject-abbr"
+                  value={editSubjectData.abbreviation}
+                  onChange={(e) => setEditSubjectData({ ...editSubjectData, abbreviation: e.target.value })}
+                  placeholder="Ex: AM1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-subject-professor">Professor</Label>
+                <Input
+                  id="edit-subject-professor"
+                  value={editSubjectData.professor}
+                  onChange={(e) => setEditSubjectData({ ...editSubjectData, professor: e.target.value })}
+                  placeholder="Ex: Dr. João Silva"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-subject-room">Sala</Label>
+                <Input
+                  id="edit-subject-room"
+                  value={editSubjectData.room}
+                  onChange={(e) => setEditSubjectData({ ...editSubjectData, room: e.target.value })}
+                  placeholder="Ex: A2.01"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-subject-min-attendance">Percentagem mínima de presenças</Label>
+                <Input
+                  id="edit-subject-min-attendance"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  value={editSubjectData.minAttendancePct}
+                  onChange={(e) => setEditSubjectData({ ...editSubjectData, minAttendancePct: e.target.value })}
+                  placeholder="Ex: 75"
+                />
+              </div>
+              <div>
+                <Label>Cor</Label>
+                <p className="text-xs text-muted-foreground mt-1 mb-2">
+                  {editSubjectData.color ? 'Cor personalizada' : 'Cor do tema (adapta-se ao tema atual)'}
+                </p>
+                <div className="space-y-2">
+                  <ColorPicker
+                    value={editSubjectData.color || themeColor}
+                    onChange={(color) => setEditSubjectData({ ...editSubjectData, color })}
+                  />
+                  {editSubjectData.color && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => setEditSubjectData({ ...editSubjectData, color: null })}
+                    >
+                      Usar cor do tema
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <Button onClick={handleSaveSubject} className="w-full" disabled={updateSubject.isPending}>
+                Guardar Alterações
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
       {confirmDialogJsx}
     </DashboardLayout>
   );

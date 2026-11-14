@@ -28,7 +28,6 @@ import {
 } from 'lucide-react';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { cn } from '@/lib/utils';
-import { subjectColor } from '@/lib/subject-color';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
 
@@ -37,14 +36,14 @@ import { format, parseISO } from 'date-fns';
 const normalize = (g: Grade) => (g.grade / (g.max_grade || 20)) * 20;
 
 const gradeColor = (n: number) =>
-  n >= 14 ? 'hsl(var(--success))' :
-  n >= 9.5 ? 'hsl(var(--foreground))' :
+  n >= 14 ? 'hsl(var(--primary))' :
+  n >= 10 ? 'hsl(var(--warning))' :
   'hsl(var(--destructive))';
 
 const gradeLabel = (n: number, lang: string) => {
   if (n >= 16) return lang === 'pt' ? 'Excelente' : 'Excellent';
   if (n >= 14) return lang === 'pt' ? 'Bom' : 'Good';
-  if (n >= 9.5) return lang === 'pt' ? 'Suficiente' : 'Pass';
+  if (n >= 10) return lang === 'pt' ? 'Suficiente' : 'Pass';
   return lang === 'pt' ? 'Reprovado' : 'Fail';
 };
 
@@ -178,7 +177,7 @@ function GradeDialog({ open, onOpenChange, editing, subjects, exams, assignments
 
           {hasImportOptions && (
             <div className="p-3 rounded-xl bg-secondary/40 border border-border/40 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                 <Link2 className="h-3 w-3" />
                 {pt ? 'Importar de exame ou trabalho' : 'Import from exam or assignment'}
               </div>
@@ -190,7 +189,7 @@ function GradeDialog({ open, onOpenChange, editing, subjects, exams, assignments
                   <SelectItem value="none">{pt ? 'Sem ligação' : 'No link'}</SelectItem>
                   {exams.length > 0 && (
                     <>
-                      <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+                      <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
                         {pt ? 'Exames' : 'Exams'}
                       </div>
                       {exams.map(e => (
@@ -202,7 +201,7 @@ function GradeDialog({ open, onOpenChange, editing, subjects, exams, assignments
                   )}
                   {assignments.length > 0 && (
                     <>
-                      <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+                      <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
                         {pt ? 'Trabalhos' : 'Assignments'}
                       </div>
                       {assignments.map(a => (
@@ -265,7 +264,7 @@ function GradeDialog({ open, onOpenChange, editing, subjects, exams, assignments
           </div>
           <div className="flex gap-2 justify-end pt-1">
             <Button variant="ghost" onClick={() => onOpenChange(false)}>{pt ? 'Cancelar' : 'Cancel'}</Button>
-            <Button variant="primary" onClick={handleSave}>{editing ? (pt ? 'Guardar' : 'Save') : (pt ? 'Adicionar' : 'Add')}</Button>
+            <Button onClick={handleSave}>{editing ? (pt ? 'Guardar' : 'Save') : (pt ? 'Adicionar' : 'Add')}</Button>
           </div>
         </div>
       </DialogContent>
@@ -308,7 +307,6 @@ export default function Grades() {
       .map(s => ({
         id: s.id,
         name: s.abbreviation || s.name,
-        color: subjectColor(s),
         avg: gradesService.calculateWeightedAverage(gradesBySubject[s.id]) ?? 0,
       }))
       .sort((a, b) => b.avg - a.avg),
@@ -323,8 +321,8 @@ export default function Grades() {
     [subjects, subjectsWithGrades]);
 
   const excellent = grades.filter(g => normalize(g) >= 16).length;
-  const approved  = grades.filter(g => { const n = normalize(g); return n >= 9.5 && n < 16; }).length;
-  const failed    = grades.filter(g => normalize(g) < 9.5).length;
+  const approved  = grades.filter(g => { const n = normalize(g); return n >= 10 && n < 16; }).length;
+  const failed    = grades.filter(g => normalize(g) < 10).length;
 
   const filteredGrades = useMemo(() => {
     const list = filterSubject === 'all' ? grades : grades.filter(g => g.subject_id === filterSubject);
@@ -367,17 +365,17 @@ export default function Grades() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 animate-fade-in px-4 sm:px-8 py-6 sm:py-8">
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-[28px] font-semibold leading-[1.1] sm:text-[34px]">{pt ? 'Notas' : 'Grades'}</h1>
+            <h1 className="text-2xl font-semibold text-foreground">{pt ? 'Notas' : 'Grades'}</h1>
             <p className="text-sm text-muted-foreground mt-0.5">
               {pt ? 'Acompanha o teu desempenho académico' : 'Track your academic performance'}
             </p>
           </div>
-          <Button variant="primary" onClick={openAdd} size="sm" className="gap-2 self-start sm:self-auto">
+          <Button onClick={openAdd} size="sm" className="gap-2 self-start sm:self-auto">
             <Plus className="h-4 w-4" />
             {pt ? 'Adicionar avaliação' : 'Add evaluation'}
           </Button>
@@ -410,9 +408,9 @@ export default function Grades() {
         {grades.length === 0 ? (
           <Card className="flex flex-col items-center justify-center py-20 text-center">
             <div className="w-16 h-16 rounded-2xl bg-secondary/60 flex items-center justify-center mb-4">
-              <GraduationCap className="h-8 w-8 text-muted-foreground" />
+              <GraduationCap className="h-8 w-8 text-muted-foreground/40" />
             </div>
-            <h3 className="font-semibold text-foreground mb-1">{pt ? 'Sem avaliações' : 'No evaluations'}</h3>
+            <h3 className="font-semibold text-foreground/80 mb-1">{pt ? 'Sem avaliações' : 'No evaluations'}</h3>
             <p className="text-sm text-muted-foreground mb-5 max-w-xs">
               {pt ? 'Regista as tuas notas para acompanhar o desempenho.' : 'Record your grades to track performance.'}
             </p>
@@ -427,7 +425,7 @@ export default function Grades() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {subjectAvgs.length > 0 && (
                 <Card className="p-5 lg:col-span-2">
-                  <p className="text-xs font-medium text-muted-foreground mb-4">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-4">
                     {pt ? 'Média por cadeira' : 'Average per subject'}
                   </p>
                   <ResponsiveContainer width="100%" height={chartHeight}>
@@ -444,7 +442,8 @@ export default function Grades() {
                       <Bar dataKey="avg" radius={[0, 4, 4, 0]} maxBarSize={22}>
                         {subjectAvgs.map(entry => (
                           <Cell key={entry.id}
-                            fill={entry.color} />
+                            fill={gradeColor(entry.avg)} fillOpacity={0.18 + (entry.avg / 20) * 0.62}
+                            stroke={gradeColor(entry.avg)} strokeWidth={1.5} strokeOpacity={0.7} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -455,7 +454,7 @@ export default function Grades() {
               <div className={cn("flex flex-col gap-4", subjectAvgs.length === 0 && "lg:col-span-3")}>
                 <Card className="p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs font-medium text-muted-foreground">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       {pt ? 'Progresso ECTS' : 'ECTS Progress'}
                     </p>
                     <span className="text-sm tabular-nums text-muted-foreground">{totalEcts} / {TOTAL_ECTS}</span>
@@ -470,12 +469,12 @@ export default function Grades() {
                 </Card>
 
                 <Card className="p-5 flex-1">
-                  <p className="text-xs font-medium text-muted-foreground mb-4">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-4">
                     {pt ? 'Distribuição' : 'Distribution'}
                   </p>
                   <div className="flex gap-2 h-16">
                     {[
-                      { label: pt ? 'Excelente' : 'Excellent', count: excellent, color: 'hsl(var(--success))' },
+                      { label: pt ? 'Excelente' : 'Excellent', count: excellent, color: 'hsl(var(--primary))' },
                       { label: pt ? 'Aprovado' : 'Pass', count: approved, color: 'hsl(var(--warning))' },
                       { label: pt ? 'Reprovado' : 'Fail', count: failed, color: 'hsl(var(--destructive))' },
                     ].filter(d => d.count > 0).map(d => (
@@ -495,7 +494,7 @@ export default function Grades() {
             {/* Grades list */}
             <div>
               <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between mb-3">
-                <p className="text-xs font-medium text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                   {pt ? 'Avaliações' : 'Evaluations'}
                 </p>
                 <div className="flex flex-wrap gap-2 items-center">
@@ -583,7 +582,7 @@ export default function Grades() {
                           </span>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100 transition-opacity">
+                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>

@@ -2,7 +2,6 @@ import { ReactNode, useState, useCallback, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { AppSidebar, SIDEBAR_DEFAULT_WIDTH } from "./AppSidebar";
 import { AppHeader } from "./AppHeader";
-import { MobileTabBar } from "./MobileTabBar";
 import { SectionErrorBoundary } from "@/components/error";
 
 interface DashboardLayoutProps {
@@ -64,17 +63,16 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         onMobileOpenChange={setMobileSidebarOpen}
       />
       <div
-        className="transition-[margin-left] duration-200 ease-out"
+        className="transition-[margin-left] duration-300"
         style={{ marginLeft: isMobile ? 0 : (sidebarCollapsed ? 64 : sidebarWidth) }}
       >
-        <AppHeader />
-        <main key={location.pathname} className="mx-auto w-full max-w-[1240px] px-4 pb-28 pt-6 md:px-8 md:pb-12 md:pt-8">
+        <AppHeader onMenuClick={() => setMobileSidebarOpen(true)} />
+        <main key={location.pathname} className="p-4 md:p-6 animate-fade-in">
           <SectionErrorBoundary sectionName="Conteúdo">
             {children}
           </SectionErrorBoundary>
         </main>
       </div>
-      {isMobile && <MobileTabBar onMoreClick={() => setMobileSidebarOpen(true)} />}
     </div>
   );
 }

@@ -31,8 +31,6 @@ vi.mock('@/hooks/useLanguage', () => ({
         'nav.admin': 'Admin',
         'nav.academic': 'Académico',
         'nav.system': 'Sistema',
-        'nav.signOut': 'Sair',
-        'nav.reportBug': 'Reportar um problema',
       };
       return translations[key] || key;
     },

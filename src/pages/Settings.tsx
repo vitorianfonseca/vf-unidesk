@@ -154,7 +154,7 @@ export default function Settings() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
         {returnTo && (
           <button
             onClick={() => navigate(returnTo)}
@@ -235,7 +235,7 @@ export default function Settings() {
                   ) : (
                     institutionsByType && Object.entries(institutionsByType).map(([type, list]) => (
                       <div key={type}>
-                        <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+                        <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                           {type}
                         </div>
                         {list.map((inst) => (
@@ -492,7 +492,7 @@ export default function Settings() {
 
             {/* Custom color picker — shown only when custom theme is active */}
             {colorTheme === 'custom' && (
-              <div className="pt-1">
+              <div className="pt-1 animate-fade-in">
                 <ColorPicker
                   value={customColor}
                   onChange={setCustomColor}
@@ -504,12 +504,12 @@ export default function Settings() {
 
         {/* Bottom row: auto-save indicator + redo onboarding */}
         <div className="flex items-center justify-between pt-2 pb-4">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground/50">
             {saving ? 'A guardar...' : 'Guardado automaticamente'}
           </p>
           <button
             onClick={handleRedoOnboarding}
-            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-muted-foreground transition-colors"
+            className="flex items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
           >
             <GraduationCap className="h-3.5 w-3.5" />
             Configuração inicial

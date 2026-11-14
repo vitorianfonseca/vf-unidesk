@@ -51,7 +51,7 @@ type AssignmentFormState = {
 const emptyAssignmentForm: AssignmentFormState = { title: '', description: '', due_date: '', priority: 'medium' };
 
 function daysUntilColor(days: number) {
-  if (days < 0) return 'hsl(var(--destructive))';
+  if (days < 0) return 'hsl(var(--muted-foreground))';
   if (days <= 3) return 'hsl(var(--destructive))';
   if (days <= 7) return 'hsl(var(--warning))';
   return 'hsl(var(--muted-foreground))';
@@ -264,10 +264,10 @@ export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
           <div className="flex flex-col items-center justify-center py-16 text-center max-w-sm mx-auto modern-empty-state">
             <div className="modern-empty-editor-icon mb-5">
               <div className="w-20 h-20 rounded-2xl bg-secondary/60 flex items-center justify-center mx-auto modern-empty-icon">
-                <FileText className="h-10 w-10 text-muted-foreground" />
+                <FileText className="h-10 w-10 text-muted-foreground/30" />
               </div>
             </div>
-            <h3 className="text-lg font-semibold text-foreground mb-2">
+            <h3 className="text-lg font-semibold text-foreground/80 mb-2">
               {pt ? 'Sem exames ou trabalhos' : 'No exams or assignments'}
             </h3>
             <p className="text-sm text-muted-foreground mb-6">
@@ -330,7 +330,7 @@ export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
                         </span>
                       )}
                       {assignment?.status === 'in_progress' && (
-                        <span className="text-primary-ink font-medium">{pt ? 'Em progresso' : 'In progress'}</span>
+                        <span className="text-primary font-medium">{pt ? 'Em progresso' : 'In progress'}</span>
                       )}
                     </div>
                   </div>
@@ -343,11 +343,11 @@ export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
                       {daysLabel(days, pt)}
                     </span>
                   )}
-                  {done && <CheckCircle2 className="h-4 w-4 text-muted-foreground shrink-0" />}
+                  {done && <CheckCircle2 className="h-4 w-4 text-muted-foreground/40 shrink-0" />}
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100 transition-opacity shrink-0">
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>

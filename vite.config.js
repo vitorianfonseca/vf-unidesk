@@ -20,8 +20,8 @@ export default defineConfig(() => ({
         name: 'Unidesk',
         short_name: 'Unidesk',
         description: 'Plataforma académica para estudantes universitários',
-        theme_color: '#D7EB3C',
-        background_color: '#F6F7F2',
+        theme_color: '#d5e806',
+        background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
         scope: '/',
@@ -50,7 +50,7 @@ export default defineConfig(() => ({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // Só o núcleo vai para a cache de instalação. O editor, o leitor de PDF e as
         // gramáticas de código (mais de 10 MB) ficam em cache à medida que são usados.
-        globPatterns: ['index.html', '**/*.{js,css,ico,png,svg}', 'assets/*-latin-*.woff2'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         globIgnores: ['assets/sob-pedido/**', 'assets/BlockEditor-*.css', 'assets/PDFViewer-*.css', 'pdf.worker.min.mjs'],
         runtimeCaching: [
           {

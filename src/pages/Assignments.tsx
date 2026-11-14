@@ -46,7 +46,7 @@ type FilterTab = 'all' | 'exams' | 'assignments' | 'completed';
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function daysUntilColor(days: number) {
-  if (days < 0) return 'hsl(var(--destructive))';
+  if (days < 0) return 'hsl(var(--muted-foreground))';
   if (days <= 3) return 'hsl(var(--destructive))';
   if (days <= 7) return 'hsl(var(--warning))';
   return 'hsl(var(--muted-foreground))';
@@ -316,13 +316,13 @@ export default function Assignments() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 animate-fade-in px-4 sm:px-8 py-6 sm:py-8">
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-[28px] font-semibold leading-[1.1] sm:text-[34px]">
-              {pt ? 'Exames e trabalhos' : 'Exams and assignments'}
+            <h1 className="text-2xl font-semibold text-foreground">
+              {pt ? 'Exames & Trabalhos' : 'Exams & Assignments'}
             </h1>
             <p className="text-sm text-muted-foreground mt-0.5">
               {pt ? 'Datas, prazos e o que está por fazer' : "Dates, deadlines and what's left to do"}
@@ -333,7 +333,7 @@ export default function Assignments() {
               <GraduationCap className="h-4 w-4" />
               {pt ? 'Exame' : 'Exam'}
             </Button>
-            <Button variant="primary" size="sm" onClick={openNewAssignment} className="gap-1.5">
+            <Button size="sm" onClick={openNewAssignment} className="gap-1.5">
               <Plus className="h-4 w-4" />
               {pt ? 'Trabalho' : 'Assignment'}
             </Button>
@@ -385,9 +385,9 @@ export default function Assignments() {
           {filteredItems.length === 0 ? (
             <Card className="flex flex-col items-center justify-center py-16 text-center">
               <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center mb-4">
-                <FileText className="h-7 w-7 text-muted-foreground" />
+                <FileText className="h-7 w-7 text-muted-foreground/40" />
               </div>
-              <p className="font-medium text-foreground mb-1">{pt ? 'Nada por aqui' : 'Nothing here'}</p>
+              <p className="font-medium text-foreground/80 mb-1">{pt ? 'Nada por aqui' : 'Nothing here'}</p>
               <p className="text-sm text-muted-foreground">
                 {pt ? 'Adiciona um exame ou trabalho para começar.' : 'Add an exam or assignment to get started.'}
               </p>
@@ -478,7 +478,7 @@ export default function Assignments() {
                           </span>
                         )}
                         {assignment?.status === 'in_progress' && (
-                          <span className="text-primary-ink font-medium">{pt ? 'Em progresso' : 'In progress'}</span>
+                          <span className="text-primary font-medium">{pt ? 'Em progresso' : 'In progress'}</span>
                         )}
                       </div>
                     </div>
@@ -500,7 +500,7 @@ export default function Assignments() {
 
                     {/* Done indicator */}
                     {done && (
-                      <CheckCircle2 className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-muted-foreground/40 shrink-0" />
                     )}
 
                     {/* Actions */}
@@ -508,7 +508,7 @@ export default function Assignments() {
                       <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost" size="sm"
-                          className="h-7 w-7 p-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100 transition-opacity shrink-0"
+                          className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
@@ -666,7 +666,7 @@ export default function Assignments() {
 
             <div className="flex gap-2 justify-end pt-2">
               <Button type="button" variant="ghost" onClick={() => setExamDialogOpen(false)}>{pt ? 'Cancelar' : 'Cancel'}</Button>
-              <Button type="submit" variant="primary" disabled={createExamMutation.isPending || updateExamMutation.isPending}>
+              <Button type="submit" disabled={createExamMutation.isPending || updateExamMutation.isPending}>
                 {(createExamMutation.isPending || updateExamMutation.isPending) && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 {pt ? 'Guardar' : 'Save'}
               </Button>
@@ -747,7 +747,7 @@ export default function Assignments() {
 
             <div className="flex gap-2 justify-end pt-2">
               <Button variant="ghost" onClick={() => setAssignmentDialogOpen(false)}>{pt ? 'Cancelar' : 'Cancel'}</Button>
-              <Button variant="primary" onClick={saveAssignment} disabled={createAssignmentMutation.isPending || updateAssignmentMutation.isPending}>
+              <Button onClick={saveAssignment} disabled={createAssignmentMutation.isPending || updateAssignmentMutation.isPending}>
                 {(createAssignmentMutation.isPending || updateAssignmentMutation.isPending) && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 {pt ? 'Guardar' : 'Save'}
               </Button>

@@ -98,7 +98,7 @@ export function ManualSubjectsAdder({
               </div>
               <div className="flex items-center gap-2">
                 {savingId === s.name ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-primary-ink" />
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
                 ) : s.id ? (
                   <Check className="h-4 w-4 text-green-500" />
                 ) : (

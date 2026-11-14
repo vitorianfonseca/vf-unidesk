@@ -96,6 +96,7 @@ const Schedule = () => {
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [localEvents, setLocalEvents] = useState<ScheduleEvent[]>([]); // Only for non-persisted events
+  // As tarefas ficam guardadas neste dispositivo; antes perdiam-se ao recarregar a página.
   const [tasks, setTasksState] = useState<Task[]>(loadTasks);
   const setTasks = useCallback((next: Task[]) => {
     setTasksState(next);
@@ -120,11 +121,10 @@ const Schedule = () => {
         recurring: event.is_recurring || false,
         // `day` é a coluna do horário (0 = segunda), não o getDay() do JavaScript.
         day: event.is_recurring ? columnOfDate(startDate) : undefined,
-        color: getSubject(event.subject_id)?.color || undefined,
         isPersisted: true,
       };
     });
-  }, [academicEvents, getSubject]);
+  }, [academicEvents]);
 
   // Combined events: local (non-persisted) + persisted from database
   const events = useMemo(() => [...localEvents, ...persistedEvents], [localEvents, persistedEvents]);
@@ -746,8 +746,8 @@ const Schedule = () => {
       <div className="mb-4 sm:mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-[28px] font-semibold leading-[1.1] sm:text-[34px]">{t('schedule.title')}</h1>
-            <p className="mt-1.5 hidden text-[15px] text-muted-foreground sm:block">{t('schedule.subtitle')}</p>
+            <h1 className="text-2xl font-semibold text-foreground">{t('schedule.title')}</h1>
+            <p className="text-muted-foreground mt-1 hidden sm:block">{t('schedule.subtitle')}</p>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {/* View Toggle */}
@@ -797,9 +797,8 @@ const Schedule = () => {
             </Button>
 
             {/* Add Event Button */}
-            <Button variant="primary" onClick={() => openNewEventDialog()} className="px-3" aria-label={language === 'pt' ? 'Novo evento' : 'New event'}>
+            <Button onClick={() => openNewEventDialog()} size="icon">
               <Plus className="h-4 w-4" />
-              <span className="hidden lg:inline">{language === 'pt' ? 'Novo evento' : 'New event'}</span>
             </Button>
           </div>
         </div>

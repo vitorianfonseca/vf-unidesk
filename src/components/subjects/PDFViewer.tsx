@@ -402,7 +402,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
         >
           {/* Highlight action */}
           <button
-            className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-secondary transition-colors text-foreground hover:text-foreground text-xs font-medium"
+            className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-secondary transition-colors text-foreground/70 hover:text-foreground text-xs font-medium"
             onClick={() => applyPending('highlight', activeColor)}
             title="Realçar"
           >
@@ -410,7 +410,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
             Realçar
           </button>
           <button
-            className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-secondary transition-colors text-foreground hover:text-foreground text-xs font-medium"
+            className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-secondary transition-colors text-foreground/70 hover:text-foreground text-xs font-medium"
             onClick={() => applyPending('underline', activeColor)}
             title="Sublinhar"
           >
@@ -443,7 +443,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           </label>
           <div className="w-px h-4 bg-border/40" />
           <button
-            className="text-muted-foreground hover:text-foreground transition-colors"
+            className="text-muted-foreground/50 hover:text-foreground transition-colors"
             onClick={() => { window.getSelection()?.removeAllRanges(); setPendingSel(null); }}
           >
             <X className="h-3.5 w-3.5" />
@@ -458,7 +458,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           {/* Eraser */}
           <button
             className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
-              activeTool === 'pointer' ? "bg-primary/10 text-primary-ink" : "text-muted-foreground hover:text-foreground hover:bg-secondary")}
+              activeTool === 'pointer' ? "bg-primary/10 text-primary" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
             onClick={() => setActiveTool(prev => prev === 'pointer' ? null : 'pointer')}
             title="Apagar anotação"
           >
@@ -467,7 +467,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           {/* Highlight tool */}
           <button
             className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
-              activeTool === 'highlight' ? "bg-primary/10 text-primary-ink" : "text-muted-foreground hover:text-foreground hover:bg-secondary")}
+              activeTool === 'highlight' ? "bg-primary/10 text-primary" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
             onClick={() => setActiveTool(prev => prev === 'highlight' ? null : 'highlight')}
             title="Realçar texto"
           >
@@ -476,7 +476,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           {/* Underline tool */}
           <button
             className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
-              activeTool === 'underline' ? "bg-primary/10 text-primary-ink" : "text-muted-foreground hover:text-foreground hover:bg-secondary")}
+              activeTool === 'underline' ? "bg-primary/10 text-primary" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
             onClick={() => setActiveTool(prev => prev === 'underline' ? null : 'underline')}
             title="Sublinhar texto"
           >
@@ -485,7 +485,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           {/* Note tool */}
           <button
             className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
-              activeTool === 'note' ? "bg-primary/10 text-primary-ink" : "text-muted-foreground hover:text-foreground hover:bg-secondary")}
+              activeTool === 'note' ? "bg-primary/10 text-primary" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
             onClick={() => setActiveTool(prev => prev === 'note' ? null : 'note')}
             title="Adicionar nota"
           >
@@ -494,7 +494,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           <div className="w-4 h-px bg-border/40 my-0.5" />
           {/* Undo */}
           <button
-            className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
             onClick={undo}
             title="Desfazer (Ctrl+Z)"
           >
@@ -503,7 +503,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           {/* Clear all */}
           {annotations.length > 0 && (
             <button
-              className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors"
               onClick={() => mutateAnns(() => [])}
               title="Limpar todas as anotações"
             >
@@ -560,7 +560,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
             error={
               <div className="text-center py-8">
                 <p className="text-destructive text-sm">Erro ao carregar PDF</p>
-                <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary-ink underline mt-2 block">Abrir no browser</a>
+                <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline mt-2 block">Abrir no browser</a>
               </div>
             }
           >
@@ -629,7 +629,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
                             >
                               {activeTool === 'pointer' && ri === 0 && (
                                 <div className="absolute -top-5 left-0 hidden group-hover:flex">
-                                  <div className="h-4 px-1.5 bg-white rounded shadow border border-border/50 text-[10px] text-muted-foreground flex items-center gap-1 whitespace-nowrap">
+                                  <div className="h-4 px-1.5 bg-white rounded shadow border border-border/50 text-[10px] text-muted-foreground/60 flex items-center gap-1 whitespace-nowrap">
                                     <X className="h-2.5 w-2.5" /> apagar
                                   </div>
                                 </div>
@@ -656,7 +656,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
                             >
                               {activeTool === 'pointer' && ri === 0 && (
                                 <div className="absolute -top-5 left-0 hidden group-hover:flex">
-                                  <div className="h-4 px-1.5 bg-white rounded shadow border border-border/50 text-[10px] text-muted-foreground flex items-center gap-1 whitespace-nowrap">
+                                  <div className="h-4 px-1.5 bg-white rounded shadow border border-border/50 text-[10px] text-muted-foreground/60 flex items-center gap-1 whitespace-nowrap">
                                     <X className="h-2.5 w-2.5" /> apagar
                                   </div>
                                 </div>
@@ -698,7 +698,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
                                   style={{ zIndex: 30 }}
                                 >
                                   <button
-                                    className="absolute top-2.5 right-2.5 text-muted-foreground hover:text-destructive transition-colors"
+                                    className="absolute top-2.5 right-2.5 text-muted-foreground/40 hover:text-destructive transition-colors"
                                     onClick={() => deleteAnn(ann.id)}
                                     title="Apagar nota"
                                   >
@@ -735,14 +735,14 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
                             <div className="flex items-center gap-1.5">
                               <button
                                 className={cn("text-[11px] px-2.5 py-0.5 rounded-full border transition-colors",
-                                  noteFont === 'normal' ? "border-primary/60 bg-primary/10 text-primary-ink" : "border-border/40 text-muted-foreground hover:border-border")}
+                                  noteFont === 'normal' ? "border-primary/60 bg-primary/10 text-primary" : "border-border/40 text-muted-foreground/60 hover:border-border")}
                                 onClick={() => setNoteFont('normal')}
                               >
                                 Aa Normal
                               </button>
                               <button
                                 className={cn("px-2.5 py-0.5 rounded-full border transition-colors",
-                                  noteFont === 'handwritten' ? "border-primary/60 bg-primary/10 text-primary-ink" : "border-border/40 text-muted-foreground hover:border-border")}
+                                  noteFont === 'handwritten' ? "border-primary/60 bg-primary/10 text-primary" : "border-border/40 text-muted-foreground/60 hover:border-border")}
                                 style={{ fontFamily: "'Caveat', cursive", fontSize: '14px' }}
                                 onClick={() => setNoteFont('handwritten')}
                               >
@@ -775,7 +775,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
 
                           <textarea
                             autoFocus
-                            className="w-full border-none outline-none resize-none bg-transparent text-foreground placeholder:text-muted-foreground"
+                            className="w-full border-none outline-none resize-none bg-transparent text-foreground placeholder:text-muted-foreground/40"
                             style={{
                               fontFamily: noteFont === 'handwritten' ? "'Caveat', cursive" : 'inherit',
                               fontSize: noteFont === 'handwritten' ? '21px' : '15px',
@@ -792,7 +792,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
 
                           <div className="flex items-center justify-between pt-2 border-t border-border/30">
                             <button
-                              className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors"
+                              className="text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors"
                               onClick={() => setPendingNote(null)}
                             >
                               Cancelar
@@ -808,7 +808,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
                       </div>
                     )}
 
-                    <span className="absolute bottom-3 right-4 text-[11px] text-muted-foreground bg-card px-2.5 py-1 rounded-md font-medium z-10">
+                    <span className="absolute bottom-3 right-4 text-[11px] text-muted-foreground/70 bg-card px-2.5 py-1 rounded-md font-medium z-10">
                       {pageNum} / {numPages}
                     </span>
                   </div>
@@ -828,13 +828,13 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
             <div className="shrink-0 px-2 py-3 border-b border-border/30 flex items-center gap-2 min-w-[2rem]">
               <button
                 onClick={() => setShowThumbnails(v => !v)}
-                className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+                className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground/40 hover:text-foreground/70"
                 title={showThumbnails ? "Esconder miniaturas" : "Mostrar miniaturas"}
               >
                 {showThumbnails ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
               </button>
               <p className={cn(
-                "text-[11px] font-semibold text-muted-foreground flex-1 text-right whitespace-nowrap transition-opacity duration-200",
+                "text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50 flex-1 text-right whitespace-nowrap transition-opacity duration-200",
                 !showThumbnails ? "opacity-0" : "opacity-100"
               )}>
                 Miniaturas
@@ -849,7 +849,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
                     onClick={() => scrollAreaRef.current?.querySelector(`[data-page-number="${i + 1}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                   >
                     <Page pageNumber={i + 1} width={116} renderTextLayer={false} renderAnnotationLayer={false} />
-                    <span className="text-[10px] text-muted-foreground mt-1 font-medium">{i + 1}</span>
+                    <span className="text-[10px] text-muted-foreground/60 mt-1 font-medium">{i + 1}</span>
                   </button>
                 ))}
               </Document>

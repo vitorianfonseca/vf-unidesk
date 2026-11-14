@@ -102,7 +102,7 @@ export function EventDialog({
                 className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: `hsl(var(--event-${editingEvent.category}))` }}
               />
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                 {categoryLabel}
               </span>
               {editingEvent.classType && editingEvent.category === 'class' && (

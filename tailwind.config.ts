@@ -15,8 +15,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["DM Sans Variable", "DM Sans", "system-ui", "sans-serif"],
-        display: ["Bricolage Grotesque Variable", "DM Sans Variable", "system-ui", "sans-serif"],
+        sans: ["DM Sans", "system-ui", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -27,7 +26,6 @@ export default {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
-          ink: "hsl(var(--primary-ink))",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -117,17 +115,14 @@ export default {
         },
       },
       borderRadius: {
-        // 6 px controlos, 12 px cartões, 20 px superfícies grandes
-        sm: "0.25rem",
-        md: "var(--radius-control)",
-        lg: "0.5rem",
-        xl: "var(--radius)",
-        "2xl": "var(--radius-surface)",
+        lg: "var(--radius)",
+        md: "calc(var(--radius) - 2px)",
+        sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        subtle: "0 1px 0 0 hsl(var(--shadow-color) / 0.04)",
-        soft: "0 1px 2px hsl(var(--shadow-color) / 0.05), 0 4px 12px -6px hsl(var(--shadow-color) / 0.10)",
-        elevated: "0 2px 4px hsl(var(--shadow-color) / 0.06), 0 16px 32px -12px hsl(var(--shadow-color) / 0.22)",
+        subtle: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        soft: "0 2px 8px -2px rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.05)",
+        elevated: "0 4px 16px -4px rgb(0 0 0 / 0.12), 0 2px 4px -2px rgb(0 0 0 / 0.07)",
       },
       keyframes: {
         "accordion-down": {

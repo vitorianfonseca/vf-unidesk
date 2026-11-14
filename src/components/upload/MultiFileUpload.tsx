@@ -221,7 +221,7 @@ export function MultiFileUpload({
 
         <Upload className={cn(
           "h-10 w-10 mx-auto mb-3 transition-colors",
-          isDragActive ? "text-primary-ink" : "text-muted-foreground"
+          isDragActive ? "text-primary" : "text-muted-foreground"
         )} />
 
         <p className="text-sm font-medium">
@@ -284,7 +284,7 @@ export function MultiFileUpload({
 
                 <div className="flex items-center gap-1">
                   {fileItem.status === 'uploading' && (
-                    <Loader2 className="h-4 w-4 animate-spin text-primary-ink" />
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
                   )}
                   {fileItem.status === 'completed' && (
                     <Check className="h-4 w-4 text-green-500" />

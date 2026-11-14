@@ -10,7 +10,7 @@ const PlaceholderPage = () => {
     <DashboardLayout>
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
         <div className="p-4 rounded-full bg-primary/10 mb-6">
-          <Construction className="h-10 w-10 text-primary-ink" strokeWidth={1.5} />
+          <Construction className="h-10 w-10 text-primary" strokeWidth={1.5} />
         </div>
         <h1 className="text-2xl font-display font-semibold text-foreground mb-2">
           {pageName || "Página"}

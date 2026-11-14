@@ -523,7 +523,7 @@ export default function Admin() {
                       );
                     }
                     const cfg: Record<string, { label: string; cls: string }> = {
-                      open: { label: 'Aberto', cls: 'bg-primary/10 text-primary-ink border border-primary/30' },
+                      open: { label: 'Aberto', cls: 'bg-primary/10 text-primary border border-primary/30' },
                       considering: { label: 'Em consideração', cls: 'bg-violet-50 dark:bg-violet-900/20 text-violet-600 border border-violet-400/30' },
                       resolved: { label: 'Resolvido', cls: 'bg-muted/50 text-muted-foreground border border-muted-foreground/20' },
                       not_planned: { label: 'Não planeado', cls: 'bg-slate-50 dark:bg-slate-900/20 text-slate-500 border border-slate-300' },
@@ -568,14 +568,14 @@ export default function Admin() {
                             <ChevronDown className="h-3 w-3 text-muted-foreground -ml-5 pointer-events-none" />
                           </div>
                         </div>
-                        <p className="text-sm text-foreground leading-relaxed">{report.description}</p>
+                        <p className="text-sm text-foreground/80 leading-relaxed">{report.description}</p>
                         {imgs.length > 0 && (
                           <div className="flex flex-wrap gap-2">
                             {imgs.map((url, i) => (
                               <button
                                 key={i}
                                 onClick={() => setPreviewImageUrl(url)}
-                                className="flex items-center gap-1.5 text-xs text-primary-ink hover:underline"
+                                className="flex items-center gap-1.5 text-xs text-primary hover:underline"
                               >
                                 <ImageIcon className="h-3.5 w-3.5" />
                                 {imgs.length > 1 ? `Ver imagem ${i + 1}` : 'Ver imagem'}

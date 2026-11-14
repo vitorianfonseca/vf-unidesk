@@ -39,7 +39,7 @@ const env = Object.fromEntries(
 const SCREENS = [
   { name: 'hoje', path: '/' },
   { name: 'cadeiras', path: '/cadeiras' },
-  { name: 'cadeiras-nova', path: '/cadeiras', click: [/Nova cadeira|New course/] },
+  { name: 'cadeiras-nova', path: '/cadeiras', click: [/Nova cadeira|New subject/i] },
   { name: 'cadeira-notas', path: '/cadeiras/pa' },
   { name: 'cadeira-classificacoes', path: '/cadeiras/pa', tab: /Classificações|Grades/ },
   { name: 'cadeira-exames', path: '/cadeiras/pa', tab: /Exames/ },
@@ -61,6 +61,8 @@ const IGNORED_CONSOLE = [
   /\[vite\]/,
   /workbox|service worker/i,
   /sentry/i,
+  // A página 404 regista de propósito a rota em falta quando se está em desenvolvimento.
+  /404 Error: User attempted to access non-existent route/,
 ];
 
 fs.mkdirSync(outDir, { recursive: true });
