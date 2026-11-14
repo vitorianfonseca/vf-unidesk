@@ -7,8 +7,8 @@ const font = fs.readFileSync('node_modules/@fontsource/kolker-brush/files/kolker
 const html = (round) => `<style>
 @font-face { font-family: K; src: url(data:font/woff2;base64,${font}); }
 html, body { margin: 0; background: transparent; }
-div { width: 512px; height: 512px; background: #BCC11F; border-radius: ${round ? '50%' : '0'}; display: grid; place-items: center; }
-span { font: 430px/1 K; color: #241712; transform: translate(-6px, 18px) rotate(-6deg); }
+div { width: 512px; height: 512px; background: #BCC11F; border-radius: ${round ? '50%' : '0'}; position: relative; overflow: hidden; }
+span { position: absolute; left: 50%; top: 50%; font: 640px/1 K; color: #241712; transform: translate(-52%, -47%) rotate(-6deg); }
 </style><div><span>U</span></div>`;
 
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
