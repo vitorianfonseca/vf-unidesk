@@ -17,6 +17,15 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: (...a: unknown[]) => toastSuccess(...a) } }));
 
+// A caixa "Lembrar-me" (Radix) cria um ResizeObserver com `new`; o mock de
+// src/test/setup.ts é uma função de seta e não pode ser construído.
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+
 describe('Auth', () => {
   beforeEach(() => {
     // Só os mocks deste ficheiro: limpar todos estragava os de src/test/setup.ts.
