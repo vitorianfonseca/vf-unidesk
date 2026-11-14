@@ -226,7 +226,7 @@ export async function mockSupabase(page, { supabaseUrl, empty = false, offline =
     // ── Auth ────────────────────────────────────────────────────────────
     if (url.pathname.startsWith('/auth/v1/')) {
       const path = url.pathname.slice('/auth/v1/'.length);
-      if (path === 'user') return signedIn ? json(route, 200, session.user) : json(route, 401, { message: 'not authenticated' });
+      if (path === 'user' && method === 'GET') return signedIn ? json(route, 200, session.user) : json(route, 401, { message: 'not authenticated' });
       if (path === 'token') {
         const body = req.postDataJSON?.() ?? {};
         if (url.searchParams.get('grant_type') === 'password' && body.password === 'errada') {
@@ -235,6 +235,8 @@ export async function mockSupabase(page, { supabaseUrl, empty = false, offline =
         return json(route, 200, session);
       }
       if (path === 'signup') return json(route, 200, session);
+      if (path === 'recover') return json(route, 200, {});
+      if (path === 'user' && method === 'PUT') return json(route, 200, session.user);
       if (path === 'logout') return route.fulfill({ status: 204, headers: CORS });
       return json(route, 200, {});
     }

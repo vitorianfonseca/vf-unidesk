@@ -107,7 +107,7 @@ export function CoursesSection() {
           <BookOpen className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
           <h2 className="text-lg font-semibold text-foreground">{t('dashboard.enrolledCourses')}</h2>
         </div>
-        <a href="/cadeiras" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors group">
+        <a href="/cadeiras" onClick={(e) => { e.preventDefault(); navigate('/cadeiras'); }} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors group">
           {t('dashboard.viewAll')}
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
         </a>

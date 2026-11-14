@@ -17,7 +17,7 @@ import { Calendar, CalendarSync, ChevronLeft, ChevronRight, Download, Plus, Cale
 import { useState, useCallback, useEffect, useRef, DragEvent, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { format, startOfWeek, addDays, addWeeks, subWeeks, addMonths, subMonths, parseISO, differenceInDays } from "date-fns";
+import { format, startOfWeek, addDays, addWeeks, subWeeks, addMonths, subMonths, parseISO, differenceInCalendarDays } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -132,7 +132,7 @@ const Schedule = () => {
   // Convert exams and assignments to schedule events - optimized with separate memos
   const examEvents = useMemo((): ScheduleEvent[] => {
     return exams
-      .filter(exam => !exam.is_completed && differenceInDays(parseISO(exam.date), new Date()) >= 0)
+      .filter(exam => !exam.is_completed && differenceInCalendarDays(parseISO(exam.date), new Date()) >= 0)
       .map(exam => {
         const examDate = parseISO(exam.date);
         const subject = getSubject(exam.subject_id);

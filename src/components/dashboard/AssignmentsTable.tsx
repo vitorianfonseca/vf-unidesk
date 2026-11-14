@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useAssignments } from "@/hooks/use-assignments";
 import { useSubjects } from "@/hooks/use-subjects";
-import { format, differenceInDays, parseISO } from "date-fns";
+import { format, differenceInCalendarDays, parseISO } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { useNavigate } from "react-router-dom";
 import type { Assignment } from "@/types/subjects";
@@ -43,7 +43,7 @@ export function AssignmentsTable() {
 
   // Get upcoming assignments sorted by due date
   const upcomingAssignments = withDueDate
-    .filter(a => !a.is_completed && differenceInDays(parseISO(a.due_date), new Date()) >= 0)
+    .filter(a => !a.is_completed && differenceInCalendarDays(parseISO(a.due_date), new Date()) >= 0)
     .sort((a, b) => new Date(a.due_date).getTime() - new Date(b.due_date).getTime())
     .slice(0, 4);
 
@@ -78,7 +78,7 @@ export function AssignmentsTable() {
           <ClipboardList className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
           <h2 className="text-lg font-semibold text-foreground">{t('dashboard.assignments')}</h2>
         </div>
-        <a href="/trabalhos" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors group">
+        <a href="/trabalhos" onClick={(e) => { e.preventDefault(); navigate('/trabalhos'); }} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors group">
           {t('dashboard.viewAllMasc')}
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
         </a>
@@ -112,7 +112,7 @@ export function AssignmentsTable() {
               {displayAssignments.map((assignment, index) => {
                 const subject = getSubject(assignment.subject_id);
                 const dueDate = parseISO(assignment.due_date);
-                const daysUntilDue = differenceInDays(dueDate, new Date());
+                const daysUntilDue = differenceInCalendarDays(dueDate, new Date());
 
                 return (
                   <TableRow
@@ -147,7 +147,13 @@ export function AssignmentsTable() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <button className="p-1 rounded hover:bg-secondary transition-colors">
+                      <button
+                        type="button"
+                        aria-label="Abrir exames e trabalhos"
+                        title="Abrir exames e trabalhos"
+                        onClick={() => navigate('/trabalhos')}
+                        className="p-1 rounded hover:bg-secondary transition-colors"
+                      >
                         <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
                       </button>
                     </TableCell>

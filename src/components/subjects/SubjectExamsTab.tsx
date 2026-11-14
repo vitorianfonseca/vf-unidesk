@@ -3,7 +3,7 @@ import {
   GraduationCap, FileText, Plus, Clock, CheckCircle2,
   Trash2, Pencil, Calendar as CalendarIcon, MoreHorizontal, MapPin,
 } from 'lucide-react';
-import { format, differenceInDays, parseISO } from 'date-fns';
+import { format, differenceInCalendarDays, parseISO } from 'date-fns';
 import { pt as ptLocale, enUS } from 'date-fns/locale';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
@@ -184,7 +184,7 @@ export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
       title: assignmentForm.title.trim(),
       subject_id: subjectId,
       description: assignmentForm.description.trim() || null,
-      due_date: assignmentForm.due_date ? new Date(assignmentForm.due_date).toISOString() : null,
+      due_date: assignmentForm.due_date ? new Date(`${assignmentForm.due_date}T23:59:00`).toISOString() : null,
       priority: assignmentForm.priority,
       status: editingAssignment?.status ?? ('pending' as AssignmentStatus),
       grade: null,
@@ -277,7 +277,7 @@ export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
         ) : (
           <div className="space-y-1.5">
             {allItems.map(({ kind, item, date, done }) => {
-              const days = date ? differenceInDays(date, new Date()) : null;
+              const days = date ? differenceInCalendarDays(date, new Date()) : null;
               const isExam = kind === 'exam';
               const exam = isExam ? (item as Exam) : null;
               const assignment = !isExam ? (item as Assignment) : null;

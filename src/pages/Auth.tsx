@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,6 +31,10 @@ export default function Auth() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  // A ligação do email de recuperação traz `type=recovery` no endereço. Lê-se uma vez,
+  // ao abrir, antes de o Supabase limpar o endereço.
+  const [isRecovery, setIsRecovery] = useState(() => window.location.hash.includes('type=recovery'));
+  const [newPassword, setNewPassword] = useState('');
 
   const { user, signIn, signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
@@ -47,10 +52,57 @@ export default function Auth() {
   const currentForm = isLogin ? loginForm : signupForm;
 
   useEffect(() => {
-    if (user) {
+    // Em recuperação a pessoa já vem com sessão; fica aqui até escolher a password nova.
+    if (user && !isRecovery) {
       navigate('/');
     }
-  }, [user, navigate]);
+  }, [user, navigate, isRecovery]);
+
+  const handleForgotPassword = async () => {
+    const valid = await loginForm.trigger('email');
+    if (!valid) {
+      toast.error('Escreve o teu email primeiro, para sabermos para onde enviar a ligação.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(loginForm.getValues('email'), {
+        redirectTo: `${window.location.origin}/auth`,
+      });
+      if (error) {
+        toast.error(isNetworkError(error) ? NETWORK_MESSAGE : 'Não foi possível enviar o email de recuperação. Tenta outra vez.');
+      } else {
+        toast.success('Se existir uma conta com esse email, enviámos uma ligação para definires uma password nova.', { duration: 8000 });
+      }
+    } catch {
+      toast.error(NETWORK_MESSAGE);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSetNewPassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (newPassword.length < 6) {
+      toast.error('Password deve ter pelo menos 6 caracteres');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        toast.error(isNetworkError(error) ? NETWORK_MESSAGE : 'Não foi possível guardar a password. Pede uma nova ligação de recuperação.');
+      } else {
+        toast.success('Password alterada.');
+        setIsRecovery(false);
+        navigate('/');
+      }
+    } catch {
+      toast.error(NETWORK_MESSAGE);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const onSubmit = currentForm.handleSubmit(async (data) => {
     setLoading(true);
@@ -144,10 +196,41 @@ export default function Auth() {
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-foreground tracking-tight mb-2">Unidesk</h1>
           <p className="text-muted-foreground">
-            {isLogin ? 'Entra na tua conta' : 'Cria a tua conta'}
+            {isRecovery ? 'Escolhe uma password nova' : isLogin ? 'Entra na tua conta' : 'Cria a tua conta'}
           </p>
         </div>
 
+        {isRecovery ? (
+          <Card className="p-6 shadow-lg border-border/50">
+            <form onSubmit={handleSetNewPassword} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="new-password">Password nova</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="new-password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="••••••••"
+                    className="pl-10 pr-10"
+                    autoFocus
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? 'A processar...' : 'Guardar password'}
+              </Button>
+            </form>
+          </Card>
+        ) : (
         <Card className="p-6 shadow-lg border-border/50">
           <form onSubmit={onSubmit} className="space-y-4">
             {!isLogin && (
@@ -223,6 +306,7 @@ export default function Auth() {
             </div>
 
             {isLogin && (
+              <div className="flex items-center justify-between gap-2">
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="remember"
@@ -235,6 +319,15 @@ export default function Auth() {
                 >
                   Lembrar-me
                 </label>
+              </div>
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  disabled={loading}
+                  className="text-sm text-muted-foreground hover:text-foreground hover:underline transition-colors"
+                >
+                  Esqueceste-te da password?
+                </button>
               </div>
             )}
 
@@ -291,6 +384,7 @@ export default function Auth() {
             </button>
           </p>
         </Card>
+        )}
       </div>
     </main>
   );

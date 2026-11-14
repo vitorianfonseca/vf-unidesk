@@ -31,7 +31,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { format, differenceInDays, parseISO } from 'date-fns';
+import { format, differenceInCalendarDays, parseISO } from 'date-fns';
 import { pt as ptLocale, enUS } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -108,12 +108,12 @@ export default function Assignments() {
 
   // ── Stats ──────────────────────────────────────────────────────────────────
 
-  const upcomingExams = exams.filter(e => !e.is_completed && differenceInDays(parseISO(e.date), new Date()) >= 0);
+  const upcomingExams = exams.filter(e => !e.is_completed && differenceInCalendarDays(parseISO(e.date), new Date()) >= 0);
   const nextExam = [...upcomingExams].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0] ?? null;
   const pendingAssignments = assignments.filter(a => a.status !== 'completed');
   const urgentCount = [
-    ...upcomingExams.filter(e => differenceInDays(parseISO(e.date), new Date()) <= 3),
-    ...pendingAssignments.filter(a => a.due_date && differenceInDays(parseISO(a.due_date), new Date()) <= 3),
+    ...upcomingExams.filter(e => differenceInCalendarDays(parseISO(e.date), new Date()) <= 3),
+    ...pendingAssignments.filter(a => a.due_date && differenceInCalendarDays(parseISO(a.due_date), new Date()) <= 3),
   ].length;
 
   // ── Unified list ──────────────────────────────────────────────────────────
@@ -251,7 +251,8 @@ export default function Assignments() {
       title: data.title,
       subject_id: data.subject_id || null,
       description: data.description || null,
-      due_date: data.due_date ? new Date(data.due_date).toISOString() : null,
+      // Fim do dia local: new Date('aaaa-mm-dd') é meia-noite UTC e a oeste de Greenwich caía na véspera.
+      due_date: data.due_date ? new Date(`${data.due_date}T23:59:00`).toISOString() : null,
       priority: data.priority,
       status: 'pending' as AssignmentStatus,
       grade: null,
@@ -395,7 +396,7 @@ export default function Assignments() {
           ) : (
             <div className="space-y-1.5">
               {filteredItems.map(({ kind, item, date, done }) => {
-                const days = date ? differenceInDays(date, new Date()) : null;
+                const days = date ? differenceInCalendarDays(date, new Date()) : null;
                 const subject = getSubject(item.subject_id ?? null);
                 const isExam = kind === 'exam';
                 const exam = isExam ? (item as Exam) : null;
