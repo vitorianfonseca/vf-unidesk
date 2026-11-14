@@ -12,11 +12,16 @@ interface Translations {
 
 const translations: Translations = {
   // Navigation
-  'nav.dashboard': { pt: 'Painel', en: 'Dashboard' },
+  'nav.dashboard': { pt: 'Hoje', en: 'Today' },
   'nav.schedule': { pt: 'Horário', en: 'Schedule' },
   'nav.exams': { pt: 'Exames', en: 'Exams' },
   'nav.assignments': { pt: 'Trabalhos', en: 'Assignments' },
-  'nav.tasks': { pt: 'Exames & Trabalhos', en: 'Exams & Assignments' },
+  'nav.tasks': { pt: 'Exames e trabalhos', en: 'Exams and assignments' },
+  'nav.tasksShort': { pt: 'Trabalhos', en: 'Tasks' },
+  'nav.more': { pt: 'Mais', en: 'More' },
+  'nav.reportBug': { pt: 'Reportar um problema', en: 'Report a problem' },
+  'nav.signOut': { pt: 'Sair', en: 'Sign out' },
+  'nav.search': { pt: 'Pesquisar', en: 'Search' },
   'nav.grades': { pt: 'Notas', en: 'Grades' },
   'nav.courses': { pt: 'Cadeiras', en: 'Courses' },
   'nav.attendance': { pt: 'Presenças', en: 'Attendance' },

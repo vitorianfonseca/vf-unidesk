@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { REPORT_BUG_EVENT } from './report-bug-event';
 import { Bug, Send, Loader2, Inbox, Plus, ImagePlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -77,6 +78,16 @@ export function BugReportButton() {
   const [tickets, setTickets] = useState<BugReport[]>([]);
   const [loadingTickets, setLoadingTickets] = useState(false);
 
+  // Sem botão flutuante: o diálogo abre a pedido da barra lateral e do menu "Mais".
+  // O ref é preenchido mais abaixo, depois de `handleOpen` existir; os hooks têm
+  // de ficar antes do retorno antecipado.
+  const handleOpenRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const onRequest = () => handleOpenRef.current();
+    window.addEventListener(REPORT_BUG_EVENT, onRequest);
+    return () => window.removeEventListener(REPORT_BUG_EVENT, onRequest);
+  }, []);
+
   if (!user) return null;
 
   const addImage = (file: File) => {
@@ -136,6 +147,8 @@ export function BugReportButton() {
     setTab('new');
     setOpen(true);
   };
+
+  handleOpenRef.current = handleOpen;
 
   const handleTabChange = (newTab: 'new' | 'mine') => {
     setTab(newTab);
@@ -209,15 +222,6 @@ export function BugReportButton() {
 
   return (
     <>
-      <button
-        onClick={handleOpen}
-        title="Reportar um problema"
-        className="fixed bottom-6 left-4 sm:left-auto sm:right-6 z-40 flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 text-[13px] font-medium select-none"
-      >
-        <Bug className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Reportar bug</span>
-      </button>
-
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-sm" onPaste={tab === 'new' ? handlePaste : undefined}>
           <DialogHeader>
