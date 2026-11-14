@@ -15,13 +15,13 @@ export default defineConfig(() => ({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'robots.txt', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'robots.txt', 'apple-touch-icon.png'],
       manifest: {
         name: 'Unidesk',
         short_name: 'Unidesk',
         description: 'Plataforma académica para estudantes universitários',
-        theme_color: '#d5e806',
-        background_color: '#ffffff',
+        theme_color: '#F8F2EA',
+        background_color: '#F8F2EA',
         display: 'standalone',
         start_url: '/',
         scope: '/',
