@@ -74,7 +74,7 @@ function MonacoBlockRenderer({ block, editor }: { block: any; editor: any }) {
             <option key={lang.value} value={lang.value}>{lang.label}</option>
           ))}
         </select>
-        <span className="ml-auto text-xs text-muted-foreground/50 select-none">Monaco</span>
+        <span className="ml-auto text-xs text-muted-foreground select-none">Monaco</span>
       </div>
 
       {/* Monaco editor — stop keyboard events so ProseMirror doesn't intercept them */}

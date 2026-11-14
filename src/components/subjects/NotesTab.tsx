@@ -71,6 +71,8 @@ interface NotesTabProps {
   onImportHtmlFile?: (html: string) => void;
   subjectName?: string;
   onUploadResource?: () => void;
+  /** O que mostrar quando não há nenhuma nota aberta. */
+  landing?: React.ReactNode;
   /** Ref populated with a function to export the active note as markdown */
   exportNoteRef?: React.MutableRefObject<(() => void) | null>;
 }
@@ -110,7 +112,7 @@ export function NotesTab({
   hideSubjectBar = false,
   onImportHtmlFile,
   subjectName,
-  onUploadResource,
+  landing,
   exportNoteRef,
 }: NotesTabProps) {
   const isMobile = useIsMobile();
@@ -320,7 +322,7 @@ export function NotesTab({
             {selectedNote.content_type !== 'html' && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors" title="Exportar">
+                  <button className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors" title="Exportar">
                     <Download className="h-4 w-4" />
                   </button>
                 </DropdownMenuTrigger>
@@ -370,7 +372,7 @@ export function NotesTab({
       <div className="flex flex-col h-full overflow-hidden">
         {/* Slim notes header — just label + add button */}
         <div className="h-10 flex items-center justify-between px-4 border-b border-border/30 shrink-0">
-          <span className="text-[13px] font-semibold uppercase tracking-widest text-muted-foreground/50">Notas</span>
+          <span className="text-[13px] font-semibold text-muted-foreground">Notas</span>
           {!isReadMode && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -412,9 +414,9 @@ export function NotesTab({
               {folderTree.length === 0 && notes.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-10 px-3 text-center">
                   <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center mx-auto mb-4">
-                    <FileText className="h-7 w-7 text-muted-foreground/40" />
+                    <FileText className="h-7 w-7 text-muted-foreground" />
                   </div>
-                  <p className="text-sm font-semibold text-foreground/70 mb-1">Sem notas ainda</p>
+                  <p className="text-sm font-semibold text-foreground mb-1">Sem notas ainda</p>
                   <p className="text-xs text-muted-foreground mb-4 leading-relaxed">Cria a tua primeira nota ou gera uma com IA a partir dos teus PDFs.</p>
                   {!isReadMode && (
                     <div className="flex flex-col gap-2 w-full">
@@ -422,7 +424,7 @@ export function NotesTab({
                         <Plus className="h-3.5 w-3.5 mr-1.5" />
                         Nova nota
                       </Button>
-                      <button onClick={onSeedDemoData} className="text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors flex items-center justify-center gap-1">
+                      <button onClick={onSeedDemoData} className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors flex items-center justify-center gap-1">
                         <Sparkles className="h-3 w-3" />
                         Dados de exemplo
                       </button>
@@ -506,7 +508,7 @@ export function NotesTab({
                       "flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded text-[14px] font-semibold transition-all duration-150",
                       activeTab === 'notas'
                         ? "bg-foreground/[0.07] text-foreground"
-                        : "text-foreground/40 hover:text-foreground/65 hover:bg-foreground/[0.04]"
+                        : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]"
                     )}
                   >
                     <FileText className="h-4 w-4 shrink-0" strokeWidth={2.5} />
@@ -561,9 +563,9 @@ export function NotesTab({
                   {folderTree.length === 0 && notes.length === 0 && (
                     <div className="flex flex-col items-center justify-center py-10 px-3 text-center">
                       <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center mx-auto mb-4">
-                        <FileText className="h-7 w-7 text-muted-foreground/40" />
+                        <FileText className="h-7 w-7 text-muted-foreground" />
                       </div>
-                      <p className="text-sm font-semibold text-foreground/70 mb-1">Sem notas ainda</p>
+                      <p className="text-sm font-semibold text-foreground mb-1">Sem notas ainda</p>
                       <p className="text-xs text-muted-foreground mb-4 leading-relaxed">Cria a tua primeira nota ou gera uma com IA a partir dos teus PDFs.</p>
                       {!isReadMode && (
                         <div className="flex flex-col gap-2 w-full">
@@ -573,7 +575,7 @@ export function NotesTab({
                           </Button>
                           <button
                             onClick={onSeedDemoData}
-                            className="text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors flex items-center justify-center gap-1"
+                            className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors flex items-center justify-center gap-1"
                           >
                             <Sparkles className="h-3 w-3" />
                             Dados de exemplo
@@ -656,13 +658,13 @@ export function NotesTab({
               <div className="h-12 shrink-0 border-b border-border/40 bg-card flex items-center px-3">
                 <div className="flex-1" />
                 {subjectName && (
-                  <span className="text-[17px] font-semibold text-foreground/75 tracking-tight truncate">{subjectName}</span>
+                  <span className="text-[17px] font-semibold text-foreground tracking-tight truncate">{subjectName}</span>
                 )}
                 <div className="flex-1 flex items-center justify-end">
                   {selectedNote && selectedNote.content_type !== 'html' && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors" title="Exportar nota">
+                        <button className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors" title="Exportar nota">
                           <Download className="h-4 w-4" />
                         </button>
                       </DropdownMenuTrigger>
@@ -741,18 +743,18 @@ export function NotesTab({
                     <div className="shrink-0 px-2 py-3 border-b border-border/30 flex items-center gap-2 min-w-[2rem]">
                       <button
                         onClick={() => setTocCollapsed(!tocCollapsed)}
-                        className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground/60 hover:text-foreground/80"
+                        className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
                         title={tocCollapsed ? "Mostrar índice" : "Esconder índice"}
                       >
                         {tocCollapsed ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                       </button>
-                      <p className={cn("text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/70 flex-1 text-right whitespace-nowrap transition-opacity duration-200", tocCollapsed ? "opacity-0" : "opacity-100")}>
+                      <p className={cn("text-[11px] font-semibold text-muted-foreground flex-1 text-right whitespace-nowrap transition-opacity duration-200", tocCollapsed ? "opacity-0" : "opacity-100")}>
                         Índice
                       </p>
                     </div>
                     <nav className={cn("p-3 space-y-0.5 overflow-y-auto flex-1 transition-opacity duration-200", tocCollapsed ? "opacity-0 pointer-events-none" : "opacity-100")}>
                       {headings.length === 0 ? (
-                        <p className="text-[13px] text-muted-foreground/75 text-center pt-4 leading-relaxed">
+                        <p className="text-[13px] text-muted-foreground text-center pt-4 leading-relaxed">
                           Sem cabeçalhos<br />nesta nota
                         </p>
                       ) : headings.map((h) => {
@@ -766,7 +768,7 @@ export function NotesTab({
                               "w-full text-left rounded-md py-1 px-2 transition-all duration-200",
                               isActive
                                 ? "text-primary-ink font-semibold"
-                                : "text-foreground/70 hover:text-foreground hover:bg-secondary/60",
+                                : "text-foreground hover:text-foreground hover:bg-secondary/60",
                               h.level === 1 && "text-[15px]",
                               h.level === 2 && "text-[14px]",
                               h.level === 3 && "text-[13px] opacity-80",
@@ -808,7 +810,7 @@ export function NotesTab({
                     <div className="shrink-0 px-2 py-3 border-b border-border/30 flex items-center gap-2 min-w-[2rem]">
                       <button
                         onClick={() => setTocCollapsed(!tocCollapsed)}
-                        className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground/60 hover:text-foreground/80"
+                        className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
                         title={tocCollapsed ? "Mostrar índice" : "Esconder índice"}
                       >
                         {tocCollapsed
@@ -816,7 +818,7 @@ export function NotesTab({
                           : <ChevronRight className="h-3.5 w-3.5" />}
                       </button>
                       <p className={cn(
-                        "text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/70 flex-1 text-right whitespace-nowrap transition-opacity duration-200",
+                        "text-[11px] font-semibold text-muted-foreground flex-1 text-right whitespace-nowrap transition-opacity duration-200",
                         tocCollapsed ? "opacity-0" : "opacity-100"
                       )}>
                         Índice
@@ -828,7 +830,7 @@ export function NotesTab({
                       tocCollapsed ? "opacity-0 pointer-events-none" : "opacity-100"
                     )}>
                       {headings.length === 0 ? (
-                        <p className="text-[13px] text-muted-foreground/75 text-center pt-4 leading-relaxed">
+                        <p className="text-[13px] text-muted-foreground text-center pt-4 leading-relaxed">
                           Adiciona cabeçalhos<br />para ver o índice
                         </p>
                       ) : headings.map((h) => {
@@ -842,7 +844,7 @@ export function NotesTab({
                               "w-full text-left rounded-md py-1 px-2 transition-all duration-200",
                               isActive
                                 ? "text-primary-ink font-semibold"
-                                : "text-foreground/70 hover:text-foreground hover:bg-secondary/60",
+                                : "text-foreground hover:text-foreground hover:bg-secondary/60",
                               h.level === 1 && "text-[15px]",
                               h.level === 2 && "text-[14px]",
                               h.level === 3 && "text-[13px] opacity-80"
@@ -857,56 +859,9 @@ export function NotesTab({
                   </div>
                 </div>
               )
-            ) : (
-              <div className="flex-1 bg-muted/30 overflow-y-auto">
-                <div className="p-6">
-                  <section className="relative rounded-2xl overflow-hidden">
-                    <div className="absolute inset-0">
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background: `
-                            radial-gradient(ellipse 70% 60% at 110% -10%, hsl(var(--primary) / 0.18), transparent 55%),
-                            radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%),
-                            linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)
-                          `
-                        }}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
-                    </div>
-                    <div className="relative px-4 sm:px-8 py-6 sm:py-8">
-                      <p className="text-muted-foreground mb-1 text-sm">O teu espaço de estudo</p>
-                      <h2 className="text-2xl font-semibold text-foreground mb-3">Notas & Recursos</h2>
-                      <p className="text-muted-foreground max-w-xl text-sm leading-relaxed mb-5">
-                        Cria notas com texto formatado, blocos de código e equações. Guarda também ficheiros, PDFs e slides como recursos da cadeira.
-                      </p>
-                      <div className="flex flex-wrap gap-2 mb-5">
-                        {['Texto rico & cabeçalhos', 'Código & equações', 'PDFs & slides', 'Organização em pastas'].map(feat => (
-                          <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-foreground/60 text-xs">
-                            <span className="w-1 h-1 rounded-full bg-primary/60 shrink-0" />
-                            {feat}
-                          </span>
-                        ))}
-                      </div>
-                      {!isReadMode && (
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Button size="sm" onClick={() => onCreateNote()} className="h-10 px-5 text-[0.9375rem]">
-                            <Plus className="h-4 w-4 mr-1.5" />
-                            Nova nota
-                          </Button>
-                          {onUploadResource && (
-                            <Button size="sm" variant="outline" onClick={onUploadResource} className="h-10 px-5 text-[0.9375rem]">
-                              <Plus className="h-4 w-4 mr-1.5" />
-                              Adicionar recurso
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </section>
-                </div>
-              </div>
-            )}
+            ) : landing ? (
+              landing
+            ) : null}
           </div>
         </Panel>
 

@@ -235,7 +235,7 @@ export default function Settings() {
                   ) : (
                     institutionsByType && Object.entries(institutionsByType).map(([type, list]) => (
                       <div key={type}>
-                        <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                        <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
                           {type}
                         </div>
                         {list.map((inst) => (
@@ -504,12 +504,12 @@ export default function Settings() {
 
         {/* Bottom row: auto-save indicator + redo onboarding */}
         <div className="flex items-center justify-between pt-2 pb-4">
-          <p className="text-xs text-muted-foreground/50">
+          <p className="text-xs text-muted-foreground">
             {saving ? 'A guardar...' : 'Guardado automaticamente'}
           </p>
           <button
             onClick={handleRedoOnboarding}
-            className="flex items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-muted-foreground transition-colors"
           >
             <GraduationCap className="h-3.5 w-3.5" />
             Configuração inicial

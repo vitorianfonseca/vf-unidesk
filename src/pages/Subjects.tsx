@@ -297,7 +297,7 @@ export default function Subjects() {
               {!query && (
                 <GripVertical
                   aria-label={t.reorder}
-                  className="hidden h-4 w-4 cursor-grab text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100 md:block"
+                  className="hidden h-4 w-4 cursor-grab text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 md:block"
                 />
               )}
               <DropdownMenu>

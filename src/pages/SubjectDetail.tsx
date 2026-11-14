@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label';
 // Tabs replaced with custom underline-style buttons
 import type { Json } from '@/integrations/supabase/types';
-import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Sparkles, Upload, File, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download, ClipboardList, CalendarCheck } from 'lucide-react';
+import { ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Sparkles, Upload, File, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download, ClipboardList, CalendarCheck } from 'lucide-react';
 import { useSubject, useSubjectBySlug } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent, useTrashedNotes, useRestoreNote, usePermanentDeleteNote } from '@/hooks/use-notes';
 import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder, useMoveFolder } from '@/hooks/use-folders';
@@ -26,6 +26,8 @@ import { BlockEditor } from '@/components/editor/BlockEditor';
 import { ResourcesTab, ResourceItem } from '@/components/subjects/ResourcesTab';
 import { ResourceFolderItem } from '@/components/subjects/ResourceFolderItem';
 import type { ResourceFolderNode } from '@/components/subjects/ResourceFolderItem';
+import { subjectColor } from '@/lib/subject-color';
+import { SubjectLanding } from '@/components/subjects/SubjectLanding';
 import { GradesPanel } from '@/components/subjects/GradesPanel';
 import { SubjectExamsTab } from '@/components/subjects/SubjectExamsTab';
 import { SubjectAttendanceTab } from '@/components/subjects/SubjectAttendanceTab';
@@ -1047,7 +1049,7 @@ export default function SubjectDetail() {
       />
       {/* Tab header */}
       <div className="h-11 flex items-center border-b border-border/40 bg-card shrink-0 px-3">
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/55 whitespace-nowrap">
+        <p className="text-[11px] font-semibold text-muted-foreground whitespace-nowrap">
           Notas / Recursos
         </p>
       </div>
@@ -1066,7 +1068,7 @@ export default function SubjectDetail() {
             <div className="modern-notes-appear">
               {displayUnifiedItems.length === 0 && (
                 <div className="flex flex-col items-center py-4 px-3 text-center">
-                  <p className="text-xs text-foreground/40">Nenhum conteúdo ainda</p>
+                  <p className="text-xs text-muted-foreground">Nenhum conteúdo ainda</p>
                 </div>
               )}
               {displayUnifiedItems.map(item => {
@@ -1263,11 +1265,11 @@ export default function SubjectDetail() {
         {activeContent === 'lixo' && (
           <div className="px-2 pt-1 pb-2">
             <div className="flex items-center gap-1 px-1 py-0.5 mb-1">
-              <span className="flex-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/40 select-none">Apagados</span>
+              <span className="flex-1 text-[11px] font-semibold text-muted-foreground select-none">Apagados</span>
             </div>
             {trashedNotes.length === 0 ? (
               <div className="flex flex-col items-center py-4 px-3 text-center">
-                <p className="text-xs text-foreground/40">Lixo vazio</p>
+                <p className="text-xs text-muted-foreground">Lixo vazio</p>
               </div>
             ) : (
               <div className="space-y-0.5">
@@ -1303,7 +1305,7 @@ export default function SubjectDetail() {
             "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[14px] font-medium transition-colors duration-150 relative",
             activeContent === 'lixo'
               ? "text-foreground bg-foreground/[0.07]"
-              : "text-muted-foreground/60 hover:text-foreground hover:bg-foreground/[0.05]"
+              : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
           )}
         >
           <Trash2 className="h-3.5 w-3.5 shrink-0" />
@@ -1315,6 +1317,18 @@ export default function SubjectDetail() {
       </div>
     </div>
   );
+
+  const landing = subject ? (
+    <SubjectLanding
+      subject={subject}
+      notes={remoteNotes ?? []}
+      onOpenNote={selectNote}
+      onCreateNote={() => createNote()}
+      onUpload={() => setShowResourceUpload(true)}
+      onOpenSection={setActiveContent}
+      isReadMode={isReadMode}
+    />
+  ) : null;
 
   return (
     <div className="h-screen bg-background flex overflow-hidden">
@@ -1371,37 +1385,44 @@ export default function SubjectDetail() {
             </button>
           </div>
         )}
-        {/* Section bar — the cadeira's main categories, in the title row.
-            Equal-width and centred from sm up; scrollable on narrow phones so
-            the longer labels stay readable instead of truncating. */}
-        <div className="flex items-stretch h-12 shrink-0 border-b border-border/40 bg-card overflow-x-auto sm:overflow-x-visible notes-tabbar">
-          {([
-            { key: 'notas', label: 'Notas & Recursos', icon: FileText },
-            { key: 'classificacoes', label: 'Classificações', icon: GraduationCap },
-            { key: 'exames', label: 'Exames & Trabalhos', icon: ClipboardList },
-            { key: 'presencas', label: 'Presenças', icon: CalendarCheck },
-          ] as const).map(({ key, label, icon: Icon }) => {
-            // 'notas' owns the notes/resources workspace — both states light it up.
-            const isActive = key === 'notas'
-              ? activeContent === 'notas' || activeContent === 'recursos'
-              : activeContent === key;
-            return (
-              <button
-                key={key}
-                onClick={() => { if (!isActive) setActiveContent(key); }}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 px-4 shrink-0 sm:flex-1 sm:shrink relative",
-                  "text-[14px] font-semibold transition-colors duration-100 select-none",
-                  isActive
-                    ? "bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
-                    : "bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-                )}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                <span className="whitespace-nowrap">{label}</span>
-              </button>
-            );
-          })}
+        {/* Barra da cadeira: a cor e o nome à esquerda, as quatro secções à direita. */}
+        <div className="flex h-14 shrink-0 items-center gap-4 border-b border-border bg-card px-3 md:px-5">
+          {!isMobile && (
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span aria-hidden className="h-6 w-1.5 shrink-0 rounded-full" style={{ background: subjectColor(subject) }} />
+              <span className="truncate text-[15px] font-semibold text-foreground" title={subject?.name}>{subject?.name}</span>
+            </div>
+          )}
+          <div role="tablist" aria-label={subject?.name} className="notes-tabbar flex items-center gap-1 overflow-x-auto md:ml-auto">
+            {([
+              { key: 'notas', label: 'Notas e recursos', icon: FileText },
+              { key: 'classificacoes', label: 'Classificações', icon: GraduationCap },
+              { key: 'exames', label: 'Exames e trabalhos', icon: ClipboardList },
+              { key: 'presencas', label: 'Presenças', icon: CalendarCheck },
+            ] as const).map(({ key, label, icon: Icon }) => {
+              // 'notas' é dona do espaço de notas e recursos: os dois estados acendem-na.
+              const isActive = key === 'notas'
+                ? activeContent === 'notas' || activeContent === 'recursos'
+                : activeContent === key;
+              return (
+                <button
+                  key={key}
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => { if (!isActive) setActiveContent(key); }}
+                  className={cn(
+                    "flex h-9 shrink-0 select-none items-center gap-1.5 rounded-md px-3 text-[14px] transition-colors duration-150",
+                    isActive
+                      ? "bg-primary font-semibold text-primary-foreground"
+                      : "font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={isActive ? 2 : 1.75} />
+                  <span className="whitespace-nowrap">{label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
         {/* Barra de ações das Notas & Recursos — mesma faixa das restantes tabs */}
         {(activeContent === 'notas' || activeContent === 'recursos') && (
@@ -1427,7 +1448,7 @@ export default function SubjectDetail() {
                 <>
                   <div className="flex items-center gap-0.5 shrink-0">
                     <button
-                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
+                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                       onClick={() => setActivePdfScale(s => +(Math.max(0.25, s - 0.25)).toFixed(2))}
                       title="Diminuir zoom"
                     >
@@ -1450,14 +1471,14 @@ export default function SubjectDetail() {
                       }}
                     />
                     <button
-                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
+                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                       onClick={() => setActivePdfScale(s => +(Math.min(5, s + 0.25)).toFixed(2))}
                       title="Aumentar zoom"
                     >
                       <ZoomIn className="h-3.5 w-3.5" />
                     </button>
                     <a href={activeFile.url} target="_blank" rel="noopener noreferrer" title="Abrir em nova aba"
-                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground/50 hover:text-foreground hover:bg-secondary transition-colors"
+                      className="h-7 w-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
@@ -1538,6 +1559,7 @@ export default function SubjectDetail() {
               subjectName={subject?.name}
               onUploadResource={() => setShowResourceUpload(true)}
               exportNoteRef={exportNoteRef}
+              landing={landing}
             />
           </div>
 
@@ -1573,9 +1595,9 @@ export default function SubjectDetail() {
               <>
                 {/* Thin header */}
                 <div className="shrink-0 h-11 flex items-center px-6 border-b border-border/40 bg-card gap-2">
-                  <File className="h-4 w-4 text-muted-foreground/50 shrink-0" />
-                  <span className="text-sm font-medium text-muted-foreground/70 flex-1 truncate">{previewTrashNote.title || 'Sem título'}</span>
-                  <span className="text-xs text-muted-foreground/40 shrink-0">Pré-visualização (só leitura)</span>
+                  <File className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <span className="text-sm font-medium text-muted-foreground flex-1 truncate">{previewTrashNote.title || 'Sem título'}</span>
+                  <span className="text-xs text-muted-foreground shrink-0">Pré-visualização (só leitura)</span>
                 </div>
                 <div className="flex-1 overflow-y-auto px-[7.5%] py-6">
                   <div className="w-full bg-background rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.06),0_6px_24px_rgba(0,0,0,0.08)] min-h-full pb-20 overflow-hidden opacity-80">
@@ -1589,7 +1611,7 @@ export default function SubjectDetail() {
                 </div>
               </>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground/40">
+              <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground">
                 <File className="h-8 w-8" />
                 <p className="text-sm">Seleciona uma nota para pré-visualizar</p>
               </div>
@@ -1622,55 +1644,9 @@ export default function SubjectDetail() {
             {subjectId && <SubjectAttendanceTab subjectId={subjectId} minAttendancePct={subject?.min_attendance_pct ?? 75} />}
           </div>
 
-          {/* Mobile empty state — no duplicate list, sidebar handles navigation */}
-          {/* Mobile empty state — same welcome card as desktop */}
+          {/* No telemóvel, sem nota aberta, o ecrã inicial da cadeira ocupa tudo. */}
           {isMobile && !selectedId && !selectedResourceId && (activeContent === 'notas' || activeContent === 'recursos') && (
-            <div className="absolute inset-0 z-20 bg-background overflow-y-auto">
-              <div className="p-4">
-                <section className="relative rounded-2xl overflow-hidden">
-                  <div className="absolute inset-0">
-                    <div
-                      className="absolute inset-0"
-                      style={{
-                        background: `
-                          radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%),
-                          radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%),
-                          linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)
-                        `
-                      }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
-                  </div>
-                  <div className="relative px-5 py-6">
-                    <p className="text-muted-foreground mb-1 text-sm">O teu espaço de estudo</p>
-                    <h2 className="text-2xl font-semibold text-foreground mb-3">Notas & Recursos</h2>
-                    <p className="text-muted-foreground text-sm leading-relaxed mb-5">
-                      Cria notas com texto formatado, blocos de código e equações. Guarda também ficheiros, PDFs e slides como recursos da cadeira.
-                    </p>
-                    <div className="flex flex-wrap gap-2 mb-5">
-                      {['Texto rico & cabeçalhos', 'Código & equações', 'PDFs & slides', 'Organização em pastas'].map(feat => (
-                        <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-foreground/60 text-xs">
-                          <span className="w-1 h-1 rounded-full bg-primary/60 shrink-0" />
-                          {feat}
-                        </span>
-                      ))}
-                    </div>
-                    {!isReadMode && (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Button size="sm" onClick={() => createNote()} className="h-10 px-5 text-[0.9375rem]">
-                          <Plus className="h-4 w-4 mr-1.5" />
-                          Nova nota
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => setShowResourceUpload(true)} className="h-10 px-5 text-[0.9375rem]">
-                          <Plus className="h-4 w-4 mr-1.5" />
-                          Adicionar recurso
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </section>
-              </div>
-            </div>
+            <div className="absolute inset-0 z-20 flex flex-col bg-background">{landing}</div>
           )}
         </div>
       </div>

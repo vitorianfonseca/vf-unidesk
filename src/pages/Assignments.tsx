@@ -385,9 +385,9 @@ export default function Assignments() {
           {filteredItems.length === 0 ? (
             <Card className="flex flex-col items-center justify-center py-16 text-center">
               <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center mb-4">
-                <FileText className="h-7 w-7 text-muted-foreground/40" />
+                <FileText className="h-7 w-7 text-muted-foreground" />
               </div>
-              <p className="font-medium text-foreground/80 mb-1">{pt ? 'Nada por aqui' : 'Nothing here'}</p>
+              <p className="font-medium text-foreground mb-1">{pt ? 'Nada por aqui' : 'Nothing here'}</p>
               <p className="text-sm text-muted-foreground">
                 {pt ? 'Adiciona um exame ou trabalho para começar.' : 'Add an exam or assignment to get started.'}
               </p>
@@ -500,7 +500,7 @@ export default function Assignments() {
 
                     {/* Done indicator */}
                     {done && (
-                      <CheckCircle2 className="h-4 w-4 text-muted-foreground/40 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-muted-foreground shrink-0" />
                     )}
 
                     {/* Actions */}

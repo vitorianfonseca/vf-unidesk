@@ -568,7 +568,7 @@ export default function Admin() {
                             <ChevronDown className="h-3 w-3 text-muted-foreground -ml-5 pointer-events-none" />
                           </div>
                         </div>
-                        <p className="text-sm text-foreground/80 leading-relaxed">{report.description}</p>
+                        <p className="text-sm text-foreground leading-relaxed">{report.description}</p>
                         {imgs.length > 0 && (
                           <div className="flex flex-wrap gap-2">
                             {imgs.map((url, i) => (

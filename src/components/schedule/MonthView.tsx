@@ -103,7 +103,7 @@ export function MonthView({
       {/* Week day headers */}
       <div className="grid grid-cols-7 border-b border-border bg-muted/30">
         {weekDayLabels.map((day, idx) => (
-          <div key={idx} className="py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <div key={idx} className="py-3 text-center text-xs font-semibold text-muted-foreground">
             {day}
           </div>
         ))}

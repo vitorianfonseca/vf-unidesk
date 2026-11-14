@@ -39,7 +39,7 @@ function NotificationItem({
         {notif.message && (
           <p className="text-xs text-muted-foreground line-clamp-2">{notif.message}</p>
         )}
-        <p className="text-[11px] text-muted-foreground/60 mt-0.5">
+        <p className="text-[11px] text-muted-foreground mt-0.5">
           {formatDistanceToNow(new Date(notif.created_at), { addSuffix: true, locale: pt })}
         </p>
       </div>

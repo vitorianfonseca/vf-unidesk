@@ -159,7 +159,7 @@ export function WeekView({
                     : "text-muted-foreground hover:bg-secondary/80"
                 )}
               >
-                <span className="text-[10px] font-medium uppercase tracking-wide">
+                <span className="text-[10px] font-medium">
                   {t(`schedule.${dayKeys[idx]}`).slice(0, 3)}
                 </span>
                 <span className="text-sm font-semibold">
@@ -263,7 +263,7 @@ export function WeekView({
                     {format(day, 'd', { locale: language === 'pt' ? pt : enUS })}
                   </span>
                   {!isToday(day) && (
-                    <span className="text-xs text-muted-foreground/50">
+                    <span className="text-xs text-muted-foreground">
                       {format(day, 'MMM', { locale: language === 'pt' ? pt : enUS })}
                     </span>
                   )}
@@ -278,7 +278,7 @@ export function WeekView({
             return (
             <div key={time} className={cn("grid grid-cols-[80px_repeat(7,1fr)]", isFullHour ? "border-b border-border" : "border-b border-border/30")}>
               <div className={cn("text-right pr-3 bg-muted/30 flex items-start justify-end pt-1", isFullHour ? "text-xs text-muted-foreground min-h-[30px]" : "min-h-[30px]")}>
-                {isFullHour ? time : <span className="text-xs text-muted-foreground/40">{time.slice(3)}</span>}
+                {isFullHour ? time : <span className="text-xs text-muted-foreground">{time.slice(3)}</span>}
               </div>
               {weekDays.map((_day, dayIndex) => {
                 const classesStartingHere = getClassesStartsAt(dayIndex, time);

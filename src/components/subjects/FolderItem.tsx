@@ -155,8 +155,8 @@ export const FolderItem = React.memo(function FolderItem({
 
   const getResourceIcon = (type: string) => {
     if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(type))
-      return <FileImage className="notion-item-icon text-foreground/45" />;
-    return <File className="notion-item-icon text-foreground/45" />;
+      return <FileImage className="notion-item-icon text-muted-foreground" />;
+    return <File className="notion-item-icon text-muted-foreground" />;
   };
 
   return (
@@ -203,7 +203,7 @@ export const FolderItem = React.memo(function FolderItem({
             />
           ) : (
             <FolderIcon
-              className={cn('notion-item-icon', iconColorClass || 'text-foreground/45')}
+              className={cn('notion-item-icon', iconColorClass || 'text-muted-foreground')}
               style={iconColor ? { color: iconColor } : undefined}
             />
           )}

@@ -320,7 +320,7 @@ export default function Onboarding() {
                       ) : (
                         gruposInstituicoes && Object.entries(gruposInstituicoes).map(([grupo, lista]) => (
                           <div key={grupo}>
-                            <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                            <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
                               {grupo}
                             </div>
                             {lista.map((inst) => (

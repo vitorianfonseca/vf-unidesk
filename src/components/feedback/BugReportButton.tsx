@@ -365,7 +365,7 @@ export function BugReportButton() {
                 </div>
               ) : tickets.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 text-center gap-2">
-                  <Inbox className="h-8 w-8 text-muted-foreground/40" />
+                  <Inbox className="h-8 w-8 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">Ainda não enviaste nenhum report.</p>
                 </div>
               ) : (
@@ -378,7 +378,7 @@ export function BugReportButton() {
                         className="rounded-lg border border-border/60 bg-card p-3 space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                          <span className="text-[11px] font-semibold text-muted-foreground">
                             {typeLabel[ticket.type] ?? ticket.type}
                           </span>
                           <StatusBadge status={ticket.status} />
@@ -400,10 +400,10 @@ export function BugReportButton() {
                           </div>
                         )}
                         <div className="flex items-center justify-between gap-2">
-                          <code className="text-[11px] text-muted-foreground/60 bg-muted px-1.5 py-0.5 rounded truncate max-w-[140px]">
+                          <code className="text-[11px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded truncate max-w-[140px]">
                             {ticket.page || '/'}
                           </code>
-                          <span className="text-[11px] text-muted-foreground/60 shrink-0">
+                          <span className="text-[11px] text-muted-foreground shrink-0">
                             {new Date(ticket.created_at).toLocaleDateString('pt-PT', {
                               day: '2-digit',
                               month: '2-digit',

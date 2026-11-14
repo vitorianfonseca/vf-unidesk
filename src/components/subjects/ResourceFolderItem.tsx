@@ -143,8 +143,8 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
       >
         <ChevronRight className={cn('notion-chevron', isExpanded && 'notion-chevron--expanded', !hasChildren && 'invisible')} />
         {isExpanded
-          ? <FolderOpen className="notion-item-icon text-foreground/45" />
-          : <Folder className="notion-item-icon text-foreground/45" />
+          ? <FolderOpen className="notion-item-icon text-muted-foreground" />
+          : <Folder className="notion-item-icon text-muted-foreground" />
         }
         <span className="notion-item-title notion-folder-title">{folder.name}</span>
         <div className="notion-item-actions">
@@ -228,7 +228,7 @@ export const ResourceFolderItem = React.memo(function ResourceFolderItem({
             ))}
             {/* Files in this folder */}
             {folderFiles.length === 0 && folder.children.length === 0 ? (
-              <p className="text-xs text-muted-foreground/40 px-3 py-1.5 italic">Pasta vazia</p>
+              <p className="text-xs text-muted-foreground px-3 py-1.5 italic">Pasta vazia</p>
             ) : (
               folderFiles.map(file => (
                 <ResourceItem key={file.id} {...sharedItemProps(file)} />

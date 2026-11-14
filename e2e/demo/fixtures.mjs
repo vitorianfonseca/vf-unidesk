@@ -249,7 +249,7 @@ export function buildFixtures({ now = new Date(), empty = false } = {}) {
   ].map(({ subject, ...n }, i) => ({
     id: uid('7'), user_id: USER_ID, subject_id: subject.id, parent_id: null,
     content_type: 'blocknote', is_favorite: i === 0, deleted_at: null, ...n,
-    created_at: created, updated_at: at(now, -i, 20).toISOString(),
+    created_at: created, updated_at: new Date(now.getTime() - (i * 26 + 3) * 3600 * 1000).toISOString(),
   }));
 
   db.resource_folders = [

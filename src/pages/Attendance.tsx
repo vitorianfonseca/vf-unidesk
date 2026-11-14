@@ -225,7 +225,7 @@ function SubjectAttendanceSummary({ subject, language }: SubjectAttendanceSummar
               : "Can't miss more"}
         </span>
       </div>
-      <p className="text-xs text-muted-foreground/70 mt-1">
+      <p className="text-xs text-muted-foreground mt-1">
         {language === 'pt' ? `Mínimo exigido: ${minPct}%` : `Minimum required: ${minPct}%`}
       </p>
     </Card>
@@ -464,7 +464,7 @@ export default function Attendance() {
             </p>
           </div>
           <Card className="p-12 text-center">
-            <ClipboardList className="h-16 w-16 mx-auto text-muted-foreground/50 mb-6" />
+            <ClipboardList className="h-16 w-16 mx-auto text-muted-foreground mb-6" />
             <h2 className="text-xl font-semibold mb-2">
               {language === 'pt' ? 'Sem cadeiras' : 'No subjects'}
             </h2>
@@ -510,7 +510,7 @@ export default function Attendance() {
             </Card>
           ) : todaysClasses.length === 0 ? (
             <Card className="p-6 text-center">
-              <CalendarCheck className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
+              <CalendarCheck className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
               <p className="text-muted-foreground">
                 {language === 'pt' ? 'Não tens aulas marcadas para hoje.' : "You don't have classes scheduled for today."}
               </p>
@@ -541,7 +541,7 @@ export default function Attendance() {
             </Card>
           ) : records.length === 0 ? (
             <Card className="p-12 text-center">
-              <ClipboardList className="h-16 w-16 mx-auto text-muted-foreground/50 mb-6" />
+              <ClipboardList className="h-16 w-16 mx-auto text-muted-foreground mb-6" />
               <h3 className="text-xl font-semibold mb-2">
                 {language === 'pt' ? 'Sem registos de presenças' : 'No attendance records'}
               </h3>

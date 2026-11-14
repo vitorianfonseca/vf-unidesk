@@ -177,7 +177,7 @@ function GradeDialog({ open, onOpenChange, editing, subjects, exams, assignments
 
           {hasImportOptions && (
             <div className="p-3 rounded-xl bg-secondary/40 border border-border/40 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <Link2 className="h-3 w-3" />
                 {pt ? 'Importar de exame ou trabalho' : 'Import from exam or assignment'}
               </div>
@@ -189,7 +189,7 @@ function GradeDialog({ open, onOpenChange, editing, subjects, exams, assignments
                   <SelectItem value="none">{pt ? 'Sem ligação' : 'No link'}</SelectItem>
                   {exams.length > 0 && (
                     <>
-                      <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+                      <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
                         {pt ? 'Exames' : 'Exams'}
                       </div>
                       {exams.map(e => (
@@ -201,7 +201,7 @@ function GradeDialog({ open, onOpenChange, editing, subjects, exams, assignments
                   )}
                   {assignments.length > 0 && (
                     <>
-                      <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+                      <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
                         {pt ? 'Trabalhos' : 'Assignments'}
                       </div>
                       {assignments.map(a => (
@@ -408,9 +408,9 @@ export default function Grades() {
         {grades.length === 0 ? (
           <Card className="flex flex-col items-center justify-center py-20 text-center">
             <div className="w-16 h-16 rounded-2xl bg-secondary/60 flex items-center justify-center mb-4">
-              <GraduationCap className="h-8 w-8 text-muted-foreground/40" />
+              <GraduationCap className="h-8 w-8 text-muted-foreground" />
             </div>
-            <h3 className="font-semibold text-foreground/80 mb-1">{pt ? 'Sem avaliações' : 'No evaluations'}</h3>
+            <h3 className="font-semibold text-foreground mb-1">{pt ? 'Sem avaliações' : 'No evaluations'}</h3>
             <p className="text-sm text-muted-foreground mb-5 max-w-xs">
               {pt ? 'Regista as tuas notas para acompanhar o desempenho.' : 'Record your grades to track performance.'}
             </p>
@@ -425,7 +425,7 @@ export default function Grades() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {subjectAvgs.length > 0 && (
                 <Card className="p-5 lg:col-span-2">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-4">
+                  <p className="text-xs font-medium text-muted-foreground mb-4">
                     {pt ? 'Média por cadeira' : 'Average per subject'}
                   </p>
                   <ResponsiveContainer width="100%" height={chartHeight}>
@@ -454,7 +454,7 @@ export default function Grades() {
               <div className={cn("flex flex-col gap-4", subjectAvgs.length === 0 && "lg:col-span-3")}>
                 <Card className="p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    <p className="text-xs font-medium text-muted-foreground">
                       {pt ? 'Progresso ECTS' : 'ECTS Progress'}
                     </p>
                     <span className="text-sm tabular-nums text-muted-foreground">{totalEcts} / {TOTAL_ECTS}</span>
@@ -469,7 +469,7 @@ export default function Grades() {
                 </Card>
 
                 <Card className="p-5 flex-1">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-4">
+                  <p className="text-xs font-medium text-muted-foreground mb-4">
                     {pt ? 'Distribuição' : 'Distribution'}
                   </p>
                   <div className="flex gap-2 h-16">
@@ -494,7 +494,7 @@ export default function Grades() {
             {/* Grades list */}
             <div>
               <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between mb-3">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-medium text-muted-foreground">
                   {pt ? 'Avaliações' : 'Evaluations'}
                 </p>
                 <div className="flex flex-wrap gap-2 items-center">
