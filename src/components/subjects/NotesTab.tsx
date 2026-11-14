@@ -765,7 +765,7 @@ export function NotesTab({
                             className={cn(
                               "w-full text-left rounded-md py-1 px-2 transition-all duration-200",
                               isActive
-                                ? "text-primary font-semibold"
+                                ? "text-primary-ink font-semibold"
                                 : "text-foreground/70 hover:text-foreground hover:bg-secondary/60",
                               h.level === 1 && "text-[15px]",
                               h.level === 2 && "text-[14px]",
@@ -841,7 +841,7 @@ export function NotesTab({
                             className={cn(
                               "w-full text-left rounded-md py-1 px-2 transition-all duration-200",
                               isActive
-                                ? "text-primary font-semibold"
+                                ? "text-primary-ink font-semibold"
                                 : "text-foreground/70 hover:text-foreground hover:bg-secondary/60",
                               h.level === 1 && "text-[15px]",
                               h.level === 2 && "text-[14px]",

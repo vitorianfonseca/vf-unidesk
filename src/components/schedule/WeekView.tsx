@@ -177,7 +177,7 @@ export function WeekView({
               <p className="text-sm">{language === 'pt' ? 'Sem eventos neste dia' : 'No events today'}</p>
               <button
                 onClick={() => onCellClick(dayIndex, '09:00')}
-                className="mt-3 text-xs text-primary hover:underline"
+                className="mt-3 text-xs text-primary-ink hover:underline"
               >
                 + {language === 'pt' ? 'Adicionar evento' : 'Add event'}
               </button>

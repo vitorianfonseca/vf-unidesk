@@ -46,7 +46,7 @@ export function DayDetailDialog({
       <DialogContent className="max-w-lg" onInteractOutside={() => {}}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-primary" />
+            <Calendar className="h-5 w-5 text-primary-ink" />
             {format(selectedDate, 'EEEE, d MMMM yyyy', { locale: language === 'pt' ? pt : enUS })}
           </DialogTitle>
         </DialogHeader>

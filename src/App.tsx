@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect } from "react";
-import ClickSpark from "@/components/ClickSpark";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -67,7 +66,7 @@ function RoutePrefetcher() {
 function PageLoader() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <Loader2 className="h-8 w-8 animate-spin text-primary-ink" />
     </div>
   );
 }
@@ -154,16 +153,8 @@ const App = () => {
             <BrowserRouter>
               <AuthProvider>
                 <LanguageProvider>
-                  <ClickSpark
-                    sparkColor="hsl(var(--primary))"
-                    sparkSize={8}
-                    sparkRadius={18}
-                    sparkCount={7}
-                    duration={380}
-                  >
-                    <AppRoutes />
-                    <BugReportButton />
-                  </ClickSpark>
+                  <AppRoutes />
+                  <BugReportButton />
                 </LanguageProvider>
               </AuthProvider>
             </BrowserRouter>

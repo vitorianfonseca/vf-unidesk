@@ -75,7 +75,7 @@ export const NoteItem = React.memo(function NoteItem({
 
       {/* File icon — Sparkles for AI-generated HTML notes */}
       {note.content_type === 'html'
-        ? <Sparkles className="notion-item-icon text-primary/70" />
+        ? <Sparkles className="notion-item-icon text-primary-ink/70" />
         : <FileText className="notion-item-icon" />
       }
 

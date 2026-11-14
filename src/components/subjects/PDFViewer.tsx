@@ -458,7 +458,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           {/* Eraser */}
           <button
             className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
-              activeTool === 'pointer' ? "bg-primary/10 text-primary" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
+              activeTool === 'pointer' ? "bg-primary/10 text-primary-ink" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
             onClick={() => setActiveTool(prev => prev === 'pointer' ? null : 'pointer')}
             title="Apagar anotação"
           >
@@ -467,7 +467,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           {/* Highlight tool */}
           <button
             className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
-              activeTool === 'highlight' ? "bg-primary/10 text-primary" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
+              activeTool === 'highlight' ? "bg-primary/10 text-primary-ink" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
             onClick={() => setActiveTool(prev => prev === 'highlight' ? null : 'highlight')}
             title="Realçar texto"
           >
@@ -476,7 +476,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           {/* Underline tool */}
           <button
             className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
-              activeTool === 'underline' ? "bg-primary/10 text-primary" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
+              activeTool === 'underline' ? "bg-primary/10 text-primary-ink" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
             onClick={() => setActiveTool(prev => prev === 'underline' ? null : 'underline')}
             title="Sublinhar texto"
           >
@@ -485,7 +485,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
           {/* Note tool */}
           <button
             className={cn("h-7 w-7 flex items-center justify-center rounded-lg transition-colors",
-              activeTool === 'note' ? "bg-primary/10 text-primary" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
+              activeTool === 'note' ? "bg-primary/10 text-primary-ink" : "text-muted-foreground/50 hover:text-foreground hover:bg-secondary")}
             onClick={() => setActiveTool(prev => prev === 'note' ? null : 'note')}
             title="Adicionar nota"
           >
@@ -560,7 +560,7 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
             error={
               <div className="text-center py-8">
                 <p className="text-destructive text-sm">Erro ao carregar PDF</p>
-                <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline mt-2 block">Abrir no browser</a>
+                <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary-ink underline mt-2 block">Abrir no browser</a>
               </div>
             }
           >
@@ -735,14 +735,14 @@ export function PDFViewer({ url, pdfScale, onScaleChange }: PDFViewerProps) {
                             <div className="flex items-center gap-1.5">
                               <button
                                 className={cn("text-[11px] px-2.5 py-0.5 rounded-full border transition-colors",
-                                  noteFont === 'normal' ? "border-primary/60 bg-primary/10 text-primary" : "border-border/40 text-muted-foreground/60 hover:border-border")}
+                                  noteFont === 'normal' ? "border-primary/60 bg-primary/10 text-primary-ink" : "border-border/40 text-muted-foreground/60 hover:border-border")}
                                 onClick={() => setNoteFont('normal')}
                               >
                                 Aa Normal
                               </button>
                               <button
                                 className={cn("px-2.5 py-0.5 rounded-full border transition-colors",
-                                  noteFont === 'handwritten' ? "border-primary/60 bg-primary/10 text-primary" : "border-border/40 text-muted-foreground/60 hover:border-border")}
+                                  noteFont === 'handwritten' ? "border-primary/60 bg-primary/10 text-primary-ink" : "border-border/40 text-muted-foreground/60 hover:border-border")}
                                 style={{ fontFamily: "'Caveat', cursive", fontSize: '14px' }}
                                 onClick={() => setNoteFont('handwritten')}
                               >

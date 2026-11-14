@@ -294,7 +294,7 @@ export default function Onboarding() {
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-primary/10">
-                  <Building2 className="h-5 w-5 text-primary" />
+                  <Building2 className="h-5 w-5 text-primary-ink" />
                 </div>
                 <div>
                   <h2 className="font-semibold text-foreground">Instituição</h2>
@@ -352,7 +352,7 @@ export default function Onboarding() {
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-primary/10">
-                  <GraduationCap className="h-5 w-5 text-primary" />
+                  <GraduationCap className="h-5 w-5 text-primary-ink" />
                 </div>
                 <div>
                   <h2 className="font-semibold text-foreground">Curso</h2>
@@ -416,7 +416,7 @@ export default function Onboarding() {
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-primary/10">
-                  <Calendar className="h-5 w-5 text-primary" />
+                  <Calendar className="h-5 w-5 text-primary-ink" />
                 </div>
                 <div>
                   <h2 className="font-semibold text-foreground">Ano Letivo</h2>
@@ -478,7 +478,7 @@ export default function Onboarding() {
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-primary/10">
-                  <Sparkles className="h-5 w-5 text-primary" />
+                  <Sparkles className="h-5 w-5 text-primary-ink" />
                 </div>
                 <div>
                   <h2 className="font-semibold text-foreground">Confirmação</h2>

@@ -330,7 +330,7 @@ export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
                         </span>
                       )}
                       {assignment?.status === 'in_progress' && (
-                        <span className="text-primary font-medium">{pt ? 'Em progresso' : 'In progress'}</span>
+                        <span className="text-primary-ink font-medium">{pt ? 'Em progresso' : 'In progress'}</span>
                       )}
                     </div>
                   </div>

@@ -71,7 +71,7 @@ export function NotificationsDropdown() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="relative p-2.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-secondary transition-all">
+        <button className="relative p-2.5 rounded-lg text-muted-foreground hover:text-primary-ink hover:bg-secondary transition-all">
           <Bell className="h-5 w-5" strokeWidth={1.5} />
           {totalItems > 0 && (
             <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-primary rounded-full border-2 border-card" />
@@ -91,7 +91,7 @@ export function NotificationsDropdown() {
           {notifications.length > 1 && (
             <button
               onClick={markAllAsRead}
-              className="text-xs text-primary hover:underline"
+              className="text-xs text-primary-ink hover:underline"
             >
               Marcar todas como lidas
             </button>

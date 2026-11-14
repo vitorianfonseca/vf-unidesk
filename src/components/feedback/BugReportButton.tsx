@@ -47,7 +47,7 @@ function StatusBadge({ status }: { status: string | null }) {
       variant="outline"
       className={cn(
         'text-[11px] font-medium px-2 py-0.5 border',
-        s === 'open' && 'border-primary/40 text-primary bg-primary/10',
+        s === 'open' && 'border-primary/40 text-primary-ink bg-primary/10',
         s === 'in_progress' && 'border-amber-500 bg-amber-500 text-white font-semibold',
         s === 'resolved' && 'border-muted-foreground/30 text-muted-foreground bg-muted/40',
         s === 'not_planned' && 'border-slate-300 text-slate-500 bg-slate-50 dark:bg-slate-900/20',

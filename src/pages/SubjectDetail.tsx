@@ -1279,7 +1279,7 @@ export default function SubjectDetail() {
                   >
                     <File className="notion-item-icon opacity-60" />
                     <span className="notion-item-title opacity-75 flex-1 truncate">{note.title}</span>
-                    <button onClick={(e) => { e.stopPropagation(); handleRestoreNote(note); }} title="Restaurar" className="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-primary hover:bg-primary/10 transition-all shrink-0">
+                    <button onClick={(e) => { e.stopPropagation(); handleRestoreNote(note); }} title="Restaurar" className="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-primary-ink hover:bg-primary/10 transition-all shrink-0">
                       <RotateCcw className="h-4 w-4" />
                     </button>
                     <button onClick={(e) => { e.stopPropagation(); handlePermanentDeleteNote(note); }} title="Apagar definitivamente" className="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-destructive hover:bg-destructive/10 transition-all shrink-0">
