@@ -989,7 +989,7 @@ export default function SubjectDetail() {
   // cadeira, por isso nunca era verdadeira e via-se um espaço de notas vazio.
   if (!subjectLoading && !subject) {
     return (
-      <div className="flex min-h-screen items-center bg-background px-6 md:px-16">
+      <div className="flex min-h-screen items-center px-6 md:px-16">
         <div className="page-in">
           <p className="t-label mb-5">Cadeiras</p>
           <h1 className="relative w-fit">
@@ -1322,7 +1322,7 @@ export default function SubjectDetail() {
   );
 
   return (
-    <div className="h-screen bg-background flex overflow-hidden">
+    <div className="h-screen flex overflow-hidden">
       <AppSidebar
         collapsed={sidebarCollapsed}
         onToggle={handleSidebarToggle}

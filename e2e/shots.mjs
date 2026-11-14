@@ -25,6 +25,9 @@ const state = opt('state', 'data');
 const only = opt('only', '').split(',').filter(Boolean);
 const base = opt('base', 'http://localhost:8080');
 const custom = opt('custom', '');
+// Para imagens de apresentação: --height 750 --scale 2.
+const height = Number(opt('height', '0'));
+const scale = Number(opt('scale', '0'));
 const outName = opt('out', `${theme}-${width}${state === 'data' ? '' : `-${state}`}${custom ? '-custom' : ''}`);
 const outDir = path.resolve('e2e/out', outName);
 
@@ -77,8 +80,8 @@ for (const screen of SCREENS) {
   if (state === 'empty' && screen.path.startsWith('/cadeiras/') && !screen.expectMissing) continue;
 
   const context = await browser.newContext({
-    viewport: { width, height: width < 768 ? 844 : 900 },
-    deviceScaleFactor: width < 768 ? 2 : 1,
+    viewport: { width, height: height || (width < 768 ? 844 : 900) },
+    deviceScaleFactor: scale || (width < 768 ? 2 : 1),
     colorScheme: theme === 'dark' ? 'dark' : 'light',
     locale: 'pt-PT',
     timezoneId: 'Europe/Lisbon',

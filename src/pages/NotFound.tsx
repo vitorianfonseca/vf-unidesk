@@ -13,7 +13,7 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <main className="flex min-h-screen items-center bg-background px-6 md:px-16">
+    <main className="flex min-h-screen items-center px-6 md:px-16">
       <div>
         <p className="t-label mb-5">{location.pathname}</p>
         <h1 className="relative w-fit">

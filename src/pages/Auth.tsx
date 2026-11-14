@@ -163,7 +163,7 @@ export default function Auth() {
   };
 
   return (
-    <main className="relative grid min-h-screen items-center gap-x-16 gap-y-10 overflow-hidden bg-background px-6 py-10 md:px-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,440px)] lg:px-20">
+    <main className="relative grid min-h-screen items-center gap-x-16 gap-y-10 overflow-hidden px-6 py-10 md:px-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,440px)] lg:px-20">
       {/* As três letras, como na abertura da app. */}
       <div className="relative">
         <p className="t-label mb-6">Notas, horário, exames e presenças do teu curso.</p>

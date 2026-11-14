@@ -54,7 +54,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }, []);
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-background">
+    <div className="min-h-screen overflow-x-clip">
       <CursorDot />
       {/* Computador: calha de vidro. Telemóvel: o menu deslizante de sempre. */}
       {isMobile ? (

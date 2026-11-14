@@ -239,7 +239,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="relative grid min-h-screen items-center gap-x-16 gap-y-10 overflow-hidden bg-background px-6 py-10 md:px-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,500px)] lg:px-20">
+    <div className="relative grid min-h-screen items-center gap-x-16 gap-y-10 overflow-hidden px-6 py-10 md:px-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,500px)] lg:px-20">
       <div className="relative">
         <p className="t-label mb-6">Vamos personalizar a tua experiência.</p>
         <div className="relative w-fit" aria-hidden>

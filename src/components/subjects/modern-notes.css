@@ -320,11 +320,11 @@
    ============================================================ */
 
 .modern-editor-panel {
-  background: hsl(var(--background));
+  background: transparent;
 }
 
 .modern-editor-content {
-  background: hsl(var(--background));
+  background: transparent;
   padding: 0 1rem;
 }
 
@@ -954,3 +954,8 @@
     margin-bottom: 1px;
   }
 }
+
+/* O editor escreve-se diretamente sobre o fundo da app, sem caixa própria. */
+.note-sheet .bn-container,
+.note-sheet .bn-editor,
+.note-sheet .bn-root { background: transparent !important; box-shadow: none !important; }

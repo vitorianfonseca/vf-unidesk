@@ -245,7 +245,7 @@ export function WeekView({
       <div className="overflow-auto" style={{ maxHeight: 'calc(100vh - 150px)' }}>
         <div className="min-w-[900px]">
           {/* Header row with days — sticky so it stays visible while scrolling */}
-          <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b hair sticky top-0 z-30 bg-background">
+          <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b hair sticky top-0 z-30 bg-background/85 backdrop-blur-md">
             <div />
             {weekDays.map((day, index) => (
               <div
