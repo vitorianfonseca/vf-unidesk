@@ -115,7 +115,7 @@ describe('Attendance page', () => {
 
     render(<Attendance />);
 
-    expect(screen.getByText('Sem cadeiras')).toBeInTheDocument();
+    expect(screen.getByText('Ainda sem cadeiras.')).toBeInTheDocument();
   });
 
   it('mostra o estado vazio quando há cadeiras mas nenhum registo de presença', () => {
@@ -124,7 +124,7 @@ describe('Attendance page', () => {
 
     render(<Attendance />);
 
-    expect(screen.getByText('Sem registos de presenças')).toBeInTheDocument();
+    expect(screen.getByText('Ainda sem presenças registadas.')).toBeInTheDocument();
   });
 
   it('mostra "sem aulas hoje" quando não há eventos de hoje', () => {
@@ -133,7 +133,7 @@ describe('Attendance page', () => {
 
     render(<Attendance />);
 
-    expect(screen.getByText(/não tens aulas marcadas para hoje/i)).toBeInTheDocument();
+    expect(screen.getByText(/hoje não tens aulas/i)).toBeInTheDocument();
   });
 
   it('regista presença ao clicar num botão de estado para uma aula de hoje', async () => {

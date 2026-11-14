@@ -1,5 +1,7 @@
+import { Figures } from "@/components/editorial/Figures";
+import { Quiet, SectionLabel } from "@/components/editorial/Quiet";
 import { useState } from 'react';
-import { CheckCircle2, XCircle, Clock, FileCheck, Plus, ClipboardList, Trash2 } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, FileCheck, Plus, Trash2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { pt as ptLocale, enUS } from 'date-fns/locale';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -8,8 +10,6 @@ import { useSubjectAttendance, useCreateAttendance, useDeleteAttendance } from '
 import type { AttendanceStatus } from '@/services/attendance.service';
 import { calculateAllowedAbsences, getAttendanceLevel } from '@/lib/attendance-utils';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -97,82 +97,70 @@ export function SubjectAttendanceTab({ subjectId, minAttendancePct }: SubjectAtt
 
   return (
     <div className="h-full flex flex-col">
-      <div className="h-11 shrink-0 border-b border-border/40 bg-card flex items-center justify-end px-4">
+      <div className="flex h-11 shrink-0 items-center justify-end border-b hair px-5 md:px-8">
         <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs" onClick={openNewRecord}>
           <Plus className="h-3.5 w-3.5" />
           {pt ? 'Registar presença' : 'Record attendance'}
         </Button>
       </div>
 
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto">
+        <div className="page-in mx-auto w-full max-w-[1100px] px-6 pb-16 pt-10 md:px-12">
         {isLoading ? null : stats.total === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center max-w-sm mx-auto modern-empty-state">
-            <div className="modern-empty-editor-icon mb-5">
-              <div className="w-20 h-20 rounded-2xl bg-secondary/60 flex items-center justify-center mx-auto modern-empty-icon">
-                <ClipboardList className="h-10 w-10 text-muted-foreground/30" />
-              </div>
-            </div>
-            <h3 className="text-lg font-semibold text-foreground/80 mb-2">{pt ? 'Sem registos de presença' : 'No attendance records'}</h3>
-            <p className="text-sm text-muted-foreground mb-6">
-              {pt ? 'Regista a tua primeira presença nesta cadeira para veres as tuas estatísticas.' : "Record your first attendance for this subject to see your stats."}
-            </p>
-            <Button onClick={openNewRecord} className="modern-create-btn">
-              <Plus className="h-4 w-4 mr-2" /> {pt ? 'Registar presença' : 'Record attendance'}
-            </Button>
-          </div>
+          <Quiet
+            title={pt ? 'Ainda sem presenças.' : 'No attendance yet.'}
+            body={pt ? 'Regista a primeira presença nesta cadeira e passas a ver a percentagem e quantas faltas ainda tens.' : 'Record your first attendance for this subject to see your rate and how many absences you have left.'}
+          >
+            <button type="button" className="link-line text-[15px]" onClick={openNewRecord}><Plus className="h-4 w-4" />{pt ? 'Registar presença' : 'Record attendance'}</button>
+          </Quiet>
         ) : (
           <>
-            <div className="p-5 rounded-xl border border-border bg-card mb-6">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-sm text-muted-foreground">{pt ? 'Taxa de assiduidade' : 'Attendance rate'}</p>
-                <div className="flex items-center gap-2">
-                  {level === 'ok' && <CheckCircle2 className="h-5 w-5 text-success" />}
-                  {level === 'warning' && <Clock className="h-5 w-5 text-warning" />}
-                  {level === 'danger' && <XCircle className="h-5 w-5 text-destructive" />}
-                  <span className={cn('text-2xl font-bold', level === 'ok' && 'text-success', level === 'warning' && 'text-warning', level === 'danger' && 'text-destructive')}>
-                    {stats.attendanceRate}%
-                  </span>
-                </div>
-              </div>
-              <Progress
-                value={Math.min(stats.attendanceRate, 100)}
-                className={cn('h-2', level === 'ok' && '[&>div]:bg-success', level === 'warning' && '[&>div]:bg-warning', level === 'danger' && '[&>div]:bg-destructive')}
-              />
-              <div className="flex justify-between mt-2 text-sm text-muted-foreground">
-                <span>{stats.present + stats.late}/{stats.total} {pt ? 'aulas' : 'classes'}</span>
-                <span>
-                  {canMiss > 0
-                    ? `${pt ? 'Podes faltar' : 'Can miss'} ${canMiss}x`
-                    : (pt ? 'Não podes faltar mais' : "Can't miss more")}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground/70 mt-1">
-                {pt ? `Mínimo exigido: ${minPct}%` : `Minimum required: ${minPct}%`}
-              </p>
+            <Figures
+              className="md:!grid-cols-3"
+              items={[
+                {
+                  label: pt ? 'Assiduidade' : 'Attendance',
+                  value: stats.attendanceRate,
+                  unit: '%',
+                  note: level === 'danger' ? (pt ? `Abaixo do mínimo de ${minPct}%` : `Below the ${minPct}% minimum`) : (pt ? `Mínimo exigido: ${minPct}%` : `Minimum required: ${minPct}%`),
+                },
+                { label: pt ? 'Aulas a que foste' : 'Classes attended', value: stats.present + stats.late, unit: `/ ${stats.total}` },
+                { label: pt ? 'Ainda podes faltar' : 'Absences left', value: Math.max(canMiss, 0), unit: pt ? (canMiss === 1 ? 'vez' : 'vezes') : (canMiss === 1 ? 'time' : 'times') },
+              ]}
+            />
+
+            <div className="relative mt-10 h-px bg-[hsl(var(--ink)/0.18)]" aria-hidden>
+              <i className="absolute top-[-6px] h-[13px] w-px bg-[hsl(var(--ink)/0.45)]" style={{ left: `${minPct}%` }} />
+              <i className={cn('bar-grow absolute left-0 top-[-2px] block h-[5px]', level === 'danger' ? 'bg-[hsl(var(--ink))]' : 'bg-primary')} style={{ width: `${Math.min(stats.attendanceRate, 100)}%` }} />
             </div>
 
-            <div className="space-y-1.5">
-              {records.map(record => {
-                const meta = STATUS_META[record.status];
-                const Icon = meta.icon;
-                return (
-                  <div key={record.id} className="group flex items-center gap-3 px-4 py-2.5 rounded-xl border border-border/50 bg-card hover:bg-secondary/20 transition-colors">
-                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="text-sm flex-1">{format(parseISO(record.date), 'PPP', { locale })}</span>
-                    <Badge variant="outline" className="text-[11px]">{pt ? meta.labelPt : meta.labelEn}</Badge>
-                    <Button
-                      variant="ghost" size="sm"
-                      className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-                      onClick={() => handleDelete(record.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
+            <section className="mt-12">
+              <SectionLabel>{pt ? 'Registos' : 'Records'}</SectionLabel>
+              <ul>
+                {records.map(record => {
+                  const meta = STATUS_META[record.status];
+                  const went = record.status === 'present' || record.status === 'late';
+                  return (
+                    <li key={record.id} className="group flex items-center gap-5 border-b hair py-3.5 transition-[padding] duration-300 ease-out hover:pl-3">
+                      <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', went ? 'bg-primary' : 'border border-[hsl(var(--ink)/0.5)]')} />
+                      <span className="flex-1 text-[16px] text-[hsl(var(--ink))]">{format(parseISO(record.date), 'PPP', { locale })}</span>
+                      <span className={cn('text-[14px]', went ? 'text-muted-foreground' : 'font-medium text-[hsl(var(--ink))]')}>{pt ? meta.labelPt : meta.labelEn}</span>
+                      <Button
+                        variant="ghost" size="sm"
+                        aria-label={pt ? 'Eliminar registo' : 'Delete record'}
+                        className="h-8 w-8 shrink-0 p-0 text-muted-foreground opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                        onClick={() => handleDelete(record.id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           </>
         )}
+        </div>
       </div>
 
       {confirmDialogJsx}

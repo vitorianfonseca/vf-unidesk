@@ -69,16 +69,14 @@ export function GradeSimulator({ grades, language }: GradeSimulatorProps) {
   const showTarget = result.status !== 'no-weights' && result.status !== 'complete';
 
   return (
-    <section aria-labelledby={`${inputId}-title`} className="p-5 rounded-xl border border-border bg-card">
-      <h3 id={`${inputId}-title`} className="text-sm text-muted-foreground mb-1">{t.title}</h3>
+    <section aria-labelledby={`${inputId}-title`} className="border-t hair pt-4">
+      <h3 id={`${inputId}-title`} className="t-label mb-3">{t.title}</h3>
 
       <p
         role="status"
         className={cn(
-          'text-lg font-semibold',
-          tone === 'good' && 'text-success',
-          tone === 'bad' && 'text-destructive',
-          tone === 'neutral' && 'text-foreground',
+          't-thin max-w-3xl text-[clamp(26px,3vw,40px)] normal-case !leading-[1.05]',
+          tone === 'bad' && 'underline decoration-1 underline-offset-[6px]',
         )}
       >
         {sentence}
@@ -105,7 +103,7 @@ export function GradeSimulator({ grades, language }: GradeSimulatorProps) {
                   onClick={() => setTargetText(number(value))}
                   className={cn(
                     'h-8 rounded-full border px-3 text-xs font-medium tabular-nums transition-colors duration-150',
-                    active ? 'border-primary/50 bg-primary/15 text-foreground' : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                    active ? 'border-primary bg-primary text-[hsl(var(--ink))]' : 'border-[hsl(var(--ink)/0.2)] text-muted-foreground hover:border-[hsl(var(--ink))] hover:text-[hsl(var(--ink))]',
                   )}
                 >
                   {number(value)}
@@ -118,10 +116,10 @@ export function GradeSimulator({ grades, language }: GradeSimulatorProps) {
 
       {result.status !== 'no-weights' && (
         <div className="mt-4">
-          <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-            <div className="h-full rounded-full bg-primary" style={{ width: `${result.assessedWeight}%` }} />
+          <div className="relative h-px bg-[hsl(var(--ink)/0.18)]" aria-hidden>
+            <div className="bar-grow absolute left-0 top-[-2px] h-[5px] bg-primary" style={{ width: `${result.assessedWeight}%` }} />
           </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">{t.assessed(number(result.assessedWeight, 0))}</p>
+          <p className="mt-3 text-[13px] text-muted-foreground">{t.assessed(number(result.assessedWeight, 0))}</p>
         </div>
       )}
     </section>

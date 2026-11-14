@@ -100,6 +100,6 @@ describe('SubjectExamsTab', () => {
 
     render(<SubjectExamsTab subjectId="sub-a" />);
 
-    expect(screen.getByText('Sem exames ou trabalhos')).toBeInTheDocument();
+    expect(screen.getByText('Sem exames nem trabalhos.')).toBeInTheDocument();
   });
 });

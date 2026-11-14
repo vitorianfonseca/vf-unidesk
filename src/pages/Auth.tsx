@@ -5,7 +5,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Mail, Lock, User } from 'lucide-react';
@@ -164,44 +163,24 @@ export default function Auth() {
   };
 
   return (
-    <main className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Animated Gradient Mesh Background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div 
-          className="absolute w-[900px] h-[900px] -top-[300px] -right-[100px] rounded-full animate-float"
-          style={{
-            background: `radial-gradient(circle, hsl(62 91% 47% / 0.25) 0%, hsl(62 91% 47% / 0.08) 40%, transparent 70%)`,
-          }}
-        />
-        <div 
-          className="absolute w-[700px] h-[700px] -bottom-[200px] -left-[100px] rounded-full animate-float"
-          style={{
-            background: `radial-gradient(circle, hsl(62 91% 47% / 0.2) 0%, hsl(62 91% 47% / 0.05) 40%, transparent 70%)`,
-            animationDelay: '-10s',
-            animationDirection: 'reverse',
-          }}
-        />
-        <div 
-          className="absolute w-[500px] h-[500px] top-[20%] right-[10%] rounded-full animate-float"
-          style={{
-            background: `radial-gradient(circle, hsl(62 91% 47% / 0.15) 0%, transparent 60%)`,
-            animationDelay: '-5s',
-            animationDuration: '25s',
-          }}
-        />
+    <main className="relative grid min-h-screen items-center gap-x-16 gap-y-10 overflow-hidden bg-background px-6 py-10 md:px-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,440px)] lg:px-20">
+      {/* As três letras, como na abertura da app. */}
+      <div className="relative">
+        <p className="t-label mb-6">Notas, horário, exames e presenças do teu curso.</p>
+        <div className="relative w-fit" aria-hidden>
+          <span className="rise"><span className="t-heavy block text-[clamp(52px,10.5vw,176px)]">O teu</span></span>
+          <span className="rise" data-d="1"><span className="t-thin block text-[clamp(52px,10.5vw,176px)]">Curso</span></span>
+        </div>
+        <h1 className="t-script draw absolute bottom-[-0.16em] left-[34%] z-[2] whitespace-nowrap text-[clamp(84px,14vw,230px)]" style={{ rotate: '-7deg' }}>Unidesk</h1>
       </div>
 
-      <div className="w-full max-w-md relative z-10">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <h1 className="t-script !text-[hsl(var(--ink))] text-[104px] leading-[0.8]">Unidesk</h1>
-          <p className="text-muted-foreground">
-            {isRecovery ? 'Escolhe uma password nova' : isLogin ? 'Entra na tua conta' : 'Cria a tua conta'}
-          </p>
-        </div>
+      <div className="relative z-10 w-full max-w-md justify-self-center lg:justify-self-end">
+        <p className="t-thin mb-6 text-[clamp(28px,3vw,40px)] normal-case">
+          {isRecovery ? 'Escolhe uma password nova' : isLogin ? 'Entra na tua conta' : 'Cria a tua conta'}
+        </p>
 
         {isRecovery ? (
-          <Card className="p-6 shadow-lg border-border/50">
+          <div className="border-t hair pt-6">
             <form onSubmit={handleSetNewPassword} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="new-password">Password nova</Label>
@@ -229,9 +208,9 @@ export default function Auth() {
                 {loading ? 'A processar...' : 'Guardar password'}
               </Button>
             </form>
-          </Card>
+          </div>
         ) : (
-        <Card className="p-6 shadow-lg border-border/50">
+        <div className="border-t hair pt-6">
           <form onSubmit={onSubmit} className="space-y-4">
             {!isLogin && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -383,7 +362,7 @@ export default function Auth() {
               {isLogin ? 'Criar conta' : 'Entrar'}
             </button>
           </p>
-        </Card>
+        </div>
         )}
       </div>
     </main>

@@ -1,5 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
-import { PageTitle } from '@/components/editorial/PageTitle';
+import { PageHero } from '@/components/editorial/PageHero';
+import { Figures } from '@/components/editorial/Figures';
+import { Quiet, SectionLabel } from '@/components/editorial/Quiet';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useGrades, useCreateGrade, useUpdateGrade, useDeleteGrade } from '@/hooks/use-grades';
@@ -8,9 +10,7 @@ import { useExams } from '@/hooks/use-exams';
 import { useAssignments } from '@/hooks/use-assignments';
 import { gradesService } from '@/services/grades.service';
 import type { Grade } from '@/types/subjects';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -20,12 +20,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, ReferenceLine, Cell,
-} from 'recharts';
-import {
-  Plus, GraduationCap, MoreHorizontal, Edit, Trash2,
-  TrendingUp, BookOpen, Hash, Layers, Loader2, Link2,
+  Plus, MoreHorizontal, Edit, Trash2, Loader2, Link2,
 } from 'lucide-react';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { cn } from '@/lib/utils';
@@ -36,11 +31,6 @@ import { format, parseISO } from 'date-fns';
 
 const normalize = (g: Grade) => (g.grade / (g.max_grade || 20)) * 20;
 
-const gradeColor = (n: number) =>
-  n >= 14 ? 'hsl(var(--primary))' :
-  n >= 10 ? 'hsl(var(--warning))' :
-  'hsl(var(--destructive))';
-
 const gradeLabel = (n: number, lang: string) => {
   if (n >= 16) return lang === 'pt' ? 'Excelente' : 'Excellent';
   if (n >= 14) return lang === 'pt' ? 'Bom' : 'Good';
@@ -49,19 +39,6 @@ const gradeLabel = (n: number, lang: string) => {
 };
 
 const TOTAL_ECTS = 180;
-
-// ─── Custom Tooltip ───────────────────────────────────────────────────────────
-
-function ChartTooltip({ active, payload }: any) {
-  if (!active || !payload?.length) return null;
-  const avg: number = payload[0].value;
-  return (
-    <div className="bg-card border border-border/50 shadow-md rounded-lg px-3 py-2 text-sm">
-      <p className="font-semibold text-foreground">{payload[0].payload.name}</p>
-      <p className="text-muted-foreground">{avg.toFixed(1)} <span className="text-xs">/ 20</span></p>
-    </div>
-  );
-}
 
 // ─── Grade Dialog ─────────────────────────────────────────────────────────────
 
@@ -322,7 +299,6 @@ export default function Grades() {
     [subjects, subjectsWithGrades]);
 
   const excellent = grades.filter(g => normalize(g) >= 16).length;
-  const approved  = grades.filter(g => { const n = normalize(g); return n >= 10 && n < 16; }).length;
   const failed    = grades.filter(g => normalize(g) < 10).length;
 
   const filteredGrades = useMemo(() => {
@@ -362,145 +338,84 @@ export default function Grades() {
     );
   }
 
-  const chartHeight = Math.max(160, subjectAvgs.length * 52);
+  const num = (n: number) => n.toFixed(1).replace('.', ',');
+  const below = subjectAvgs.filter(x => x.avg < 10);
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-fade-in">
-
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <PageTitle size="md" heavy={pt ? 'As tuas' : 'Your'} thin={pt ? 'Notas' : 'Grades'} script={pt ? 'média' : 'average'} className="mb-3" />
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {pt ? 'Acompanha o teu desempenho académico' : 'Track your academic performance'}
-            </p>
-          </div>
-          <Button onClick={openAdd} size="sm" className="gap-2 self-start sm:self-auto">
+      <PageHero
+        heavy={pt ? 'As tuas' : 'Your'}
+        thin={pt ? 'Notas' : 'Grades'}
+        script={pt ? 'média' : 'average'}
+        meta={
+          grades.length === 0
+            ? (pt ? 'Regista as avaliações e vê a média a formar-se.' : 'Record your evaluations and watch the average take shape.')
+            : below.length === 0
+              ? (pt ? 'Todas as cadeiras com nota estão acima de 10.' : 'Every graded subject is above 10.')
+              : (pt ? `Abaixo de 10: ${below.map(x => x.name).join(', ')}.` : `Below 10: ${below.map(x => x.name).join(', ')}.`)
+        }
+        actions={
+          <Button onClick={openAdd} size="sm" className="gap-2">
             <Plus className="h-4 w-4" />
             {pt ? 'Adicionar avaliação' : 'Add evaluation'}
           </Button>
-        </div>
+        }
+      />
 
-        {/* Stats row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { icon: TrendingUp, label: pt ? 'Média Geral' : 'Overall Avg', value: overallAverage != null ? overallAverage.toFixed(1) : '—', color: overallAverage != null ? gradeColor(overallAverage) : undefined },
-            { icon: Hash, label: pt ? 'Avaliações' : 'Evaluations', value: String(grades.length) },
-            { icon: BookOpen, label: pt ? 'Cadeiras' : 'Subjects', value: String(subjectsWithGrades.size) },
-            { icon: Layers, label: 'ECTS', value: String(totalEcts) },
-          ].map(({ icon: Icon, label, value, color }) => (
-            <Card key={label} className="px-4 py-3">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-secondary shrink-0">
-                  <Icon className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground truncate">{label}</p>
-                  <p className="text-xl font-bold leading-tight" style={{ color: color ?? 'hsl(var(--foreground))' }}>
-                    {value}
-                  </p>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+      {grades.length === 0 ? (
+        <Quiet
+          title={pt ? 'Ainda sem avaliações.' : 'No evaluations yet.'}
+          body={pt ? 'Cada nota que registares entra na média da cadeira e na média geral, com o peso que lhe deres.' : 'Every grade you record counts towards the subject and overall averages, with the weight you give it.'}
+          className="border-t hair"
+        >
+          <button type="button" className="link-line text-[15px]" onClick={openAdd}><Plus className="h-4 w-4" />{pt ? 'Adicionar a primeira avaliação' : 'Add the first evaluation'}</button>
+        </Quiet>
+      ) : (
+        <>
+          <Figures
+            items={[
+              { label: pt ? 'Média geral' : 'Overall average', value: overallAverage ?? null, decimals: 1, unit: pt ? 'em 20' : 'of 20' },
+              { label: pt ? 'Avaliações' : 'Evaluations', value: grades.length, note: pt ? `${excellent} com 16 ou mais · ${failed} abaixo de 10` : `${excellent} at 16 or above · ${failed} below 10` },
+              { label: pt ? 'Cadeiras com nota' : 'Graded subjects', value: subjectsWithGrades.size, note: pt ? `de ${subjects.length}` : `of ${subjects.length}` },
+              { label: 'ECTS', value: totalEcts, unit: `/ ${TOTAL_ECTS}`, note: `${Math.round((totalEcts / TOTAL_ECTS) * 100)}% ${pt ? 'do curso' : 'of the degree'}` },
+            ]}
+          />
 
-        {grades.length === 0 ? (
-          <Card className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-secondary/60 flex items-center justify-center mb-4">
-              <GraduationCap className="h-8 w-8 text-muted-foreground/40" />
-            </div>
-            <h3 className="font-semibold text-foreground/80 mb-1">{pt ? 'Sem avaliações' : 'No evaluations'}</h3>
-            <p className="text-sm text-muted-foreground mb-5 max-w-xs">
-              {pt ? 'Regista as tuas notas para acompanhar o desempenho.' : 'Record your grades to track performance.'}
-            </p>
-            <Button onClick={openAdd} variant="outline" size="sm" className="gap-2">
-              <Plus className="h-4 w-4" />
-              {pt ? 'Adicionar primeira avaliação' : 'Add first evaluation'}
-            </Button>
-          </Card>
-        ) : (
-          <>
-            {/* Charts */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {subjectAvgs.length > 0 && (
-                <Card className="p-5 lg:col-span-2">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-4">
-                    {pt ? 'Média por cadeira' : 'Average per subject'}
-                  </p>
-                  <ResponsiveContainer width="100%" height={chartHeight}>
-                    <BarChart data={subjectAvgs} layout="vertical"
-                      margin={{ left: 0, right: 28, top: 0, bottom: 0 }} barCategoryGap="28%">
-                      <CartesianGrid horizontal={false} stroke="hsl(var(--border))" strokeOpacity={0.4} />
-                      <XAxis type="number" domain={[0, 20]} ticks={[0, 5, 10, 15, 20]}
-                        tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
-                      <YAxis type="category" dataKey="name" width={44}
-                        tick={{ fontSize: 12, fill: 'hsl(var(--foreground))', fontWeight: 500 }} axisLine={false} tickLine={false} />
-                      <Tooltip content={<ChartTooltip />} cursor={{ fill: 'hsl(var(--muted))', opacity: 0.5 }} />
-                      <ReferenceLine x={10} stroke="hsl(var(--border))" strokeDasharray="4 3" strokeWidth={1.5}
-                        label={{ value: '10', position: 'insideTopLeft', fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} />
-                      <Bar dataKey="avg" radius={[0, 4, 4, 0]} maxBarSize={22}>
-                        {subjectAvgs.map(entry => (
-                          <Cell key={entry.id}
-                            fill={gradeColor(entry.avg)} fillOpacity={0.18 + (entry.avg / 20) * 0.62}
-                            stroke={gradeColor(entry.avg)} strokeWidth={1.5} strokeOpacity={0.7} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </Card>
-              )}
+          {subjectAvgs.length > 0 && (
+            <section className="mt-14">
+              <SectionLabel>{pt ? 'Média por cadeira' : 'Average per subject'}</SectionLabel>
+              <ul>
+                {subjectAvgs.map((x) => (
+                  <li key={x.id}>
+                    <button
+                      type="button"
+                      onClick={() => setFilterSubject(filterSubject === x.id ? 'all' : x.id)}
+                      aria-pressed={filterSubject === x.id}
+                      className="group grid w-full grid-cols-[72px_minmax(0,1fr)_88px] items-center gap-5 border-b hair py-3.5 text-left sm:grid-cols-[110px_minmax(0,1fr)_110px]"
+                    >
+                      <span className={cn("t-thin text-[30px] transition-colors sm:text-[38px]", filterSubject !== 'all' && filterSubject !== x.id && "opacity-35")}>{x.name}</span>
+                      <span className="relative block h-px bg-[hsl(var(--ink)/0.18)]">
+                        {/* O 10 fica marcado na régua. */}
+                        <i aria-hidden className="absolute left-1/2 top-[-5px] h-[11px] w-px bg-[hsl(var(--ink)/0.35)]" />
+                        <i aria-hidden className="bar-grow absolute left-0 top-[-2px] block h-[5px] origin-left bg-primary" style={{ width: `${Math.min((x.avg / 20) * 100, 100)}%` }} />
+                      </span>
+                      <span className="text-right">
+                        <span className="t-num text-[34px] sm:text-[42px]">{num(x.avg)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[13px] text-muted-foreground">{pt ? 'O traço a meio marca o 10. Carrega numa cadeira para ver só as avaliações dela.' : 'The tick in the middle marks 10. Pick a subject to see only its evaluations.'}</p>
+            </section>
+          )}
 
-              <div className={cn("flex flex-col gap-4", subjectAvgs.length === 0 && "lg:col-span-3")}>
-                <Card className="p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      {pt ? 'Progresso ECTS' : 'ECTS Progress'}
-                    </p>
-                    <span className="text-sm tabular-nums text-muted-foreground">{totalEcts} / {TOTAL_ECTS}</span>
-                  </div>
-                  <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
-                    <div className="h-full rounded-full transition-all duration-700"
-                      style={{ width: `${Math.min((totalEcts / TOTAL_ECTS) * 100, 100)}%`, backgroundColor: 'hsl(var(--primary))' }} />
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    {Math.round((totalEcts / TOTAL_ECTS) * 100)}% {pt ? 'concluído' : 'completed'}
-                  </p>
-                </Card>
-
-                <Card className="p-5 flex-1">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-4">
-                    {pt ? 'Distribuição' : 'Distribution'}
-                  </p>
-                  <div className="flex gap-2 h-16">
-                    {[
-                      { label: pt ? 'Excelente' : 'Excellent', count: excellent, color: 'hsl(var(--primary))' },
-                      { label: pt ? 'Aprovado' : 'Pass', count: approved, color: 'hsl(var(--warning))' },
-                      { label: pt ? 'Reprovado' : 'Fail', count: failed, color: 'hsl(var(--destructive))' },
-                    ].filter(d => d.count > 0).map(d => (
-                      <div key={d.label} className="flex-1 flex flex-col items-center justify-center rounded-xl bg-secondary/40 gap-0.5">
-                        <span className="text-xl font-bold leading-none" style={{ color: d.color }}>{d.count}</span>
-                        <span className="text-[11px] text-muted-foreground">{d.label}</span>
-                      </div>
-                    ))}
-                    {excellent + approved + failed === 0 && (
-                      <p className="text-sm text-muted-foreground self-center mx-auto">—</p>
-                    )}
-                  </div>
-                </Card>
-              </div>
-            </div>
-
-            {/* Grades list */}
-            <div>
-              <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between mb-3">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  {pt ? 'Avaliações' : 'Evaluations'}
-                </p>
-                <div className="flex flex-wrap gap-2 items-center">
+          <section className="mt-14">
+            <SectionLabel
+              action={
+                <div className="flex flex-wrap items-center gap-2">
                   <Select value={filterSubject} onValueChange={setFilterSubject}>
-                    <SelectTrigger className="h-8 text-xs w-40">
+                    <SelectTrigger className="h-8 w-40 text-xs" aria-label={pt ? 'Cadeira' : 'Subject'}>
                       <SelectValue placeholder={pt ? 'Cadeira' : 'Subject'} />
                     </SelectTrigger>
                     <SelectContent>
@@ -511,7 +426,7 @@ export default function Grades() {
                     </SelectContent>
                   </Select>
                   <Select value={sortBy} onValueChange={v => setSortBy(v as 'date' | 'grade')}>
-                    <SelectTrigger className="h-8 text-xs w-32">
+                    <SelectTrigger className="h-8 w-32 text-xs" aria-label={pt ? 'Ordenar' : 'Sort'}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -519,97 +434,60 @@ export default function Grades() {
                       <SelectItem value="grade">{pt ? 'Por nota' : 'By grade'}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap">
-                    {filteredGrades.length} {pt ? (filteredGrades.length === 1 ? 'avaliação' : 'avaliações') : 'evaluations'}
-                  </span>
                 </div>
-              </div>
+              }
+            >
+              {filteredGrades.length} {pt ? (filteredGrades.length === 1 ? 'avaliação' : 'avaliações') : (filteredGrades.length === 1 ? 'evaluation' : 'evaluations')}
+            </SectionLabel>
 
-              {filteredGrades.length === 0 ? (
-                <Card className="flex items-center justify-center py-10">
-                  <p className="text-sm text-muted-foreground">{pt ? 'Sem resultados para este filtro.' : 'No results for this filter.'}</p>
-                </Card>
-              ) : (
-                <div className="space-y-1.5">
-                  {filteredGrades.map((g, index) => {
-                    const norm = normalize(g);
-                    const color = gradeColor(norm);
-                    const subject = subjects.find(s => s.id === g.subject_id);
-                    const percentage = (g.grade / (g.max_grade || 20)) * 100;
-                    return (
-                      <div
-                        key={g.id}
-                        className="group flex items-center gap-3 px-4 py-3 rounded-xl border border-border/50 bg-card hover:bg-primary/[0.03] hover:border-border transition-all duration-150"
-                        style={{ animationDelay: `${index * 30}ms` }}
-                      >
-                        <div className="w-0.5 h-8 rounded-full shrink-0" style={{ backgroundColor: color }} />
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-medium text-sm text-foreground truncate">{g.name}</span>
-                            {subject && (
-                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 shrink-0">
-                                {subject.abbreviation || subject.name}
-                              </Badge>
-                            )}
-                            {g.weight != null && (
-                              <span className="text-[10px] text-muted-foreground shrink-0">{g.weight}%</span>
-                            )}
-                          </div>
-                          {g.date && (
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {new Date(g.date).toLocaleDateString(pt ? 'pt-PT' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="hidden sm:flex items-center gap-2 w-24 shrink-0">
-                          <div className="flex-1 h-1 bg-secondary rounded-full overflow-hidden">
-                            <div
-                              className="h-full rounded-full transition-all duration-500"
-                              style={{ width: `${Math.min(percentage, 100)}%`, backgroundColor: color, opacity: 0.65 }}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <span className="text-lg font-bold tabular-nums text-foreground">{g.grade}</span>
-                          <span className="text-xs text-muted-foreground">/{g.max_grade || 20}</span>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span className="hidden sm:inline text-[10px] font-medium px-2 py-0.5 rounded-full bg-secondary" style={{ color }}>
-                            {gradeLabel(norm, language)}
-                          </span>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => openEdit(g)}>
-                                <Edit className="h-4 w-4 mr-2" /> {pt ? 'Editar' : 'Edit'}
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className="text-destructive focus:text-destructive"
-                                onClick={() => handleDelete(g.id)}
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" /> {pt ? 'Eliminar' : 'Delete'}
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
+            {filteredGrades.length === 0 ? (
+              <Quiet title={pt ? 'Sem resultados para este filtro.' : 'No results for this filter.'} />
+            ) : (
+              <ul key={`${filterSubject}-${sortBy}`} className="page-in">
+                {filteredGrades.map((g) => {
+                  const norm = normalize(g);
+                  const subject = subjects.find(s => s.id === g.subject_id);
+                  const meta = [
+                    subject ? (subject.abbreviation || subject.name) : null,
+                    g.date ? new Date(g.date).toLocaleDateString(pt ? 'pt-PT' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null,
+                    g.weight != null ? (pt ? `vale ${g.weight}%` : `worth ${g.weight}%`) : null,
+                    gradeLabel(norm, language).toLowerCase(),
+                  ].filter(Boolean).join(' · ');
+                  return (
+                    <li key={g.id} className="group flex items-center gap-4 border-b hair py-4 transition-[padding] duration-300 ease-out hover:pl-3 sm:gap-5">
+                      <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", norm >= 10 ? "bg-primary" : "border border-[hsl(var(--ink)/0.5)]")} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[17px] font-medium text-[hsl(var(--ink))]">{g.name}</p>
+                        <p className="mt-0.5 text-[13px] text-muted-foreground">{meta}</p>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </>
-        )}
-      </div>
+                      <p className="shrink-0 text-right">
+                        <span className="t-num text-[34px]">{String(g.grade).replace('.', ',')}</span>
+                        <span className="ml-1 text-[13px] text-muted-foreground">/ {g.max_grade || 20}</span>
+                      </p>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm" aria-label={pt ? 'Mais ações' : 'More actions'} className="h-8 w-8 shrink-0 p-0 text-muted-foreground">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => openEdit(g)}>
+                            <Edit className="h-4 w-4 mr-2" /> {pt ? 'Editar' : 'Edit'}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => handleDelete(g.id)}>
+                            <Trash2 className="h-4 w-4 mr-2" /> {pt ? 'Eliminar' : 'Delete'}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
 
       {confirmDialogJsx}
 

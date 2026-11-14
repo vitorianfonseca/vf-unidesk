@@ -1,7 +1,8 @@
+import { Quiet } from "@/components/editorial/Quiet";
 import { useState } from 'react';
 import {
-  GraduationCap, FileText, Plus, Clock, CheckCircle2,
-  Trash2, Pencil, Calendar as CalendarIcon, MoreHorizontal, MapPin,
+  GraduationCap, Plus, Clock, Check,
+  Trash2, Pencil, MoreHorizontal,
 } from 'lucide-react';
 import { format, differenceInCalendarDays, parseISO } from 'date-fns';
 import { pt as ptLocale, enUS } from 'date-fns/locale';
@@ -11,7 +12,6 @@ import { useSubjectExams, useCreateExam, useUpdateExam, useDeleteExam, useMarkEx
 import { useSubjectAssignments, useCreateAssignment, useUpdateAssignment, useDeleteAssignment, useUpdateAssignmentStatus } from '@/hooks/use-assignments';
 import type { Exam, Assignment, AssignmentStatus, Priority } from '@/types/subjects';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -50,18 +50,11 @@ type AssignmentFormState = {
 
 const emptyAssignmentForm: AssignmentFormState = { title: '', description: '', due_date: '', priority: 'medium' };
 
-function daysUntilColor(days: number) {
-  if (days < 0) return 'hsl(var(--muted-foreground))';
-  if (days <= 3) return 'hsl(var(--destructive))';
-  if (days <= 7) return 'hsl(var(--warning))';
-  return 'hsl(var(--muted-foreground))';
-}
-
 function daysLabel(days: number, pt: boolean) {
   if (days < 0) return pt ? 'Em atraso' : 'Overdue';
   if (days === 0) return pt ? 'Hoje' : 'Today';
   if (days === 1) return pt ? 'Amanhã' : 'Tomorrow';
-  return `${days}d`;
+  return pt ? `${days} dias` : `${days} days`;
 }
 
 export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
@@ -246,7 +239,7 @@ export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
 
   return (
     <div className="h-full flex flex-col">
-      <div className="h-11 shrink-0 border-b border-border/40 bg-card flex items-center justify-end px-4 gap-2">
+      <div className="flex h-11 shrink-0 items-center justify-end gap-2 border-b hair px-5 md:px-8">
         <div className="flex gap-1.5">
           <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs" onClick={openNewExam}>
             <GraduationCap className="h-3.5 w-3.5" />
@@ -259,118 +252,76 @@ export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto">
+        <div className="page-in mx-auto w-full max-w-[1100px] px-6 pb-16 pt-10 md:px-12">
         {isLoading ? null : allItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center max-w-sm mx-auto modern-empty-state">
-            <div className="modern-empty-editor-icon mb-5">
-              <div className="w-20 h-20 rounded-2xl bg-secondary/60 flex items-center justify-center mx-auto modern-empty-icon">
-                <FileText className="h-10 w-10 text-muted-foreground/30" />
-              </div>
-            </div>
-            <h3 className="text-lg font-semibold text-foreground/80 mb-2">
-              {pt ? 'Sem exames ou trabalhos' : 'No exams or assignments'}
-            </h3>
-            <p className="text-sm text-muted-foreground mb-6">
-              {pt ? 'Adiciona um exame ou trabalho desta cadeira para começar.' : 'Add an exam or assignment for this subject to get started.'}
-            </p>
-          </div>
+          <Quiet
+            title={pt ? 'Sem exames nem trabalhos.' : 'No exams or assignments.'}
+            body={pt ? 'Adiciona um exame ou um trabalho desta cadeira e ele aparece aqui, por ordem de data.' : 'Add an exam or an assignment for this subject and it shows up here, ordered by date.'}
+          >
+            <button type="button" className="link-line text-[15px]" onClick={openNewExam}><GraduationCap className="h-4 w-4" />{pt ? 'Novo exame' : 'New exam'}</button>
+            <button type="button" className="link-line text-[15px]" onClick={openNewAssignment}><Plus className="h-4 w-4" />{pt ? 'Novo trabalho' : 'New assignment'}</button>
+          </Quiet>
         ) : (
-          <div className="space-y-1.5">
-            {allItems.map(({ kind, item, date, done }) => {
+          <ol className="border-t hair">
+            {allItems.map(({ kind, item, date, done }, i) => {
               const days = date ? differenceInCalendarDays(date, new Date()) : null;
               const isExam = kind === 'exam';
               const exam = isExam ? (item as Exam) : null;
               const assignment = !isExam ? (item as Assignment) : null;
+              const kindLabel = isExam
+                ? exam?.type === 'resit' ? (pt ? 'Exame de recurso' : 'Resit exam') : exam?.type === 'special' ? (pt ? 'Exame especial' : 'Special exam') : (pt ? 'Exame' : 'Exam')
+                : (pt ? 'Trabalho' : 'Assignment');
+              const meta = [
+                kindLabel,
+                date ? format(date, 'PPP', { locale }) : null,
+                exam?.room || null,
+                assignment?.priority === 'high' ? (pt ? 'prioridade alta' : 'high priority') : null,
+                assignment?.status === 'in_progress' ? (pt ? 'em progresso' : 'in progress') : null,
+              ].filter(Boolean).join(' · ');
 
               return (
-                <div
+                <li
                   key={`${kind}-${item.id}`}
-                  className={cn(
-                    'group flex items-center gap-3 px-4 py-3 rounded-xl border border-border/50 bg-card transition-all duration-150',
-                    done ? 'opacity-60' : 'hover:bg-primary/[0.03] hover:border-border'
-                  )}
+                  className={cn('group flex items-center gap-4 border-b hair py-4 transition-[padding] duration-300 ease-out hover:pl-3 sm:gap-5', done && 'opacity-50')}
                 >
-                  <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', isExam ? 'bg-primary/10' : 'bg-secondary')}>
-                    {isExam
-                      ? <GraduationCap className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                      : <FileText className="h-4 w-4 text-muted-foreground" />}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={cn('font-medium text-sm', done && 'line-through text-muted-foreground')}>{item.title}</span>
-                      {isExam && exam?.type && exam.type !== 'normal' && (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 shrink-0">
-                          {exam.type === 'resit' ? (pt ? 'Recurso' : 'Resit') : (pt ? 'Especial' : 'Special')}
-                        </Badge>
-                      )}
-                      {assignment && (
-                        <span
-                          className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
-                          style={{
-                            backgroundColor: assignment.priority === 'high' ? 'hsl(var(--destructive) / 0.12)' : assignment.priority === 'medium' ? 'hsl(var(--warning) / 0.12)' : 'hsl(var(--muted))',
-                            color: assignment.priority === 'high' ? 'hsl(var(--destructive))' : assignment.priority === 'medium' ? 'hsl(var(--warning))' : 'hsl(var(--muted-foreground))',
-                          }}
-                        >
-                          {assignment.priority === 'high' ? (pt ? 'Alta' : 'High') : assignment.priority === 'medium' ? (pt ? 'Média' : 'Med') : (pt ? 'Baixa' : 'Low')}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
-                      {date && (
-                        <span className="flex items-center gap-1">
-                          <CalendarIcon className="h-3 w-3" />
-                          {format(date, 'PPP', { locale })}
-                        </span>
-                      )}
-                      {exam?.room && (
-                        <span className="flex items-center gap-1">
-                          <MapPin className="h-3 w-3" />
-                          {exam.room}
-                        </span>
-                      )}
-                      {assignment?.status === 'in_progress' && (
-                        <span className="text-primary font-medium">{pt ? 'Em progresso' : 'In progress'}</span>
-                      )}
-                    </div>
+                  <span className="t-num w-8 shrink-0 text-[20px] !text-primary">{String(i + 1).padStart(2, '0')}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn('text-[17px] font-medium text-[hsl(var(--ink))] sm:truncate', done && 'line-through decoration-1')}>{item.title}</p>
+                    <p className="mt-0.5 text-[13px] text-muted-foreground">{meta}</p>
                   </div>
 
                   {!done && days !== null && (
-                    <span
-                      className="text-xs font-semibold tabular-nums shrink-0 px-2 py-0.5 rounded-full"
-                      style={{ color: daysUntilColor(days), backgroundColor: days <= 3 && days >= 0 ? 'hsl(var(--destructive) / 0.08)' : 'transparent' }}
-                    >
+                    <span className={cn('shrink-0 text-[14px] font-medium tabular-nums', days < 0 ? 'text-destructive' : days <= 3 ? 'text-[hsl(var(--ink))]' : 'text-muted-foreground')}>
                       {daysLabel(days, pt)}
                     </span>
                   )}
-                  {done && <CheckCircle2 className="h-4 w-4 text-muted-foreground/40 shrink-0" />}
+
+                  {!done ? (
+                    <button
+                      type="button"
+                      aria-label={`${pt ? 'Marcar como concluído' : 'Mark as completed'}: ${item.title}`}
+                      onClick={() => isExam ? markExamDone(item.id) : updateAssignmentStatus(item.id, 'completed')}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[hsl(var(--ink)/0.3)] text-transparent transition-all duration-300 hover:scale-110 hover:border-primary hover:bg-primary hover:text-[hsl(var(--ink))]"
+                    >
+                      <Check className="h-4 w-4" strokeWidth={2.5} />
+                    </button>
+                  ) : (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-[hsl(var(--ink))]"><Check className="h-4 w-4" strokeWidth={2.5} /></span>
+                  )}
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                      <Button variant="ghost" size="sm" aria-label={pt ? 'Mais ações' : 'More actions'} className="h-8 w-8 shrink-0 p-0 text-muted-foreground">
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      {isExam && !done && (
-                        <DropdownMenuItem onClick={() => markExamDone(item.id)}>
-                          <CheckCircle2 className="h-4 w-4 mr-2" />
-                          {pt ? 'Marcar concluído' : 'Mark completed'}
+                      {!isExam && assignment?.status === 'pending' && (
+                        <DropdownMenuItem onClick={() => updateAssignmentStatus(item.id, 'in_progress')}>
+                          <Clock className="h-4 w-4 mr-2" />
+                          {pt ? 'Iniciar' : 'Start'}
                         </DropdownMenuItem>
-                      )}
-                      {!isExam && assignment?.status !== 'completed' && (
-                        <>
-                          {assignment?.status === 'pending' && (
-                            <DropdownMenuItem onClick={() => updateAssignmentStatus(item.id, 'in_progress')}>
-                              <Clock className="h-4 w-4 mr-2" />
-                              {pt ? 'Iniciar' : 'Start'}
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem onClick={() => updateAssignmentStatus(item.id, 'completed')}>
-                            <CheckCircle2 className="h-4 w-4 mr-2" />
-                            {pt ? 'Concluir' : 'Complete'}
-                          </DropdownMenuItem>
-                        </>
                       )}
                       <DropdownMenuItem onClick={() => isExam ? openEditExam(item as Exam) : openEditAssignment(item as Assignment)}>
                         <Pencil className="h-4 w-4 mr-2" />
@@ -386,11 +337,12 @@ export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ol>
         )}
+        </div>
       </div>
 
       {confirmDialogJsx}

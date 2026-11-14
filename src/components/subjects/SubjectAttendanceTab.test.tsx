@@ -58,8 +58,8 @@ describe('SubjectAttendanceTab', () => {
     render(<SubjectAttendanceTab subjectId="sub-a" minAttendancePct={75} />);
 
     // sub-a: 1 presente + 0 atrasos em 2 registos = 50%
-    expect(screen.getByText('50%')).toBeInTheDocument();
-    expect(screen.getByText('1/2 aulas')).toBeInTheDocument();
+    expect(screen.getByLabelText('50 %')).toBeInTheDocument();
+    expect(screen.getByLabelText('1 / 2')).toBeInTheDocument();
   });
 
   it('mostra o estado vazio quando a cadeira não tem registos de presença', () => {
@@ -67,6 +67,6 @@ describe('SubjectAttendanceTab', () => {
 
     render(<SubjectAttendanceTab subjectId="sub-a" minAttendancePct={75} />);
 
-    expect(screen.getByText('Sem registos de presença')).toBeInTheDocument();
+    expect(screen.getByText('Ainda sem presenças.')).toBeInTheDocument();
   });
 });

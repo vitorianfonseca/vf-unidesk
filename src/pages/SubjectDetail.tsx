@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label';
 // Tabs replaced with custom underline-style buttons
 import type { Json } from '@/integrations/supabase/types';
-import { Plus, ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Sparkles, Upload, File, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download, ClipboardList, CalendarCheck } from 'lucide-react';
+import { ArrowLeft, Folder, Loader2, BookOpen, Briefcase, Code, GraduationCap, FileQuestion, Lightbulb, Star, FileText, FolderPlus, Sparkles, Upload, File, Trash2, RotateCcw, X, ZoomIn, ZoomOut, ExternalLink, Download } from 'lucide-react';
 import { useSubject, useSubjectBySlug } from '@/hooks/use-subjects';
 import { useCreateNote, useDeleteNote, useSubjectNotes, useTogglePinNote, useUpdateNote, useUpdateNoteContent, useTrashedNotes, useRestoreNote, usePermanentDeleteNote } from '@/hooks/use-notes';
 import { useCreateFolder, useDeleteFolder, useFolderTree, useUpdateFolder, useMoveFolder } from '@/hooks/use-folders';
@@ -72,6 +72,9 @@ type LocalNote = {
   folder_id?: string;
   parent_id?: string | null;
 };
+
+import { LineTabs } from '@/components/editorial/LineTabs';
+import { SubjectLanding } from '@/components/subjects/SubjectLanding';
 
 export default function SubjectDetail() {
   const navigate = useNavigate();
@@ -986,19 +989,20 @@ export default function SubjectDetail() {
   // cadeira, por isso nunca era verdadeira e via-se um espaço de notas vazio.
   if (!subjectLoading && !subject) {
     return (
-      <div className="h-screen bg-background flex overflow-hidden">
-        <div className="flex-1 flex flex-col items-center justify-center">
-          <div className="text-center max-w-md p-8">
-            <div className="text-6xl mb-4">⚠️</div>
-            <h1 className="text-2xl font-bold mb-2">Cadeira não encontrada</h1>
-            <p className="text-muted-foreground mb-6">
-              A cadeira não foi encontrada na base de dados.
-            </p>
-            <Button onClick={() => navigate('/cadeiras')}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Voltar para Cadeiras
-            </Button>
-          </div>
+      <div className="flex min-h-screen items-center bg-background px-6 md:px-16">
+        <div className="page-in">
+          <p className="t-label mb-5">Cadeiras</p>
+          <h1 className="relative w-fit">
+            <span className="t-heavy block text-[clamp(48px,9vw,140px)]">Cadeira</span>
+            <span className="t-thin block text-[clamp(48px,9vw,140px)]">não encontrada</span>
+          </h1>
+          <p className="mt-8 max-w-sm text-[17px] leading-relaxed text-muted-foreground">
+            Esta cadeira não existe ou foi apagada.
+          </p>
+          <button type="button" className="link-line mt-6 text-[15px]" onClick={() => navigate('/cadeiras')}>
+            <ArrowLeft className="h-4 w-4" />
+            Voltar às cadeiras
+          </button>
         </div>
       </div>
     );
@@ -1375,38 +1379,26 @@ export default function SubjectDetail() {
         {/* Section bar — the cadeira's main categories, in the title row.
             Equal-width and centred from sm up; scrollable on narrow phones so
             the longer labels stay readable instead of truncating. */}
-        <div className="flex items-stretch h-12 shrink-0 border-b border-border/40 bg-card overflow-x-auto sm:overflow-x-visible notes-tabbar">
-          {([
-            { key: 'notas', label: 'Notas & Recursos', icon: FileText },
-            { key: 'classificacoes', label: 'Classificações', icon: GraduationCap },
-            { key: 'exames', label: 'Exames & Trabalhos', icon: ClipboardList },
-            { key: 'presencas', label: 'Presenças', icon: CalendarCheck },
-          ] as const).map(({ key, label, icon: Icon }) => {
-            // 'notas' owns the notes/resources workspace — both states light it up.
-            const isActive = key === 'notas'
-              ? activeContent === 'notas' || activeContent === 'recursos'
-              : activeContent === key;
-            return (
-              <button
-                key={key}
-                onClick={() => { if (!isActive) setActiveContent(key); }}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 px-4 shrink-0 sm:flex-1 sm:shrink relative",
-                  "text-[14px] font-semibold transition-colors duration-100 select-none",
-                  isActive
-                    ? "bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
-                    : "bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-                )}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                <span className="whitespace-nowrap">{label}</span>
-              </button>
-            );
-          })}
+        <div className="flex shrink-0 items-end gap-8 px-5 pt-4 md:px-8">
+          {!isMobile && subject?.name && (
+            <p className="hidden min-w-0 max-w-[32%] truncate pb-3 text-[15px] font-medium text-[hsl(var(--ink))] lg:block" title={subject.name}>{subject.name}</p>
+          )}
+          <LineTabs
+            className="min-w-0 flex-1"
+            ariaLabel="Secções da cadeira"
+            value={activeContent === 'recursos' || activeContent === 'lixo' ? 'notas' : activeContent}
+            onChange={(key) => setActiveContent(key)}
+            options={[
+              { value: 'notas', label: 'Notas & Recursos' },
+              { value: 'classificacoes', label: 'Classificações' },
+              { value: 'exames', label: 'Exames & Trabalhos' },
+              { value: 'presencas', label: 'Presenças' },
+            ]}
+          />
         </div>
         {/* Barra de ações das Notas & Recursos — mesma faixa das restantes tabs */}
         {(activeContent === 'notas' || activeContent === 'recursos') && (
-          <div className="h-11 shrink-0 border-b border-border/40 bg-card flex items-center justify-end px-4 gap-1.5">
+          <div className="flex h-11 shrink-0 items-center justify-end gap-1.5 border-b hair px-5 md:px-8">
             {/* Exportar a nota aberta */}
             {activeContent === 'notas' && selectedId && (
               <>
@@ -1627,50 +1619,13 @@ export default function SubjectDetail() {
           {/* Mobile empty state — same welcome card as desktop */}
           {isMobile && !selectedId && !selectedResourceId && (activeContent === 'notas' || activeContent === 'recursos') && (
             <div className="absolute inset-0 z-20 bg-background overflow-y-auto">
-              <div className="p-4">
-                <section className="relative rounded-2xl overflow-hidden">
-                  <div className="absolute inset-0">
-                    <div
-                      className="absolute inset-0"
-                      style={{
-                        background: `
-                          radial-gradient(ellipse 100% 150% at 80% -20%, hsl(var(--primary) / 0.25), transparent 50%),
-                          radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%),
-                          linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)
-                        `
-                      }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
-                  </div>
-                  <div className="relative px-5 py-6">
-                    <p className="text-muted-foreground mb-1 text-sm">O teu espaço de estudo</p>
-                    <h2 className="text-2xl font-semibold text-foreground mb-3">Notas & Recursos</h2>
-                    <p className="text-muted-foreground text-sm leading-relaxed mb-5">
-                      Cria notas com texto formatado, blocos de código e equações. Guarda também ficheiros, PDFs e slides como recursos da cadeira.
-                    </p>
-                    <div className="flex flex-wrap gap-2 mb-5">
-                      {['Texto rico & cabeçalhos', 'Código & equações', 'PDFs & slides', 'Organização em pastas'].map(feat => (
-                        <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-foreground/60 text-xs">
-                          <span className="w-1 h-1 rounded-full bg-primary/60 shrink-0" />
-                          {feat}
-                        </span>
-                      ))}
-                    </div>
-                    {!isReadMode && (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Button size="sm" onClick={() => createNote()} className="h-10 px-5 text-[0.9375rem]">
-                          <Plus className="h-4 w-4 mr-1.5" />
-                          Nova nota
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => setShowResourceUpload(true)} className="h-10 px-5 text-[0.9375rem]">
-                          <Plus className="h-4 w-4 mr-1.5" />
-                          Adicionar recurso
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </section>
-              </div>
+              <SubjectLanding
+                subjectName={subject?.name}
+                notes={notes}
+                onOpenNote={selectNote}
+                onCreateNote={() => createNote()}
+                onUploadResource={() => setShowResourceUpload(true)}
+              />
             </div>
           )}
         </div>

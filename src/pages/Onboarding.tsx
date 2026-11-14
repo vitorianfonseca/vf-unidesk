@@ -7,7 +7,6 @@ import type { z } from 'zod';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
@@ -240,64 +239,35 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Animated Gradient Mesh Background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div 
-          className="absolute w-[900px] h-[900px] -top-[300px] -right-[100px] rounded-full animate-float"
-          style={{
-            background: `radial-gradient(circle, hsl(62 91% 47% / 0.25) 0%, hsl(62 91% 47% / 0.08) 40%, transparent 70%)`,
-          }}
-        />
-        <div 
-          className="absolute w-[700px] h-[700px] -bottom-[200px] -left-[100px] rounded-full animate-float"
-          style={{
-            background: `radial-gradient(circle, hsl(62 91% 47% / 0.2) 0%, hsl(62 91% 47% / 0.05) 40%, transparent 70%)`,
-            animationDelay: '-10s',
-            animationDirection: 'reverse',
-          }}
-        />
-        <div 
-          className="absolute w-[500px] h-[500px] top-[20%] right-[10%] rounded-full animate-float"
-          style={{
-            background: `radial-gradient(circle, hsl(62 91% 47% / 0.15) 0%, transparent 60%)`,
-            animationDelay: '-5s',
-            animationDuration: '25s',
-          }}
-        />
+    <div className="relative grid min-h-screen items-center gap-x-16 gap-y-10 overflow-hidden bg-background px-6 py-10 md:px-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,500px)] lg:px-20">
+      <div className="relative">
+        <p className="t-label mb-6">Vamos personalizar a tua experiência.</p>
+        <div className="relative w-fit" aria-hidden>
+          <span className="rise"><span className="t-heavy block text-[clamp(48px,9vw,150px)]">Vamos</span></span>
+          <span className="rise" data-d="1"><span className="t-thin block text-[clamp(48px,9vw,150px)]">começar</span></span>
+        </div>
+        <h1 className="t-script draw absolute bottom-[22%] left-[38%] z-[2] whitespace-nowrap text-[clamp(76px,12vw,200px)]" style={{ rotate: '-7deg' }}>Unidesk</h1>
+        <p className="mt-12 flex items-baseline gap-2" aria-label={`Passo ${step} de ${totalSteps}`}>
+          <span key={step} className="t-num page-in text-[clamp(56px,6vw,88px)]">{String(step).padStart(2, '0')}</span>
+          <span className="t-thin text-[24px]">/ {String(totalSteps).padStart(2, '0')}</span>
+        </p>
       </div>
 
-      <div className="w-full max-w-lg relative z-10">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="t-script !text-[hsl(var(--ink))] text-[104px] leading-[0.8]">Unidesk</h1>
-          <p className="text-muted-foreground mt-2">
-            Vamos personalizar a tua experiência
-          </p>
+      <div className="relative z-10 w-full max-w-lg justify-self-center lg:justify-self-end">
+        <div className="relative mb-8 h-px bg-[hsl(var(--ink)/0.18)]" aria-hidden>
+          <i className="absolute left-0 top-[-2px] block h-[5px] bg-primary transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ width: `${(step / totalSteps) * 100}%` }} />
         </div>
 
-        {/* Progress */}
-        <div className="flex items-center justify-center gap-2 mb-8">
-          {Array.from({ length: totalSteps }).map((_, i) => (
-            <div
-              key={i}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                i + 1 <= step ? 'w-8 bg-primary' : 'w-2 bg-muted'
-              }`}
-            />
-          ))}
-        </div>
-
-        <Card className="p-6 shadow-lg border-border/50">
+        <div>
           {/* Step 1: Institution */}
           {step === 1 && (
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-xl bg-primary/10">
+                <div className="hidden">
                   <Building2 className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h2 className="font-semibold text-foreground">Instituição</h2>
+                  <h2 className="t-thin mb-2 text-[34px] normal-case !leading-none">Instituição</h2>
                   <p className="text-sm text-muted-foreground">Onde estudas?</p>
                 </div>
               </div>
@@ -351,11 +321,11 @@ export default function Onboarding() {
           {step === 2 && (
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-xl bg-primary/10">
+                <div className="hidden">
                   <GraduationCap className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h2 className="font-semibold text-foreground">Curso</h2>
+                  <h2 className="t-thin mb-2 text-[34px] normal-case !leading-none">Curso</h2>
                   <p className="text-sm text-muted-foreground">Qual é o teu curso?</p>
                 </div>
               </div>
@@ -415,11 +385,11 @@ export default function Onboarding() {
           {step === 3 && (
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-xl bg-primary/10">
+                <div className="hidden">
                   <Calendar className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h2 className="font-semibold text-foreground">Ano Letivo</h2>
+                  <h2 className="t-thin mb-2 text-[34px] normal-case !leading-none">Ano Letivo</h2>
                   <p className="text-sm text-muted-foreground">Em que ano e semestre estás?</p>
                 </div>
               </div>
@@ -477,11 +447,11 @@ export default function Onboarding() {
           {step === 4 && (
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-xl bg-primary/10">
+                <div className="hidden">
                   <Sparkles className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h2 className="font-semibold text-foreground">Confirmação</h2>
+                  <h2 className="t-thin mb-2 text-[34px] normal-case !leading-none">Confirmação</h2>
                   <p className="text-sm text-muted-foreground">Revê as tuas escolhas</p>
                 </div>
               </div>
@@ -570,7 +540,7 @@ export default function Onboarding() {
               </button>
             </div>
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );

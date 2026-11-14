@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { PageTitle } from '@/components/editorial/PageTitle';
+import { PageHero } from '@/components/editorial/PageHero';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,11 +16,10 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { AvatarUpload } from '@/components/settings/AvatarUpload';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
-import { User, Bell, Palette, Loader2, ArrowLeft, GraduationCap } from 'lucide-react';
+import { Loader2, ArrowLeft, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Institution } from '@/services/institutions.service';
 import { ColorPicker } from '@/components/ui/color-picker';
@@ -155,7 +154,7 @@ export default function Settings() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
+      <div>
         {returnTo && (
           <button
             onClick={() => navigate(returnTo)}
@@ -165,22 +164,22 @@ export default function Settings() {
             Voltar às notas
           </button>
         )}
-        <div>
-          <PageTitle size="md" heavy={language === 'pt' ? 'As tuas' : 'Your'} thin={language === 'pt' ? 'Definições' : 'Settings'} script={language === 'pt' ? 'perfil' : 'profile'} className="mb-3" />
-          <p className="text-muted-foreground">{t('settings.subtitle')}</p>
-        </div>
+        <PageHero
+          heavy={language === 'pt' ? 'As tuas' : 'Your'}
+          thin={language === 'pt' ? 'Definições' : 'Settings'}
+          script={language === 'pt' ? 'perfil' : 'profile'}
+          meta={t('settings.subtitle')}
+        />
 
         {/* Profile Section */}
-        <Card className="p-6 shadow-sm border-border/50">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-secondary">
-              <User className="h-5 w-5 text-foreground" />
-            </div>
+        <section className="grid gap-x-14 gap-y-6 border-t hair py-10 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <div>
             <div>
-              <h2 className="font-semibold text-foreground">{t('settings.profile')}</h2>
-              <p className="text-sm text-muted-foreground">{t('settings.profileDesc')}</p>
+              <h2 className="t-thin text-[clamp(34px,3.4vw,48px)] normal-case">{t('settings.profile')}</h2>
+              <p className="mt-3 max-w-[240px] text-[14px] leading-relaxed text-muted-foreground">{t('settings.profileDesc')}</p>
             </div>
           </div>
+          <div className="min-w-0 max-w-2xl">
 
           <div className="grid gap-6">
             {/* Avatar Upload */}
@@ -319,19 +318,18 @@ export default function Settings() {
               </div>
             </div>
           </div>
-        </Card>
+          </div>
+        </section>
 
         {/* Notifications Section */}
-        <Card className="p-6 shadow-sm border-border/50">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-secondary">
-              <Bell className="h-5 w-5 text-foreground" />
-            </div>
+        <section className="grid gap-x-14 gap-y-6 border-t hair py-10 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <div>
             <div>
-              <h2 className="font-semibold text-foreground">Notificações</h2>
-              <p className="text-sm text-muted-foreground">Controla as tuas notificações</p>
+              <h2 className="t-thin text-[clamp(34px,3.4vw,48px)] normal-case">Notificações</h2>
+              <p className="mt-3 max-w-[240px] text-[14px] leading-relaxed text-muted-foreground">Controla as tuas notificações</p>
             </div>
           </div>
+          <div className="min-w-0 max-w-2xl">
 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -355,19 +353,18 @@ export default function Settings() {
               />
             </div>
           </div>
-        </Card>
+          </div>
+        </section>
 
         {/* Preferences Section */}
-        <Card className="p-6 shadow-sm border-border/50">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-lg bg-secondary">
-              <Palette className="h-5 w-5 text-foreground" />
-            </div>
+        <section className="grid gap-x-14 gap-y-6 border-t hair py-10 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <div>
             <div>
-              <h2 className="font-semibold text-foreground">Preferências</h2>
-              <p className="text-sm text-muted-foreground">Personaliza a aparência</p>
+              <h2 className="t-thin text-[clamp(34px,3.4vw,48px)] normal-case">Preferências</h2>
+              <p className="mt-3 max-w-[240px] text-[14px] leading-relaxed text-muted-foreground">Personaliza a aparência</p>
             </div>
           </div>
+          <div className="min-w-0 max-w-2xl">
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -501,16 +498,17 @@ export default function Settings() {
               </div>
             )}
           </div>
-        </Card>
+          </div>
+        </section>
 
         {/* Bottom row: auto-save indicator + redo onboarding */}
-        <div className="flex items-center justify-between pt-2 pb-4">
-          <p className="text-xs text-muted-foreground/50">
+        <div className="flex items-center justify-between border-t hair pt-5">
+          <p className="text-[13px] text-muted-foreground">
             {saving ? 'A guardar...' : 'Guardado automaticamente'}
           </p>
           <button
             onClick={handleRedoOnboarding}
-            className="flex items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+            className="link-line text-[14px]"
           >
             <GraduationCap className="h-3.5 w-3.5" />
             Configuração inicial

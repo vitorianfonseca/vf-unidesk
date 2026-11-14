@@ -1,9 +1,8 @@
 import { useMemo } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isToday, isSameDay } from "date-fns";
 import { CheckSquare } from "lucide-react";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { ScheduleEvent, Task, categoryColors } from "./types";
+import { ScheduleEvent, Task } from "./types";
 
 interface MonthViewProps {
   currentMonth: Date;
@@ -100,99 +99,71 @@ export function MonthView({
     : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   return (
-    <Card className="overflow-hidden border-border/50">
-      {/* Week day headers */}
-      <div className="grid grid-cols-7 border-b border-border bg-muted/30">
+    <div className="border-t hair">
+      <div className="grid grid-cols-7 border-b hair">
         {weekDayLabels.map((day, idx) => (
-          <div key={idx} className="py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            {day}
-          </div>
+          <div key={idx} className="t-label px-3 py-3">{day}</div>
         ))}
       </div>
 
-      {/* Calendar grid */}
       <div className="grid grid-cols-7">
-        {/* Empty cells for days before month starts */}
         {Array.from({ length: adjustedStartDay }).map((_, idx) => (
-          <div key={`empty-${idx}`} className="bg-muted/10 min-h-[140px] border-b border-r border-border/40" />
+          <div key={`empty-${idx}`} className="min-h-[132px] border-b border-r hair" />
         ))}
 
-        {/* Days of the month */}
         {daysInMonth.map((day, idx) => {
           const dayEvents = getEventsForDay(day);
           const dayTasks = getTasksForDay(day);
           const isSelected = isSameDay(day, selectedDate);
           const isTodayDay = isToday(day);
-          const isWeekend = getDay(day) === 0 || getDay(day) === 6;
-          const isLastRow = idx >= daysInMonth.length - 7;
           const isLastCol = (adjustedStartDay + idx + 1) % 7 === 0;
 
           return (
-            <div
+            <button
+              type="button"
               key={day.toISOString()}
               onClick={() => onDayClick(day)}
               className={cn(
-                "min-h-[140px] p-2 transition-all",
-                "border-b border-r border-border/40",
-                isLastRow && "border-b-0",
+                "group relative flex min-h-[132px] flex-col border-b border-r hair p-3 text-left transition-colors duration-200 hover:bg-[hsl(var(--ink)/0.04)]",
                 isLastCol && "border-r-0",
-                isWeekend && !isTodayDay && !isSelected && "bg-muted/20",
-                !isWeekend && !isTodayDay && !isSelected && "bg-card hover:bg-muted/30",
-                isTodayDay && !isSelected && "bg-primary/5",
-                isSelected && "bg-primary/10 ring-1 ring-inset ring-primary/30"
               )}
             >
-              {/* Day number */}
-              <div className="flex items-center justify-end mb-2">
-                <span className={cn(
-                  "text-sm font-medium w-7 h-7 flex items-center justify-center rounded-full",
-                  isTodayDay && "bg-primary text-primary-foreground",
-                  isSelected && !isTodayDay && "bg-foreground text-background font-bold",
-                  !isTodayDay && !isSelected && "text-foreground"
-                )}>
+              {isSelected && <span aria-hidden className="brackets !inset-1.5"><i /></span>}
+              <span className="mb-2 flex items-baseline gap-1.5">
+                <span className={cn("t-num text-[30px] transition-transform duration-300 group-hover:-translate-y-0.5", !isTodayDay && dayEvents.length === 0 && "opacity-45")}>
                   {format(day, 'd')}
                 </span>
-              </div>
+                {isTodayDay && <span className="h-2 w-2 rounded-full bg-primary" />}
+              </span>
 
-              {/* Events list */}
-              <div className="space-y-1">
-                {dayEvents.slice(0, 3).map((evt) => {
-                  const colors = categoryColors[evt.category];
-                  return (
-                    <div
-                      key={evt.id}
-                      className={cn(
-                        "text-[11px] px-2 py-0.5 rounded truncate font-medium",
-                        colors.bg,
-                        "border-l-2",
-                        colors.border
-                      )}
-                      title={`${evt.title} (${evt.startTime} - ${evt.endTime})`}
-                    >
-                      {evt.abbreviation || evt.title}
-                    </div>
-                  );
-                })}
+              <span className="flex w-full flex-col gap-1">
+                {dayEvents.slice(0, 3).map((evt) => (
+                  <span
+                    key={evt.id}
+                    className={cn("block truncate border-l-[3px] pl-2 text-[12px] font-medium text-[hsl(var(--ink))]", evt.category === 'class' ? "border-primary" : "border-[hsl(var(--ink))]")}
+                    title={`${evt.title} (${evt.startTime} - ${evt.endTime})`}
+                  >
+                    {evt.abbreviation || evt.title}
+                  </span>
+                ))}
 
-                {/* Tasks indicator */}
                 {dayTasks.length > 0 && dayEvents.length < 3 && (
-                  <div className="text-[11px] px-2 py-0.5 rounded bg-event-delivery-bg text-event-delivery truncate font-medium flex items-center gap-1">
+                  <span className="flex items-center gap-1 pl-[11px] text-[12px] text-muted-foreground">
                     <CheckSquare className="h-3 w-3" />
                     {dayTasks.length}
-                  </div>
+                  </span>
                 )}
 
-                {/* More indicator */}
                 {(dayEvents.length > 3 || (dayEvents.length === 3 && dayTasks.length > 0)) && (
-                  <div className="text-[10px] text-muted-foreground font-medium">
+                  <span className="pl-[11px] text-[11px] text-muted-foreground">
                     +{dayEvents.length - 3 + (dayTasks.length > 0 ? 1 : 0)} {language === 'pt' ? 'mais' : 'more'}
-                  </div>
+                  </span>
                 )}
-              </div>
-            </div>
+              </span>
+            </button>
           );
         })}
       </div>
-    </Card>
+    </div>
   );
 }

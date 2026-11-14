@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { PageTitle } from '@/components/editorial/PageTitle';
+import { Link } from 'react-router-dom';
+import { PageHero } from '@/components/editorial/PageHero';
+import { Quiet, SectionLabel } from '@/components/editorial/Quiet';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useToast } from '@/hooks/use-toast';
@@ -15,10 +17,7 @@ import type { AcademicEvent } from '@/services/academic-events.service';
 import type { Attendance as AttendanceRecord, AttendanceStatus } from '@/services/attendance.service';
 import type { Subject } from '@/types/subjects';
 import { getTodaysClassEvents, calculateAllowedAbsences, getAttendanceLevel } from '@/lib/attendance-utils';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import { Label } from '@/components/ui/label';
 import {
   Dialog,
@@ -35,9 +34,7 @@ import {
   XCircle,
   Clock,
   Plus,
-  ClipboardList,
   CalendarIcon,
-  CalendarCheck,
   AlertTriangle,
   FileCheck,
 } from 'lucide-react';
@@ -49,12 +46,12 @@ const STATUS_ORDER: AttendanceStatus[] = ['present', 'absent', 'late', 'excused'
 
 const STATUS_META: Record<
   AttendanceStatus,
-  { icon: typeof CheckCircle2; labelPt: string; labelEn: string; activeClass: string }
+  { icon: typeof CheckCircle2; labelPt: string; labelEn: string }
 > = {
-  present: { icon: CheckCircle2, labelPt: 'Presente', labelEn: 'Present', activeClass: 'bg-success text-success-foreground hover:bg-success/90' },
-  absent: { icon: XCircle, labelPt: 'Falta', labelEn: 'Absent', activeClass: 'bg-destructive text-destructive-foreground hover:bg-destructive/90' },
-  late: { icon: Clock, labelPt: 'Atraso', labelEn: 'Late', activeClass: 'bg-warning text-warning-foreground hover:bg-warning/90' },
-  excused: { icon: FileCheck, labelPt: 'Justificada', labelEn: 'Excused', activeClass: 'bg-muted text-foreground hover:bg-muted/90' },
+  present: { icon: CheckCircle2, labelPt: 'Presente', labelEn: 'Present' },
+  absent: { icon: XCircle, labelPt: 'Falta', labelEn: 'Absent' },
+  late: { icon: Clock, labelPt: 'Atraso', labelEn: 'Late' },
+  excused: { icon: FileCheck, labelPt: 'Justificada', labelEn: 'Excused' },
 };
 
 function isUniqueViolationError(error: unknown): boolean {
@@ -76,24 +73,28 @@ interface StatusButtonsProps {
 
 function StatusButtons({ language, currentStatus, disabled, onSelect }: StatusButtonsProps) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-1.5" role="group">
       {STATUS_ORDER.map((status) => {
         const meta = STATUS_META[status];
         const Icon = meta.icon;
         const isActive = currentStatus === status;
         return (
-          <Button
+          <button
             key={status}
             type="button"
-            size="sm"
-            variant={isActive ? 'default' : 'outline'}
             disabled={disabled}
-            className={cn(isActive && meta.activeClass)}
+            aria-pressed={isActive}
             onClick={() => onSelect(status)}
+            className={cn(
+              'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-all duration-300 disabled:opacity-50',
+              isActive
+                ? 'border-primary bg-primary text-[hsl(var(--ink))]'
+                : 'border-[hsl(var(--ink)/0.2)] text-muted-foreground hover:border-[hsl(var(--ink))] hover:text-[hsl(var(--ink))]',
+            )}
           >
-            <Icon className="h-4 w-4 mr-1.5" />
+            <Icon className="h-3.5 w-3.5" />
             {language === 'pt' ? meta.labelPt : meta.labelEn}
-          </Button>
+          </button>
         );
       })}
     </div>
@@ -112,18 +113,15 @@ interface TodayClassCardProps {
 function TodayClassCard({ event, subject, existingRecord, language, onSetStatus, isSaving }: TodayClassCardProps) {
   const start = parseISO(event.start_time);
   const end = parseISO(event.end_time);
-  const timeLabel = `${format(start, 'HH:mm')} - ${format(end, 'HH:mm')}`;
 
   return (
-    <Card className="p-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
-        <div>
-          <div className="flex items-center gap-2">
-            {subject && <Badge variant="outline">{subject.abbreviation || subject.name}</Badge>}
-            <h3 className="font-semibold">{event.title}</h3>
-          </div>
-          <p className="text-sm text-muted-foreground mt-0.5">{timeLabel}</p>
-        </div>
+    <li className="flex flex-col gap-4 border-b hair py-5 lg:flex-row lg:items-center lg:gap-8">
+      <span className="t-num w-[120px] shrink-0 text-[44px]">{format(start, 'HH:mm')}</span>
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-[19px] font-medium text-[hsl(var(--ink))]">{event.title}</h3>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">
+          {subject ? `${subject.abbreviation || subject.name} · ` : ''}{language === 'pt' ? 'até às' : 'until'} {format(end, 'HH:mm')}
+        </p>
       </div>
 
       {event.subject_id ? (
@@ -134,16 +132,16 @@ function TodayClassCard({ event, subject, existingRecord, language, onSetStatus,
           onSelect={onSetStatus}
         />
       ) : (
-        <div className="flex items-start gap-2 text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-warning" />
+        <p className="flex max-w-sm items-start gap-2 text-[13px] text-muted-foreground">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             {language === 'pt'
               ? 'Esta aula ainda não está associada a uma cadeira. Associa-a no Horário para poderes registar presença.'
               : "This class isn't linked to a subject yet. Link it in Schedule so you can record attendance."}
           </span>
-        </div>
+        </p>
       )}
-    </Card>
+    </li>
   );
 }
 
@@ -155,81 +153,58 @@ interface SubjectAttendanceSummaryProps {
 function SubjectAttendanceSummary({ subject, language }: SubjectAttendanceSummaryProps) {
   const { stats, isLoading } = useSubjectAttendance(subject.id);
   const minPct = subject.min_attendance_pct ?? 75;
+  const pt = language === 'pt';
+  const short = subject.abbreviation || subject.name.slice(0, 3);
 
-  if (isLoading) {
-    return (
-      <Card className="p-4">
-        <p className="text-sm text-muted-foreground">{language === 'pt' ? 'A carregar...' : 'Loading...'}</p>
-      </Card>
-    );
-  }
-
-  if (stats.total === 0) {
-    return (
-      <Card className="p-4">
-        <div className="flex items-center gap-3 mb-1">
-          <Badge variant="outline">{subject.abbreviation || subject.name}</Badge>
-          <h3 className="font-semibold">{subject.name}</h3>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {language === 'pt' ? 'Ainda sem registos de presença para esta cadeira.' : 'No attendance records for this subject yet.'}
-        </p>
-      </Card>
-    );
-  }
-
-  const percentage = stats.attendanceRate;
-  const level = getAttendanceLevel(percentage, minPct);
-  const canMiss = calculateAllowedAbsences(stats, minPct);
+  const empty = isLoading || stats.total === 0;
+  const percentage = empty ? 0 : stats.attendanceRate;
+  const level = empty ? 'ok' : getAttendanceLevel(percentage, minPct);
+  const canMiss = empty ? 0 : calculateAllowedAbsences(stats, minPct);
 
   return (
-    <Card className="p-4">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3">
-          <Badge variant="outline">{subject.abbreviation || subject.name}</Badge>
-          <h3 className="font-semibold">{subject.name}</h3>
-        </div>
-        <div className="flex items-center gap-2">
-          {level === 'ok' && <CheckCircle2 className="h-5 w-5 text-success" />}
-          {level === 'warning' && <Clock className="h-5 w-5 text-warning" />}
-          {level === 'danger' && <XCircle className="h-5 w-5 text-destructive" />}
-          <span
-            className={cn(
-              'text-2xl font-bold',
-              level === 'ok' && 'text-success',
-              level === 'warning' && 'text-warning',
-              level === 'danger' && 'text-destructive',
-            )}
-          >
-            {percentage}%
-          </span>
-        </div>
+    <li className="grid grid-cols-[72px_minmax(0,1fr)_96px] items-center gap-x-5 gap-y-1 border-b hair py-4 sm:grid-cols-[110px_minmax(0,1fr)_120px]">
+      <span className={cn('t-thin text-[30px] sm:text-[38px]', empty && 'opacity-35')}>{short}</span>
+      <div className="min-w-0">
+        <p className="truncate text-[15px] font-medium text-[hsl(var(--ink))]">{subject.name}</p>
+        <span className="relative mt-3 block h-px bg-[hsl(var(--ink)/0.18)]">
+          {/* O mínimo exigido fica marcado na régua. */}
+          <i aria-hidden className="absolute top-[-5px] h-[11px] w-px bg-[hsl(var(--ink)/0.45)]" style={{ left: `${minPct}%` }} />
+          {!empty && (
+            <i
+              aria-hidden
+              className={cn('bar-grow absolute left-0 top-[-2px] block h-[5px]', level === 'danger' ? 'bg-[hsl(var(--ink))]' : 'bg-primary')}
+              style={{ width: `${Math.min(percentage, 100)}%` }}
+            />
+          )}
+        </span>
+        <p className="mt-2.5 text-[13px] text-muted-foreground">
+          {isLoading
+            ? (pt ? 'A carregar…' : 'Loading…')
+            : stats.total === 0
+              ? (pt ? `Ainda sem registos. Mínimo exigido: ${minPct}%.` : `No records yet. Minimum required: ${minPct}%.`)
+              : (
+                <>
+                  {stats.present + stats.late} {pt ? 'de' : 'of'} {stats.total} {pt ? 'aulas' : 'classes'} · {pt ? 'mínimo' : 'minimum'} {minPct}% ·{' '}
+                  <span className={cn(level !== 'ok' && 'font-medium text-[hsl(var(--ink))]')}>
+                    {level === 'danger'
+                      ? (pt ? 'abaixo do mínimo' : 'below the minimum')
+                      : canMiss > 0
+                        ? (pt ? `podes faltar ${canMiss} ${canMiss === 1 ? 'vez' : 'vezes'}` : `you can miss ${canMiss} more`)
+                        : (pt ? 'não podes faltar mais' : "you can't miss any more")}
+                  </span>
+                </>
+              )}
+        </p>
       </div>
-      <Progress
-        value={Math.min(percentage, 100)}
-        className={cn(
-          'h-2',
-          level === 'ok' && '[&>div]:bg-success',
-          level === 'warning' && '[&>div]:bg-warning',
-          level === 'danger' && '[&>div]:bg-destructive',
+      <span className="text-right">
+        {empty ? <span className="t-num text-[34px] opacity-35">—</span> : (
+          <>
+            <span className="t-num text-[34px] sm:text-[42px]">{percentage}</span>
+            <span className="t-thin ml-0.5 text-[18px]">%</span>
+          </>
         )}
-      />
-      <div className="flex justify-between mt-2 text-sm text-muted-foreground">
-        <span>
-          {stats.present + stats.late}/{stats.total} {language === 'pt' ? 'aulas' : 'classes'}
-        </span>
-        <span>
-          {canMiss > 0
-            ? `${language === 'pt' ? 'Podes faltar' : 'Can miss'} ${canMiss}x`
-            : language === 'pt'
-              ? 'Não podes faltar mais'
-              : "Can't miss more"}
-        </span>
-      </div>
-      <p className="text-xs text-muted-foreground/70 mt-1">
-        {language === 'pt' ? `Mínimo exigido: ${minPct}%` : `Minimum required: ${minPct}%`}
-      </p>
-    </Card>
+      </span>
+    </li>
   );
 }
 
@@ -452,115 +427,83 @@ export default function Attendance() {
     );
   }
 
+  const pt = language === 'pt';
+  const hero = (action?: boolean) => (
+    <PageHero
+      heavy={pt ? 'As tuas' : 'Your'}
+      thin={pt ? 'Presenças' : 'Attendance'}
+      script={pt ? 'faltas' : 'absences'}
+      meta={pt ? 'Quantas aulas já foste e quantas ainda podes faltar, cadeira a cadeira.' : 'How many classes you attended and how many you can still miss, subject by subject.'}
+      actions={action ? (
+        <Button size="sm" onClick={() => setIsManualDialogOpen(true)} className="gap-1.5">
+          <Plus className="h-4 w-4" />
+          {pt ? 'Registar presença' : 'Record attendance'}
+        </Button>
+      ) : undefined}
+    />
+  );
+
   if (subjects.length === 0) {
     return (
       <DashboardLayout>
-        <div className="space-y-6 animate-fade-in">
-          <div>
-            <PageTitle size="md" heavy={language === 'pt' ? 'As tuas' : 'Your'} thin={language === 'pt' ? 'Presenças' : 'Attendance'} script={language === 'pt' ? 'faltas' : 'absences'} className="mb-3" />
-            <p className="text-muted-foreground">
-              {language === 'pt' ? 'Controlo de assiduidade por cadeira' : 'Attendance tracking by subject'}
-            </p>
-          </div>
-          <Card className="p-12 text-center">
-            <ClipboardList className="h-16 w-16 mx-auto text-muted-foreground/50 mb-6" />
-            <h2 className="text-xl font-semibold mb-2">
-              {language === 'pt' ? 'Sem cadeiras' : 'No subjects'}
-            </h2>
-            <p className="text-muted-foreground max-w-md mx-auto mb-6">
-              {language === 'pt'
-                ? 'Adiciona as tuas cadeiras para começar a registar presenças.'
-                : 'Add your subjects to start tracking attendance.'}
-            </p>
-            <Button size="lg" variant="outline" onClick={() => (window.location.href = '/cadeiras')}>
-              <Plus className="h-4 w-4 mr-2" />
-              {language === 'pt' ? 'Adicionar Cadeiras' : 'Add Subjects'}
-            </Button>
-          </Card>
-        </div>
+        {hero()}
+        <Quiet
+          className="border-t hair"
+          title={pt ? 'Ainda sem cadeiras.' : 'No subjects yet.'}
+          body={pt ? 'Adiciona as tuas cadeiras para começar a registar presenças.' : 'Add your subjects to start tracking attendance.'}
+        >
+          <Link to="/cadeiras" className="link-line text-[15px]"><Plus className="h-4 w-4" />{pt ? 'Adicionar cadeiras' : 'Add subjects'}</Link>
+        </Quiet>
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-fade-in">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <PageTitle size="md" heavy={language === 'pt' ? 'As tuas' : 'Your'} thin={language === 'pt' ? 'Presenças' : 'Attendance'} script={language === 'pt' ? 'faltas' : 'absences'} className="mb-3" />
-            <p className="text-muted-foreground">
-              {language === 'pt' ? 'Controlo de assiduidade por cadeira' : 'Attendance tracking by subject'}
-            </p>
-          </div>
-          <Button onClick={() => setIsManualDialogOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            {language === 'pt' ? 'Registar presença' : 'Record attendance'}
-          </Button>
-        </div>
+      {hero(true)}
 
-        {/* (a) Today's classes */}
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold">{language === 'pt' ? 'Aulas de hoje' : "Today's classes"}</h2>
-          {eventsLoading || recordsLoading ? (
-            <Card className="p-6 text-center">
-              <p className="text-sm text-muted-foreground">{language === 'pt' ? 'A carregar...' : 'Loading...'}</p>
-            </Card>
-          ) : todaysClasses.length === 0 ? (
-            <Card className="p-6 text-center">
-              <CalendarCheck className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
-              <p className="text-muted-foreground">
-                {language === 'pt' ? 'Não tens aulas marcadas para hoje.' : "You don't have classes scheduled for today."}
-              </p>
-            </Card>
-          ) : (
-            <div className="space-y-3">
-              {todaysClasses.map((event) => (
-                <TodayClassCard
-                  key={event.id}
-                  event={event}
-                  subject={event.subject_id ? subjectsMap.get(event.subject_id) : undefined}
-                  existingRecord={records.find((r) => r.subject_id === event.subject_id && r.date === today)}
-                  language={language}
-                  isSaving={isSavingAttendance}
-                  onSetStatus={(status) => handleSetTodayStatus(event, status)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+      <section>
+        <SectionLabel>{pt ? 'Aulas de hoje' : "Today's classes"}</SectionLabel>
+        {eventsLoading || recordsLoading ? (
+          <p className="py-8 text-sm text-muted-foreground">{pt ? 'A carregar…' : 'Loading…'}</p>
+        ) : todaysClasses.length === 0 ? (
+          <Quiet title={pt ? 'Hoje não tens aulas.' : 'No classes today.'} className="py-8" />
+        ) : (
+          <ul>
+            {todaysClasses.map((event) => (
+              <TodayClassCard
+                key={event.id}
+                event={event}
+                subject={event.subject_id ? subjectsMap.get(event.subject_id) : undefined}
+                existingRecord={records.find((r) => r.subject_id === event.subject_id && r.date === today)}
+                language={language}
+                isSaving={isSavingAttendance}
+                onSetStatus={(status) => handleSetTodayStatus(event, status)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
 
-        {/* (c) Summary per subject */}
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold">{language === 'pt' ? 'Resumo por cadeira' : 'Summary by subject'}</h2>
-          {recordsLoading ? (
-            <Card className="p-6 text-center">
-              <p className="text-sm text-muted-foreground">{language === 'pt' ? 'A carregar...' : 'Loading...'}</p>
-            </Card>
-          ) : records.length === 0 ? (
-            <Card className="p-12 text-center">
-              <ClipboardList className="h-16 w-16 mx-auto text-muted-foreground/50 mb-6" />
-              <h3 className="text-xl font-semibold mb-2">
-                {language === 'pt' ? 'Sem registos de presenças' : 'No attendance records'}
-              </h3>
-              <p className="text-muted-foreground max-w-md mx-auto mb-6">
-                {language === 'pt'
-                  ? 'Ainda não há presenças registadas. Regista a tua primeira presença para veres as tuas estatísticas.'
-                  : "You haven't recorded any attendance yet. Record your first one to see your stats."}
-              </p>
-              <Button size="lg" variant="outline" onClick={() => setIsManualDialogOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                {language === 'pt' ? 'Registar presença' : 'Record attendance'}
-              </Button>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              {subjects.map((subject) => (
-                <SubjectAttendanceSummary key={subject.id} subject={subject} language={language} />
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <section className="mt-14">
+        <SectionLabel>{pt ? 'Por cadeira' : 'By subject'}</SectionLabel>
+        {recordsLoading ? (
+          <p className="py-8 text-sm text-muted-foreground">{pt ? 'A carregar…' : 'Loading…'}</p>
+        ) : records.length === 0 ? (
+          <Quiet
+            title={pt ? 'Ainda sem presenças registadas.' : 'No attendance recorded yet.'}
+            body={pt ? 'Regista a primeira e passas a ver a percentagem de cada cadeira e quantas faltas ainda tens.' : "Record the first one to see each subject's rate and how many absences you have left."}
+          >
+            <button type="button" className="link-line text-[15px]" onClick={() => setIsManualDialogOpen(true)}><Plus className="h-4 w-4" />{pt ? 'Registar presença' : 'Record attendance'}</button>
+          </Quiet>
+        ) : (
+          <ul>
+            {subjects.map((subject) => (
+              <SubjectAttendanceSummary key={subject.id} subject={subject} language={language} />
+            ))}
+          </ul>
+        )}
+      </section>
 
       <ManualAttendanceDialog
         open={isManualDialogOpen}

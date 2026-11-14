@@ -21,6 +21,8 @@ import type { Json } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
 import './modern-notes.css';
 
+import { SubjectLanding } from "./SubjectLanding";
+
 interface LocalNote {
   id: string;
   title: string;
@@ -858,53 +860,14 @@ export function NotesTab({
                 </div>
               )
             ) : (
-              <div className="flex-1 bg-muted/30 overflow-y-auto">
-                <div className="p-6">
-                  <section className="relative rounded-2xl overflow-hidden">
-                    <div className="absolute inset-0">
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background: `
-                            radial-gradient(ellipse 70% 60% at 110% -10%, hsl(var(--primary) / 0.18), transparent 55%),
-                            radial-gradient(ellipse 80% 100% at 50% 120%, hsl(var(--primary) / 0.08), transparent 40%),
-                            linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)
-                          `
-                        }}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
-                    </div>
-                    <div className="relative px-4 sm:px-8 py-6 sm:py-8">
-                      <p className="text-muted-foreground mb-1 text-sm">O teu espaço de estudo</p>
-                      <h2 className="text-2xl font-semibold text-foreground mb-3">Notas & Recursos</h2>
-                      <p className="text-muted-foreground max-w-xl text-sm leading-relaxed mb-5">
-                        Cria notas com texto formatado, blocos de código e equações. Guarda também ficheiros, PDFs e slides como recursos da cadeira.
-                      </p>
-                      <div className="flex flex-wrap gap-2 mb-5">
-                        {['Texto rico & cabeçalhos', 'Código & equações', 'PDFs & slides', 'Organização em pastas'].map(feat => (
-                          <span key={feat} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] text-foreground/60 text-xs">
-                            <span className="w-1 h-1 rounded-full bg-primary/60 shrink-0" />
-                            {feat}
-                          </span>
-                        ))}
-                      </div>
-                      {!isReadMode && (
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Button size="sm" onClick={() => onCreateNote()} className="h-10 px-5 text-[0.9375rem]">
-                            <Plus className="h-4 w-4 mr-1.5" />
-                            Nova nota
-                          </Button>
-                          {onUploadResource && (
-                            <Button size="sm" variant="outline" onClick={onUploadResource} className="h-10 px-5 text-[0.9375rem]">
-                              <Plus className="h-4 w-4 mr-1.5" />
-                              Adicionar recurso
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </section>
-                </div>
+              <div className="flex-1 overflow-y-auto">
+                <SubjectLanding
+                  subjectName={subjectName}
+                  notes={notes}
+                  onOpenNote={onNoteSelect}
+                  onCreateNote={isReadMode ? undefined : () => onCreateNote()}
+                  onUploadResource={isReadMode ? undefined : onUploadResource}
+                />
               </div>
             )}
           </div>

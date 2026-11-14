@@ -3,8 +3,8 @@ import { format, isToday, isSameDay } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { GripVertical, BookOpen, FileText, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useNow } from "@/hooks/use-now";
 import { ScheduleEvent, timeSlots, categoryColors, dayKeys, cleanEventTitle } from "./types";
 
 interface WeekViewProps {
@@ -38,6 +38,7 @@ export function WeekView({
   onDrop,
   isMobile = false,
 }: WeekViewProps) {
+  const now = useNow();
   // Pre-compute event positions for O(1) lookup instead of O(n) filtering
   const eventsByPosition = useMemo(() => {
     const classMap = new Map<string, ScheduleEvent[]>();
@@ -235,38 +236,33 @@ export function WeekView({
   }
 
   // ── DESKTOP: full week grid ──────────────────────────────────────────────
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const nowSlot = `${String(Math.floor(nowMinutes / 60)).padStart(2, '0')}:${nowMinutes % 60 < 30 ? '00' : '30'}`;
+  const nowOffset = ((nowMinutes % 30) / 30) * 100;
+
   return (
-    <Card className="overflow-hidden flex flex-col">
-      <div className="overflow-auto" style={{ maxHeight: 'calc(100vh - 250px)' }}>
+    <div className="flex flex-col border-t hair">
+      <div className="overflow-auto" style={{ maxHeight: 'calc(100vh - 150px)' }}>
         <div className="min-w-[900px]">
           {/* Header row with days — sticky so it stays visible while scrolling */}
-          <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b border-border sticky top-0 z-30 bg-card">
-            <div className="p-3 bg-muted/30" />
+          <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b hair sticky top-0 z-30 bg-background">
+            <div />
             {weekDays.map((day, index) => (
               <div
                 key={index}
-                className={cn(
-                  "p-3 text-center border-l border-border transition-colors bg-muted/30 hover:bg-muted/50"
-                )}
+                className="group/day cursor-pointer border-l hair px-3 pb-3 pt-4"
                 onClick={() => setSelectedDate(day)}
               >
-                <div className="text-sm font-medium text-muted-foreground">
+                <div className={cn("t-label", isToday(day) && "!text-[hsl(var(--ink))]")}>
                   {t(`schedule.${dayKeys[index]}`)}
                 </div>
-                <div className="flex flex-col items-center mt-0.5 gap-0.5">
-                  <span className={cn(
-                    "text-xs flex items-center justify-center",
-                    isToday(day)
-                      ? "w-6 h-6 rounded-full bg-primary text-primary-foreground font-semibold text-xs"
-                      : "text-muted-foreground"
-                  )}>
-                    {format(day, 'd', { locale: language === 'pt' ? pt : enUS })}
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <span className={cn("t-num text-[40px] transition-transform duration-300 group-hover/day:-translate-y-0.5", !isToday(day) && "opacity-55")}>
+                    {format(day, 'd')}
                   </span>
-                  {!isToday(day) && (
-                    <span className="text-xs text-muted-foreground/50">
-                      {format(day, 'MMM', { locale: language === 'pt' ? pt : enUS })}
-                    </span>
-                  )}
+                  {isToday(day)
+                    ? <span className="h-2 w-2 rounded-full bg-primary" aria-label={language === 'pt' ? 'Hoje' : 'Today'} />
+                    : <span className="text-[12px] text-muted-foreground">{format(day, 'MMM', { locale: language === 'pt' ? pt : enUS })}</span>}
                 </div>
               </div>
             ))}
@@ -276,9 +272,9 @@ export function WeekView({
           {timeSlots.map((time) => {
             const isFullHour = time.endsWith(':00');
             return (
-            <div key={time} className={cn("grid grid-cols-[80px_repeat(7,1fr)]", isFullHour ? "border-b border-border" : "border-b border-border/30")}>
-              <div className={cn("text-right pr-3 bg-muted/30 flex items-start justify-end pt-1", isFullHour ? "text-xs text-muted-foreground min-h-[30px]" : "min-h-[30px]")}>
-                {isFullHour ? time : <span className="text-xs text-muted-foreground/40">{time.slice(3)}</span>}
+            <div key={time} className={cn("grid grid-cols-[80px_repeat(7,1fr)]", isFullHour ? "border-b hair" : "border-b border-transparent")}>
+              <div className="flex min-h-[30px] items-start justify-end pr-4 pt-1">
+                {isFullHour && <span className="t-num text-[17px] opacity-70">{time}</span>}
               </div>
               {weekDays.map((_day, dayIndex) => {
                 const classesStartingHere = getClassesStartsAt(dayIndex, time);
@@ -289,14 +285,20 @@ export function WeekView({
                   <div
                     key={dayIndex}
                     className={cn(
-                      "p-1 min-h-[30px] border-l border-border relative",
-                      draggedEvent && "hover:bg-muted/50 transition-colors",
-                      isEmpty && "hover:bg-muted/30"
+                      "p-1 min-h-[30px] border-l hair relative transition-colors",
+                      draggedEvent && "hover:bg-primary/15",
+                      isEmpty && "hover:bg-[hsl(var(--ink)/0.04)]"
                     )}
                     onDragOver={handleDragOver}
                     onDrop={() => onDrop(dayIndex, time)}
                     onClick={() => isEmpty && onCellClick(dayIndex, time)}
                   >
+                    {nowSlot === time && isToday(_day) && (
+                      <span aria-hidden className="pointer-events-none absolute inset-x-0 z-[25] flex items-center" style={{ top: `${nowOffset}%` }}>
+                        <i className="-ml-1 h-2 w-2 rounded-full bg-[hsl(var(--ink))]" />
+                        <i className="h-px flex-1 bg-[hsl(var(--ink))]" />
+                      </span>
+                    )}
                     {/* Classes (recurring) */}
                     {classesStartingHere.map((cls) => {
                       const duration = getEventDuration(cls);
@@ -310,25 +312,24 @@ export function WeekView({
                           onClick={(e) => { e.stopPropagation(); onEventClick(cls); }}
                           onDoubleClick={(e) => { e.stopPropagation(); onEventDoubleClick?.(cls); }}
                           className={cn(
-                            "absolute left-1 right-1 rounded-lg border-l-2 overflow-hidden cursor-grab active:cursor-grabbing transition-shadow z-10 hover:shadow-md group",
+                            "absolute left-1 right-1 rounded-[3px] border-l-[3px] overflow-hidden cursor-grab active:cursor-grabbing transition-transform duration-300 ease-out z-10 hover:-translate-y-0.5 group",
                             isShort ? "p-1.5" : "p-2",
                             colors.border
                           )}
                           style={{
                             height: `calc(${duration * 60}px - 8px)`,
-                            backgroundColor: `hsl(var(--event-${cls.category}) / 0.15)`
+                            backgroundColor: 'hsl(var(--background))',
+                            backgroundImage: `linear-gradient(hsl(var(--event-${cls.category}) / 0.26), hsl(var(--event-${cls.category}) / 0.26))`
                           }}
                         >
                           <div className="flex flex-col h-full min-h-0">
                             <div className="flex items-start justify-between gap-1 min-w-0">
                               <div className="flex items-center gap-1 min-w-0">
                                 <GripVertical className="h-3 w-3 shrink-0 opacity-0 group-hover:opacity-50 transition-opacity" />
-                                <span className="font-semibold text-sm leading-tight truncate">{cls.abbreviation || cls.title}</span>
+                                <span className={cn("truncate", isShort ? "text-sm font-semibold leading-tight" : "t-thin text-[24px] leading-none")}>{cls.abbreviation || cls.title}</span>
                               </div>
                               {cls.classType && !isShort && (
-                                <Badge variant="secondary" className="text-xs px-1.5 py-0 shrink-0">
-                                  {t(`schedule.${cls.classType}`)}
-                                </Badge>
+                                <span className="shrink-0 text-[11px] text-[hsl(var(--ink)/0.7)]">{t(`schedule.${cls.classType}`)}</span>
                               )}
                             </div>
                             {isShort ? (
@@ -359,7 +360,7 @@ export function WeekView({
                           onClick={(e) => { e.stopPropagation(); onEventClick(evt); }}
                           onDoubleClick={(e) => { e.stopPropagation(); if (!evt.isSynced) onEventDoubleClick?.(evt); }}
                           className={cn(
-                            "absolute left-1 right-1 rounded-lg border-l-2 overflow-hidden transition-shadow z-20 hover:shadow-md group",
+                            "absolute left-1 right-1 rounded-[3px] border-l-[3px] overflow-hidden transition-transform duration-300 ease-out z-20 hover:-translate-y-0.5 group",
                             isShort ? "p-1.5" : "p-2",
                             colors.border,
                             evt.isSynced ? "" : "cursor-grab active:cursor-grabbing"
@@ -367,7 +368,8 @@ export function WeekView({
                           style={{
                             height: `calc(${duration * 60}px - 8px)`,
                             top: classesStartingHere.length > 0 ? `${classesStartingHere.length * 64}px` : undefined,
-                            backgroundColor: `hsl(var(--event-${evt.category}) / 0.12)`
+                            backgroundColor: 'hsl(var(--background))',
+                            backgroundImage: `linear-gradient(hsl(var(--event-${evt.category}) / 0.08), hsl(var(--event-${evt.category}) / 0.08))`
                           }}
                         >
                           <div className="flex flex-col h-full min-h-0">
@@ -379,9 +381,7 @@ export function WeekView({
                                 <span className="font-semibold text-sm leading-tight truncate">{evt.abbreviation || evt.title}</span>
                               </div>
                               {!isShort && (
-                                <Badge className={cn("text-[10px] px-1.5 py-0 border-0 shrink-0", colors.badge)}>
-                                  {t(`schedule.category${evt.category.charAt(0).toUpperCase() + evt.category.slice(1)}`)}
-                                </Badge>
+                                <span className="shrink-0 text-[11px] text-muted-foreground">{t(`schedule.category${evt.category.charAt(0).toUpperCase() + evt.category.slice(1)}`)}</span>
                               )}
                             </div>
                             {isShort ? (
@@ -407,6 +407,6 @@ export function WeekView({
           })}
         </div>
       </div>
-    </Card>
+    </div>
   );
 }

@@ -10,12 +10,12 @@ describe('NotFound page', () => {
 
   it('should render error message', () => {
     render(<NotFound />);
-    expect(screen.getByText(/page not found/i)).toBeInTheDocument();
+    expect(screen.getByText(/este endereço não existe/i)).toBeInTheDocument();
   });
 
   it('should render link to home page', () => {
     render(<NotFound />);
-    const homeLink = screen.getByRole('link', { name: /return to home/i });
+    const homeLink = screen.getByRole('link', { name: /voltar ao painel/i });
     expect(homeLink).toBeInTheDocument();
     expect(homeLink).toHaveAttribute('href', '/');
   });

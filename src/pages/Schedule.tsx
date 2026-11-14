@@ -1,5 +1,6 @@
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { PageTitle } from '@/components/editorial/PageTitle';
+import { PageHero } from '@/components/editorial/PageHero';
+import { LineTabs } from '@/components/editorial/LineTabs';
 import { useLanguage } from "@/hooks/useLanguage";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useExams } from "@/hooks/use-exams";
@@ -13,14 +14,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Calendar, CalendarSync, ChevronLeft, ChevronRight, Download, Plus, CalendarDays, LayoutGrid, RefreshCw } from "lucide-react";
+import { CalendarSync, ChevronLeft, ChevronRight, Download, Plus, RefreshCw } from "lucide-react";
 import { useState, useCallback, useEffect, useRef, DragEvent, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { format, startOfWeek, addDays, addWeeks, subWeeks, addMonths, subMonths, parseISO, differenceInCalendarDays } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { logger } from '@/lib/logger';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
@@ -34,7 +33,6 @@ import {
   Task,
   EventFormData,
   EventCategory,
-  categoryColors,
   defaultEventForm,
 } from "@/components/schedule";
 import { bydayOfColumn, columnOfDate, nextDateForColumn } from "@/components/schedule/weekday";
@@ -743,43 +741,17 @@ const Schedule = () => {
 
   return (
     <DashboardLayout>
-      {/* Header */}
-      <div className="mb-4 sm:mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <PageTitle size="md" heavy={language === 'pt' ? 'O teu' : 'Your'} thin={language === 'pt' ? 'Horário' : 'Schedule'} script={language === 'pt' ? 'semana' : 'week'} className="mb-3" />
-            <p className="text-muted-foreground mt-1 hidden sm:block">{t('schedule.subtitle')}</p>
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {/* View Toggle */}
-            <ToggleGroup type="single" value={viewMode} onValueChange={(v) => v && setViewMode(v as 'week' | 'month')}>
-              <ToggleGroupItem value="week" aria-label={t('schedule.weekView')} className="gap-1.5 px-2 sm:px-3">
-                <LayoutGrid className="h-4 w-4" />
-                <span className="hidden sm:inline">{t('schedule.weekView')}</span>
-              </ToggleGroupItem>
-              <ToggleGroupItem value="month" aria-label={t('schedule.monthView')} className="gap-1.5 px-2 sm:px-3">
-                <CalendarDays className="h-4 w-4" />
-                <span className="hidden sm:inline">{t('schedule.monthView')}</span>
-              </ToggleGroupItem>
-            </ToggleGroup>
-
-            <div className="h-6 w-px bg-border mx-0.5" />
-
-            {/* Navigation */}
-            <Button variant="outline" size="icon" onClick={() => viewMode === 'week' ? setCurrentWeek(subWeeks(currentWeek, 1)) : setCurrentMonth(subMonths(currentMonth, 1))}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" onClick={() => { setCurrentWeek(new Date()); setCurrentMonth(new Date()); setSelectedDate(new Date()); }} className="gap-1.5 px-2 sm:px-3">
-              <Calendar className="h-4 w-4" />
-              <span className="hidden sm:inline">{t('schedule.today')}</span>
-            </Button>
-            <Button variant="outline" size="icon" onClick={() => viewMode === 'week' ? setCurrentWeek(addWeeks(currentWeek, 1)) : setCurrentMonth(addMonths(currentMonth, 1))}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-
-            <div className="h-6 w-px bg-border mx-0.5" />
-
-            {/* Tasks Panel */}
+      <PageHero
+        heavy={language === 'pt' ? 'O teu' : 'Your'}
+        thin={language === 'pt' ? 'Horário' : 'Schedule'}
+        script={viewMode === 'week' ? (language === 'pt' ? 'semana' : 'week') : (language === 'pt' ? 'mês' : 'month')}
+        meta={
+          viewMode === 'week'
+            ? `${format(weekDays[0], 'd MMM', { locale: language === 'pt' ? pt : enUS })} – ${format(weekDays[6], 'd MMM yyyy', { locale: language === 'pt' ? pt : enUS })}`
+            : format(currentMonth, 'MMMM yyyy', { locale: language === 'pt' ? pt : enUS })
+        }
+        actions={
+          <>
             <TasksPanel
               open={isTasksPanelOpen}
               onOpenChange={setIsTasksPanelOpen}
@@ -791,20 +763,40 @@ const Schedule = () => {
               onToggleTask={toggleTask}
               onDeleteTask={deleteTask}
             />
-
-            {/* iCal Import/Export */}
-            <Button variant="outline" size="icon" onClick={() => setIsIcalDialogOpen(true)} title={language === 'pt' ? 'Importar/Exportar calendário' : 'Import/Export calendar'}>
+            <Button variant="outline" size="icon" onClick={() => setIsIcalDialogOpen(true)} aria-label={language === 'pt' ? 'Importar ou exportar calendário' : 'Import or export calendar'} title={language === 'pt' ? 'Importar ou exportar calendário' : 'Import or export calendar'}>
               <CalendarSync className="h-4 w-4" />
             </Button>
-
-            {/* Add Event Button */}
-            <Button onClick={() => openNewEventDialog()} size="icon">
+            <Button onClick={() => openNewEventDialog()} size="sm" className="gap-1.5">
               <Plus className="h-4 w-4" />
+              {language === 'pt' ? 'Evento' : 'Event'}
             </Button>
-          </div>
+          </>
+        }
+      />
+
+      <div className="mb-2 flex items-end justify-between gap-4">
+        <LineTabs
+          className="flex-1 border-b-0"
+          value={viewMode}
+          onChange={setViewMode}
+          ariaLabel={language === 'pt' ? 'Vista' : 'View'}
+          options={[
+            { value: 'week', label: t('schedule.weekView') },
+            { value: 'month', label: t('schedule.monthView') },
+          ]}
+        />
+        <div className="flex items-center gap-5 pb-3">
+          <button type="button" className="rail-btn !h-9 !w-9" aria-label={language === 'pt' ? 'Anterior' : 'Previous'} onClick={() => viewMode === 'week' ? setCurrentWeek(subWeeks(currentWeek, 1)) : setCurrentMonth(subMonths(currentMonth, 1))}>
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button type="button" className="link-line text-[14px]" onClick={() => { setCurrentWeek(new Date()); setCurrentMonth(new Date()); setSelectedDate(new Date()); }}>
+            {t('schedule.today')}
+          </button>
+          <button type="button" className="rail-btn !h-9 !w-9" aria-label={language === 'pt' ? 'Seguinte' : 'Next'} onClick={() => viewMode === 'week' ? setCurrentWeek(addWeeks(currentWeek, 1)) : setCurrentMonth(addMonths(currentMonth, 1))}>
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
       </div>
-
 
       {/* Week View */}
       {viewMode === 'week' && (
@@ -837,19 +829,11 @@ const Schedule = () => {
         />
       )}
 
-      {/* Legend */}
-      <div className="mt-4 flex flex-wrap gap-4">
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded bg-primary" />
-          <span className="text-sm text-muted-foreground">{language === 'pt' ? 'Aulas' : 'Classes'}</span>
-        </div>
-        {(Object.keys(categoryColors) as EventCategory[]).filter(cat => cat !== 'class').map(cat => (
-          <div key={cat} className="flex items-center gap-2">
-            <div className={cn("w-3 h-3 rounded", `bg-event-${cat}`)} />
-            <span className="text-sm text-muted-foreground">{t(`schedule.category${cat.charAt(0).toUpperCase() + cat.slice(1)}`)}</span>
-          </div>
-        ))}
-      </div>
+      <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-muted-foreground">
+        <span className="inline-flex items-center gap-2"><i className="h-3 w-[3px] bg-primary" />{language === 'pt' ? 'Aulas' : 'Classes'}</span>
+        <span className="inline-flex items-center gap-2"><i className="h-3 w-[3px] bg-[hsl(var(--ink))]" />{language === 'pt' ? 'Exames, entregas e outros eventos' : 'Exams, deliveries and other events'}</span>
+        {viewMode === 'week' && <span className="hidden md:inline">{language === 'pt' ? 'Carrega num espaço vazio para criar; arrasta para mudar de hora.' : 'Click an empty slot to create; drag to move.'}</span>}
+      </p>
 
       {/* Event Dialog */}
       {confirmDialogJsx}

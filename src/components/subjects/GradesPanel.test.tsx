@@ -64,6 +64,6 @@ describe('GradesPanel', () => {
 
     render(<GradesPanel subjectId="sub-a" />);
 
-    expect(screen.getByText('Sem avaliações')).toBeInTheDocument();
+    expect(screen.getByText('Ainda sem avaliações.')).toBeInTheDocument();
   });
 });

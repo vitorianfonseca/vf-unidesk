@@ -59,11 +59,11 @@ export const timeSlots = (() => {
 
 export const categoryColors: Record<EventCategory, { bg: string; border: string; badge: string }> = {
   class: { bg: 'bg-event-class-bg', border: 'border-event-class', badge: 'bg-event-class text-primary-foreground' },
-  exam: { bg: 'bg-event-exam-bg', border: 'border-event-exam', badge: 'bg-event-exam text-white' },
-  delivery: { bg: 'bg-event-delivery-bg', border: 'border-event-delivery', badge: 'bg-event-delivery text-white' },
-  meeting: { bg: 'bg-event-meeting-bg', border: 'border-event-meeting', badge: 'bg-event-meeting text-white' },
-  personal: { bg: 'bg-event-personal-bg', border: 'border-event-personal', badge: 'bg-event-personal text-white' },
-  other: { bg: 'bg-event-other-bg', border: 'border-event-other', badge: 'bg-event-other text-foreground' },
+  exam: { bg: 'bg-event-exam-bg', border: 'border-event-exam', badge: 'bg-event-exam text-background' },
+  delivery: { bg: 'bg-event-delivery-bg', border: 'border-event-delivery', badge: 'bg-event-delivery text-background' },
+  meeting: { bg: 'bg-event-meeting-bg', border: 'border-event-meeting', badge: 'bg-event-meeting text-background' },
+  personal: { bg: 'bg-event-personal-bg', border: 'border-event-personal', badge: 'bg-event-personal text-background' },
+  other: { bg: 'bg-event-other-bg', border: 'border-event-other', badge: 'bg-event-other text-background' },
 };
 
 export const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;

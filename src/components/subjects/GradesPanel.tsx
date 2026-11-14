@@ -19,7 +19,7 @@ export function GradesPanel({ subjectId }: GradesPanelProps) {
 
   return (
     <div className="h-full flex flex-col">
-      <div className="h-11 shrink-0 border-b border-border/40 bg-card flex items-center justify-end px-4">
+      <div className="flex h-11 shrink-0 items-center justify-end border-b hair px-5 md:px-8">
         <Button
           size="sm"
           variant="ghost"

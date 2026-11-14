@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { PageTitle } from '@/components/editorial/PageTitle';
+import { PageHero } from '@/components/editorial/PageHero';
+import { Figures } from '@/components/editorial/Figures';
+import { LineTabs } from '@/components/editorial/LineTabs';
+import { Quiet } from '@/components/editorial/Quiet';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { examSchema } from '@/schemas/exams.schema';
@@ -11,9 +14,7 @@ import { useExams, useCreateExam, useUpdateExam, useDeleteExam, useMarkExamCompl
 import { useAssignments, useCreateAssignment, useUpdateAssignment, useDeleteAssignment, useUpdateAssignmentStatus } from '@/hooks/use-assignments';
 import { useSubjects } from '@/hooks/use-subjects';
 import type { Exam, Assignment, AssignmentStatus, Priority } from '@/types/subjects';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,12 +22,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarUI } from '@/components/ui/calendar';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ExamMaterialSelector, saveExamMaterials, loadExamMaterials, deleteExamMaterials } from '@/components/exams/ExamMaterialSelector';
 import type { ExamMaterial } from '@/components/exams/ExamMaterialSelector';
 import {
-  GraduationCap, FileText, Plus, Clock, CheckCircle2,
-  Trash2, Pencil, Calendar, Loader2, Paperclip, MoreHorizontal, MapPin,
+  GraduationCap, Plus, Clock, Check,
+  Trash2, Pencil, Calendar, Loader2, Paperclip, MoreHorizontal,
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
@@ -46,18 +46,11 @@ type FilterTab = 'all' | 'exams' | 'assignments' | 'completed';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function daysUntilColor(days: number) {
-  if (days < 0) return 'hsl(var(--muted-foreground))';
-  if (days <= 3) return 'hsl(var(--destructive))';
-  if (days <= 7) return 'hsl(var(--warning))';
-  return 'hsl(var(--muted-foreground))';
-}
-
 function daysLabel(days: number, lang: string) {
   if (days < 0) return lang === 'pt' ? 'Em atraso' : 'Overdue';
   if (days === 0) return lang === 'pt' ? 'Hoje' : 'Today';
   if (days === 1) return lang === 'pt' ? 'Amanhã' : 'Tomorrow';
-  return `${days}d`;
+  return lang === 'pt' ? `${days} dias` : `${days} days`;
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────────
@@ -316,19 +309,18 @@ export default function Assignments() {
 
   const dueDate = assignmentForm.watch('due_date');
 
+  const loc = pt ? ptLocale : enUS;
+  const nextExamDays = nextExam ? Math.max(differenceInCalendarDays(parseISO(nextExam.date), new Date()), 0) : null;
+
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-fade-in">
-
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <PageTitle size="md" heavy={pt ? 'Exames' : 'Exams'} thin={pt ? '&Trabalhos' : '&Assignments'} script={pt ? 'prazos' : 'deadlines'} className="mb-3" />
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {pt ? 'Datas, prazos e o que está por fazer' : "Dates, deadlines and what's left to do"}
-            </p>
-          </div>
-          <div className="flex gap-2 self-start sm:self-auto">
+      <PageHero
+        heavy={pt ? 'Exames' : 'Exams'}
+        thin={pt ? '&Trabalhos' : '&Assignments'}
+        script={pt ? 'prazos' : 'deadlines'}
+        meta={pt ? 'Datas, prazos e o que está por fazer.' : "Dates, deadlines and what's left to do."}
+        actions={
+          <>
             <Button variant="outline" size="sm" onClick={openNewExam} className="gap-1.5">
               <GraduationCap className="h-4 w-4" />
               {pt ? 'Exame' : 'Exam'}
@@ -337,224 +329,133 @@ export default function Assignments() {
               <Plus className="h-4 w-4" />
               {pt ? 'Trabalho' : 'Assignment'}
             </Button>
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card className="px-4 py-3">
-            <p className="text-xs text-muted-foreground mb-1">{pt ? 'Próximo exame' : 'Next exam'}</p>
-            {nextExam ? (
-              <>
-                <p className="font-semibold text-sm truncate">{getSubject(nextExam.subject_id)?.abbreviation || nextExam.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {format(parseISO(nextExam.date), 'dd MMM', { locale: pt ? ptLocale : enUS })}
-                </p>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">—</p>
-            )}
-          </Card>
-          <Card className="px-4 py-3">
-            <p className="text-xs text-muted-foreground mb-1">{pt ? 'Exames por fazer' : 'Upcoming exams'}</p>
-            <p className="text-2xl font-bold leading-none">{upcomingExams.length}</p>
-          </Card>
-          <Card className="px-4 py-3">
-            <p className="text-xs text-muted-foreground mb-1">{pt ? 'Trabalhos pendentes' : 'Pending work'}</p>
-            <p className="text-2xl font-bold leading-none">{pendingAssignments.length}</p>
-          </Card>
-          <Card className="px-4 py-3">
-            <p className="text-xs text-muted-foreground mb-1">{pt ? 'Urgentes (≤3 dias)' : 'Urgent (≤3 days)'}</p>
-            <p className="text-2xl font-bold leading-none" style={{ color: urgentCount > 0 ? 'hsl(var(--destructive))' : undefined }}>
-              {urgentCount}
-            </p>
-          </Card>
-        </div>
+      <Figures
+        items={[
+          {
+            label: pt ? 'Próximo exame' : 'Next exam',
+            value: nextExamDays,
+            unit: nextExamDays === null ? undefined : pt ? (nextExamDays === 1 ? 'dia' : 'dias') : (nextExamDays === 1 ? 'day' : 'days'),
+            note: nextExam ? `${getSubject(nextExam.subject_id)?.abbreviation || nextExam.title} · ${format(parseISO(nextExam.date), 'd MMM', { locale: loc })}` : undefined,
+          },
+          { label: pt ? 'Exames por fazer' : 'Upcoming exams', value: upcomingExams.length },
+          { label: pt ? 'Trabalhos pendentes' : 'Pending work', value: pendingAssignments.length },
+          { label: pt ? 'Para os próximos 3 dias' : 'Due within 3 days', value: urgentCount },
+        ]}
+      />
 
-        {/* Tabs + list */}
-        <div>
-          <Tabs value={tab} onValueChange={v => setTab(v as FilterTab)} className="mb-4">
-            <TabsList className="h-9">
-              <TabsTrigger value="all" className="text-xs">{pt ? 'Todos' : 'All'}</TabsTrigger>
-              <TabsTrigger value="exams" className="text-xs">{pt ? 'Exames' : 'Exams'}</TabsTrigger>
-              <TabsTrigger value="assignments" className="text-xs">{pt ? 'Trabalhos' : 'Assignments'}</TabsTrigger>
-              <TabsTrigger value="completed" className="text-xs">{pt ? 'Concluídos' : 'Completed'}</TabsTrigger>
-            </TabsList>
-          </Tabs>
+      <section className="mt-14">
+        <LineTabs
+          value={tab}
+          onChange={setTab}
+          ariaLabel={pt ? 'Filtrar' : 'Filter'}
+          options={[
+            { value: 'all', label: pt ? 'Todos' : 'All' },
+            { value: 'exams', label: pt ? 'Exames' : 'Exams' },
+            { value: 'assignments', label: pt ? 'Trabalhos' : 'Assignments' },
+            { value: 'completed', label: pt ? 'Concluídos' : 'Completed' },
+          ]}
+        />
 
-          {filteredItems.length === 0 ? (
-            <Card className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-secondary/60 flex items-center justify-center mb-4">
-                <FileText className="h-7 w-7 text-muted-foreground/40" />
-              </div>
-              <p className="font-medium text-foreground/80 mb-1">{pt ? 'Nada por aqui' : 'Nothing here'}</p>
-              <p className="text-sm text-muted-foreground">
-                {pt ? 'Adiciona um exame ou trabalho para começar.' : 'Add an exam or assignment to get started.'}
-              </p>
-            </Card>
-          ) : (
-            <div className="space-y-1.5">
-              {filteredItems.map(({ kind, item, date, done }) => {
-                const days = date ? differenceInCalendarDays(date, new Date()) : null;
-                const subject = getSubject(item.subject_id ?? null);
-                const isExam = kind === 'exam';
-                const exam = isExam ? (item as Exam) : null;
-                const assignment = !isExam ? (item as Assignment) : null;
+        {filteredItems.length === 0 ? (
+          <Quiet
+            title={pt ? 'Nada por aqui.' : 'Nothing here.'}
+            body={pt ? 'Adiciona um exame ou um trabalho e ele aparece nesta lista, por ordem de data.' : 'Add an exam or an assignment and it shows up here, ordered by date.'}
+          >
+            <button type="button" className="link-line text-[15px]" onClick={openNewExam}><GraduationCap className="h-4 w-4" />{pt ? 'Novo exame' : 'New exam'}</button>
+            <button type="button" className="link-line text-[15px]" onClick={openNewAssignment}><Plus className="h-4 w-4" />{pt ? 'Novo trabalho' : 'New assignment'}</button>
+          </Quiet>
+        ) : (
+          <ol key={tab} className="page-in">
+            {filteredItems.map(({ kind, item, date, done }, i) => {
+              const days = date ? differenceInCalendarDays(date, new Date()) : null;
+              const subject = getSubject(item.subject_id ?? null);
+              const isExam = kind === 'exam';
+              const exam = isExam ? (item as Exam) : null;
+              const assignment = !isExam ? (item as Assignment) : null;
+              const materials = isExam ? loadExamMaterials(item.id).length : 0;
+              const kindLabel = isExam
+                ? exam?.type === 'resit' ? (pt ? 'Exame de recurso' : 'Resit exam') : exam?.type === 'special' ? (pt ? 'Exame especial' : 'Special exam') : (pt ? 'Exame' : 'Exam')
+                : (pt ? 'Trabalho' : 'Assignment');
+              const meta = [
+                subject ? (subject.abbreviation || subject.name) : null,
+                kindLabel,
+                date ? format(date, pt ? "EEEE, d 'de' MMM" : 'EEEE, d MMM', { locale: loc }) : null,
+                exam?.room || null,
+                assignment?.priority === 'high' ? (pt ? 'prioridade alta' : 'high priority') : null,
+                assignment?.status === 'in_progress' ? (pt ? 'em progresso' : 'in progress') : null,
+              ].filter(Boolean).join(' · ');
 
-                return (
-                  <div
-                    key={`${kind}-${item.id}`}
-                    className={cn(
-                      'group flex items-center gap-3 px-4 py-3 rounded-xl border border-border/50 bg-card transition-all duration-150',
-                      done ? 'opacity-60' : 'hover:bg-primary/[0.03] hover:border-border'
-                    )}
-                  >
-                    {/* Type icon */}
-                    <div className={cn(
-                      'w-8 h-8 rounded-lg flex items-center justify-center shrink-0',
-                      isExam ? 'bg-primary/10' : 'bg-secondary'
-                    )}>
-                      {isExam
-                        ? <GraduationCap className="h-4 w-4" style={{ color: 'hsl(var(--primary))' }} />
-                        : <FileText className="h-4 w-4 text-muted-foreground" />
-                      }
-                    </div>
+              return (
+                <li
+                  key={`${kind}-${item.id}`}
+                  className={cn('group flex items-center gap-4 border-b hair py-4 transition-[padding] duration-300 ease-out hover:pl-3 sm:gap-5', done && 'opacity-50')}
+                >
+                  <span className="t-num w-8 shrink-0 text-[20px] !text-primary">{String(i + 1).padStart(2, '0')}</span>
 
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={cn('font-medium text-sm', done && 'line-through text-muted-foreground')}>
-                          {item.title}
-                        </span>
-                        {subject && (
-                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 shrink-0">
-                            {subject.abbreviation || subject.name}
-                          </Badge>
-                        )}
-                        {isExam && exam?.type && exam.type !== 'normal' && (
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 shrink-0">
-                            {exam.type === 'resit' ? (pt ? 'Recurso' : 'Resit') : (pt ? 'Especial' : 'Special')}
-                          </Badge>
-                        )}
-                        {assignment && (
-                          <span
-                            className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
-                            style={{
-                              backgroundColor: assignment.priority === 'high'
-                                ? 'hsl(var(--destructive) / 0.12)'
-                                : assignment.priority === 'medium'
-                                ? 'hsl(var(--warning) / 0.12)'
-                                : 'hsl(var(--muted))',
-                              color: assignment.priority === 'high'
-                                ? 'hsl(var(--destructive))'
-                                : assignment.priority === 'medium'
-                                ? 'hsl(var(--warning))'
-                                : 'hsl(var(--muted-foreground))',
-                            }}
-                          >
-                            {assignment.priority === 'high' ? (pt ? 'Alta' : 'High')
-                              : assignment.priority === 'medium' ? (pt ? 'Média' : 'Med')
-                              : (pt ? 'Baixa' : 'Low')}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
-                        {date && (
-                          <span className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {format(date, 'PPP', { locale: pt ? ptLocale : enUS })}
-                          </span>
-                        )}
-                        {exam?.room && (
-                          <span className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3" />
-                            {exam.room}
-                          </span>
-                        )}
-                        {isExam && loadExamMaterials(item.id).length > 0 && (
-                          <span className="flex items-center gap-1">
-                            <Paperclip className="h-3 w-3" />
-                            {loadExamMaterials(item.id).length}
-                          </span>
-                        )}
-                        {assignment?.status === 'in_progress' && (
-                          <span className="text-primary font-medium">{pt ? 'Em progresso' : 'In progress'}</span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Days pill */}
-                    {!done && days !== null && (
-                      <span
-                        className="text-xs font-semibold tabular-nums shrink-0 px-2 py-0.5 rounded-full"
-                        style={{
-                          color: daysUntilColor(days),
-                          backgroundColor: days <= 3 && days >= 0
-                            ? 'hsl(var(--destructive) / 0.08)'
-                            : 'transparent',
-                        }}
-                      >
-                        {daysLabel(days, language)}
-                      </span>
-                    )}
-
-                    {/* Done indicator */}
-                    {done && (
-                      <CheckCircle2 className="h-4 w-4 text-muted-foreground/40 shrink-0" />
-                    )}
-
-                    {/* Actions */}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost" size="sm"
-                          className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {isExam && !done && (
-                          <DropdownMenuItem onClick={() => markExamDone(item.id)}>
-                            <CheckCircle2 className="h-4 w-4 mr-2" />
-                            {pt ? 'Marcar concluído' : 'Mark completed'}
-                          </DropdownMenuItem>
-                        )}
-                        {!isExam && assignment?.status !== 'completed' && (
-                          <>
-                            {assignment?.status === 'pending' && (
-                              <DropdownMenuItem onClick={() => updateAssignmentStatus(item.id, 'in_progress')}>
-                                <Clock className="h-4 w-4 mr-2" />
-                                {pt ? 'Iniciar' : 'Start'}
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem onClick={() => updateAssignmentStatus(item.id, 'completed')}>
-                              <CheckCircle2 className="h-4 w-4 mr-2" />
-                              {pt ? 'Concluir' : 'Complete'}
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                        <DropdownMenuItem onClick={() => isExam ? openEditExam(item as Exam) : openEditAssignment(item as Assignment)}>
-                          <Pencil className="h-4 w-4 mr-2" />
-                          {pt ? 'Editar' : 'Edit'}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="text-destructive focus:text-destructive"
-                          onClick={() => isExam ? deleteExam(item.id) : deleteAssignment(item.id)}
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          {pt ? 'Eliminar' : 'Delete'}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn('text-[17px] font-medium text-[hsl(var(--ink))] sm:truncate', done && 'line-through decoration-1')}>{item.title}</p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
+                      <span>{meta}</span>
+                      {materials > 0 && <span className="inline-flex items-center gap-1"><Paperclip className="h-3 w-3" />{materials}</span>}
+                    </p>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+
+                  {!done && days !== null && (
+                    <span className={cn('shrink-0 text-[14px] font-medium tabular-nums', days < 0 ? 'text-destructive' : days <= 3 ? 'text-[hsl(var(--ink))]' : 'text-muted-foreground')}>
+                      {daysLabel(days, language)}
+                    </span>
+                  )}
+
+                  {!done ? (
+                    <button
+                      type="button"
+                      aria-label={`${pt ? 'Marcar como concluído' : 'Mark as completed'}: ${item.title}`}
+                      onClick={() => isExam ? markExamDone(item.id) : updateAssignmentStatus(item.id, 'completed')}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[hsl(var(--ink)/0.3)] text-transparent transition-all duration-300 hover:scale-110 hover:border-primary hover:bg-primary hover:text-[hsl(var(--ink))]"
+                    >
+                      <Check className="h-4 w-4" strokeWidth={2.5} />
+                    </button>
+                  ) : (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-[hsl(var(--ink))]"><Check className="h-4 w-4" strokeWidth={2.5} /></span>
+                  )}
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" aria-label={pt ? 'Mais ações' : 'More actions'} className="h-8 w-8 shrink-0 p-0 text-muted-foreground">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {!isExam && assignment?.status === 'pending' && (
+                        <DropdownMenuItem onClick={() => updateAssignmentStatus(item.id, 'in_progress')}>
+                          <Clock className="h-4 w-4 mr-2" />
+                          {pt ? 'Iniciar' : 'Start'}
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem onClick={() => isExam ? openEditExam(item as Exam) : openEditAssignment(item as Assignment)}>
+                        <Pencil className="h-4 w-4 mr-2" />
+                        {pt ? 'Editar' : 'Edit'}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
+                        onClick={() => isExam ? deleteExam(item.id) : deleteAssignment(item.id)}
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        {pt ? 'Eliminar' : 'Delete'}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
 
       {confirmDialogJsx}
 
