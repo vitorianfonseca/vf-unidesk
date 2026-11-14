@@ -9,7 +9,7 @@ interface SubjectFaceProps {
 /** A face de um cartão de cadeira: papel, linha fina, a sigla em serifa. Sem cores. */
 export function SubjectFace({ index, short, name, professor, stats = [] }: SubjectFaceProps) {
   return (
-    <span className="flex h-full w-full flex-col justify-between rounded-[6px] border border-[hsl(var(--ink)/0.16)] bg-card p-6 shadow-[0_40px_60px_-40px_hsl(var(--ink)/0.45)]">
+    <span className="flex h-full w-full flex-col justify-between rounded-[22px] border border-[hsl(var(--ink)/0.16)] bg-card p-6 shadow-[0_40px_60px_-40px_hsl(var(--ink)/0.45)]">
       <span className="flex items-start justify-between">
         <span className="t-num text-[15px] !text-primary">{String(index + 1).padStart(2, '0')}</span>
         <span className="h-2 w-2 rounded-full bg-primary" />

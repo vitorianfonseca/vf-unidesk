@@ -41,6 +41,7 @@ const SCREENS = [
   { name: 'cadeiras', path: '/cadeiras' },
   { name: 'cadeiras-nova', path: '/cadeiras', click: [/Nova cadeira|New subject/i] },
   { name: 'cadeira-notas', path: '/cadeiras/pa' },
+  { name: 'cadeira-nota-aberta', path: '/cadeiras/pa', click: [/Dúvidas para o teste/] },
   { name: 'cadeira-classificacoes', path: '/cadeiras/pa', tab: /Classificações|Grades/ },
   { name: 'cadeira-exames', path: '/cadeiras/pa', tab: /Exames/ },
   { name: 'cadeira-presencas', path: '/cadeiras/sgi', tab: /Presenças|Attendance/ },

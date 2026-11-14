@@ -146,7 +146,7 @@ export function ColorPicker({ value, onChange, presetColors }: ColorPickerProps)
       {/* Compact: color swatch + hex input + presets */}
       <div className="flex items-center gap-2">
         <div
-          className="w-8 h-8 rounded-lg border border-border shadow-sm transition-colors duration-150 shrink-0"
+          className="w-8 h-8 rounded-full border border-border shadow-sm transition-colors duration-150 shrink-0"
           style={{ backgroundColor: currentColor }}
         />
         <input
@@ -160,13 +160,13 @@ export function ColorPicker({ value, onChange, presetColors }: ColorPickerProps)
               onChange(val.toLowerCase());
             }
           }}
-          className="w-[5.5rem] h-8 px-2 text-xs font-mono uppercase bg-secondary border border-border rounded-lg outline-none focus:ring-1 focus:ring-ring transition-all"
+          className="w-[5.5rem] h-8 px-2 text-xs font-mono uppercase bg-secondary border border-border rounded-full outline-none focus:ring-1 focus:ring-ring transition-all"
           maxLength={7}
           spellCheck={false}
         />
         <button
           type="button"
-          className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground bg-secondary border border-border rounded-lg transition-all duration-150 hover:bg-secondary/80 active:scale-95"
+          className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground bg-secondary border border-border rounded-full transition-all duration-150 hover:bg-secondary/80 active:scale-95"
           onClick={() => navigator.clipboard.writeText(currentColor.toUpperCase())}
           title="Copiar cor"
         >
@@ -175,7 +175,7 @@ export function ColorPicker({ value, onChange, presetColors }: ColorPickerProps)
         <button
           type="button"
           className={cn(
-            "ml-auto h-8 px-2.5 flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground bg-secondary border border-border rounded-lg transition-all duration-200 hover:bg-secondary/80 active:scale-95",
+            "ml-auto h-8 px-2.5 flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground bg-secondary border border-border rounded-full transition-all duration-200 hover:bg-secondary/80 active:scale-95",
             isExpanded && "bg-primary/10 border-primary/30 text-foreground"
           )}
           onClick={() => setIsExpanded(!isExpanded)}
@@ -210,7 +210,7 @@ export function ColorPicker({ value, onChange, presetColors }: ColorPickerProps)
           {/* Saturation/Brightness gradient */}
           <div
             ref={gradientRef}
-            className="relative w-full h-32 rounded-xl cursor-crosshair overflow-hidden shadow-inner"
+            className="relative w-full h-32 rounded-[18px] cursor-crosshair overflow-hidden shadow-inner"
             style={{
               background: `linear-gradient(to bottom, transparent, #000), linear-gradient(to right, #fff, ${pureHueColor})`,
             }}

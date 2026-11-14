@@ -4,6 +4,7 @@ import type { DefaultReactSuggestionItem } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import { BlockNoteSchema, defaultBlockSpecs, createCodeBlockSpec, createExtension } from '@blocknote/core';
 import type { Block, PartialBlock } from '@blocknote/core';
+import { pt as blockNotePt } from '@blocknote/core/locales';
 import { createHighlighter } from 'shiki';
 import { createHighlightPlugin } from 'prosemirror-highlight';
 import { createParser } from 'prosemirror-highlight/shiki';
@@ -243,7 +244,7 @@ export function BlockEditor({ content, onChange, readOnly = false, onHeadingsCha
 
   const initialContent = useMemo(() => normalizeToBlocks(content), []);
 
-  const editor = useCreateBlockNote({ initialContent, uploadFile, schema: editorSchema, extensions: [shikiExtension] });
+  const editor = useCreateBlockNote({ initialContent, uploadFile, schema: editorSchema, extensions: [shikiExtension], dictionary: blockNotePt });
 
   // Expose handle to parent
   useEffect(() => {

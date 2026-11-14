@@ -185,14 +185,15 @@ export function AppSidebar({
               <div className="shrink-0 mr-1">{headerRight}</div>
             )}
             {!isMobile && (
-              <Button
-                variant="ghost"
+              <button
+                type="button"
                 onClick={navContent ? onBack : onToggle}
                 title={navContent ? 'Voltar' : undefined}
-                className="h-8 w-8 p-0 shrink-0 text-muted-foreground hover:text-foreground"
+                aria-label={navContent ? 'Voltar' : 'Recolher'}
+                className="rail-btn !h-9 !w-9 shrink-0"
               >
                 <ArrowLeft className="h-4 w-4" />
-              </Button>
+              </button>
             )}
           </>
         )}

@@ -686,7 +686,7 @@ export function NotesTab({
 
             {/* Tab bar */}
             {!hideTabBar && openTabs.length > 0 && (
-              <div className="flex items-stretch h-11 shrink-0 border-b border-border/50 bg-card overflow-x-auto notes-tabbar">
+              <div className="flex items-stretch h-11 shrink-0 border-b hair overflow-x-auto notes-tabbar px-3">
                 {openTabs.map(tabId => {
                   const note = notes.find(n => n.id === tabId);
                   if (!note) return null;
@@ -697,18 +697,18 @@ export function NotesTab({
                       role="button"
                       onClick={() => onNoteSelect(tabId)}
                       className={cn(
-                        "group flex items-center gap-1.5 px-3 border-r border-border/40 shrink-0 max-w-[180px] min-w-0 relative",
-                        "text-[14px] font-semibold transition-colors duration-100 select-none",
+                        "group flex items-center gap-1.5 px-3 shrink-0 max-w-[180px] min-w-0 relative cursor-pointer",
+                        "text-[14px] font-medium transition-colors duration-200 select-none",
                         isActive
-                          ? "bg-card text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-primary"
-                          : "bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                          ? "text-[hsl(var(--ink))] after:absolute after:bottom-0 after:left-3 after:right-3 after:h-[3px] after:bg-primary"
+                          : "text-muted-foreground hover:text-[hsl(var(--ink))]"
                       )}
                     >
                       <span className="truncate flex-1 min-w-0">{note.title || 'Sem título'}</span>
                       <button
                         onClick={(e) => closeTab(tabId, e)}
                         className={cn(
-                          "shrink-0 rounded p-0.5 transition-all",
+                          "shrink-0 rounded-full p-0.5 transition-all",
                           isActive ? "opacity-40 hover:opacity-100" : "opacity-0 group-hover:opacity-100",
                           "hover:bg-foreground/10 text-muted-foreground hover:text-foreground"
                         )}
@@ -736,19 +736,19 @@ export function NotesTab({
                   </div>
                   {/* Table of Contents */}
                   <div className={cn(
-                    "shrink-0 border-l border-border/40 notes-toc bg-card flex flex-col overflow-hidden",
+                    "shrink-0 border-l hair notes-toc flex flex-col overflow-hidden",
                     "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
                     tocCollapsed ? "w-8" : "w-56"
                   )}>
-                    <div className="shrink-0 px-2 py-3 border-b border-border/30 flex items-center gap-2 min-w-[2rem]">
+                    <div className="shrink-0 px-2 py-3 flex items-center gap-2 min-w-[2rem]">
                       <button
                         onClick={() => setTocCollapsed(!tocCollapsed)}
-                        className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground/60 hover:text-foreground/80"
+                        className="shrink-0 h-6 w-6 flex items-center justify-center rounded-full hover:bg-[hsl(var(--ink)/0.07)] transition-colors text-muted-foreground hover:text-[hsl(var(--ink))]"
                         title={tocCollapsed ? "Mostrar índice" : "Esconder índice"}
                       >
                         {tocCollapsed ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                       </button>
-                      <p className={cn("text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/70 flex-1 text-right whitespace-nowrap transition-opacity duration-200", tocCollapsed ? "opacity-0" : "opacity-100")}>
+                      <p className={cn("t-label flex-1 text-right whitespace-nowrap pr-2 transition-opacity duration-200", tocCollapsed ? "opacity-0" : "opacity-100")}>
                         Índice
                       </p>
                     </div>
@@ -788,6 +788,11 @@ export function NotesTab({
                   {/* Scrollable canvas */}
                   <div className="flex-1 overflow-y-auto modern-editor-content note-printable">
                   <div className="note-sheet">
+                    <header className="note-title page-in" key={`t-${selectedNote.id}`}>
+                      {subjectName && <p className="t-label mb-3">{subjectName}</p>}
+                      <h1 className="t-thin text-[clamp(38px,4.6vw,68px)] normal-case !leading-[0.95]">{selectedNote.title || 'Sem título'}</h1>
+                      <div className="mt-6 border-t hair" />
+                    </header>
                     <BlockEditor
                       key={selectedNote.id}
                       content={selectedNote.content}
@@ -802,15 +807,15 @@ export function NotesTab({
 
                   {/* Table of Contents — always visible */}
                   <div className={cn(
-                    "shrink-0 border-l border-border/40 notes-toc bg-card flex flex-col overflow-hidden",
+                    "shrink-0 border-l hair notes-toc flex flex-col overflow-hidden",
                     "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
                     tocCollapsed ? "w-8" : "w-56"
                   )}>
                     {/* Header */}
-                    <div className="shrink-0 px-2 py-3 border-b border-border/30 flex items-center gap-2 min-w-[2rem]">
+                    <div className="shrink-0 px-2 py-3 flex items-center gap-2 min-w-[2rem]">
                       <button
                         onClick={() => setTocCollapsed(!tocCollapsed)}
-                        className="shrink-0 h-5 w-5 flex items-center justify-center rounded hover:bg-secondary transition-colors text-muted-foreground/60 hover:text-foreground/80"
+                        className="shrink-0 h-6 w-6 flex items-center justify-center rounded-full hover:bg-[hsl(var(--ink)/0.07)] transition-colors text-muted-foreground hover:text-[hsl(var(--ink))]"
                         title={tocCollapsed ? "Mostrar índice" : "Esconder índice"}
                       >
                         {tocCollapsed
@@ -818,7 +823,7 @@ export function NotesTab({
                           : <ChevronRight className="h-3.5 w-3.5" />}
                       </button>
                       <p className={cn(
-                        "text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/70 flex-1 text-right whitespace-nowrap transition-opacity duration-200",
+                        "t-label flex-1 text-right whitespace-nowrap pr-2 transition-opacity duration-200",
                         tocCollapsed ? "opacity-0" : "opacity-100"
                       )}>
                         Índice
@@ -830,8 +835,8 @@ export function NotesTab({
                       tocCollapsed ? "opacity-0 pointer-events-none" : "opacity-100"
                     )}>
                       {headings.length === 0 ? (
-                        <p className="text-[13px] text-muted-foreground/75 text-center pt-4 leading-relaxed">
-                          Adiciona cabeçalhos<br />para ver o índice
+                        <p className="text-[13px] text-muted-foreground text-right pr-2 pt-2 leading-relaxed">
+                          Os cabeçalhos da nota<br />aparecem aqui.
                         </p>
                       ) : headings.map((h) => {
                         const isActive = activeHeadingId === h.id || activeHeadingId === h.text;

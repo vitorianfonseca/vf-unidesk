@@ -1051,9 +1051,9 @@ export default function SubjectDetail() {
         }}
       />
       {/* Tab header */}
-      <div className="h-11 flex items-center border-b border-border/40 bg-card shrink-0 px-3">
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/55 whitespace-nowrap">
-          Notas / Recursos
+      <div className="h-11 flex items-center border-b hair shrink-0 px-4">
+        <p className="t-label whitespace-nowrap">
+          Notas e recursos
         </p>
       </div>
 

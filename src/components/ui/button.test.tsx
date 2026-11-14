@@ -26,13 +26,13 @@ describe('Button component', () => {
 
   it('should apply variant classes', () => {
     const { rerender } = render(<Button variant="destructive">Destructive</Button>);
-    expect(screen.getByRole('button')).toHaveClass('bg-destructive');
+    expect(screen.getByRole('button')).toHaveClass('btn-destructive');
 
     rerender(<Button variant="outline">Outline</Button>);
-    expect(screen.getByRole('button')).toHaveClass('border');
+    expect(screen.getByRole('button')).toHaveClass('button-name');
 
     rerender(<Button variant="ghost">Ghost</Button>);
-    expect(screen.getByRole('button')).toHaveClass('hover:bg-secondary');
+    expect(screen.getByRole('button')).toHaveClass('btn-ghost');
   });
 
   it('should render as child element when asChild is true', () => {

@@ -312,7 +312,7 @@ export function WeekView({
                           onClick={(e) => { e.stopPropagation(); onEventClick(cls); }}
                           onDoubleClick={(e) => { e.stopPropagation(); onEventDoubleClick?.(cls); }}
                           className={cn(
-                            "absolute left-1 right-1 rounded-[3px] border-l-[3px] overflow-hidden cursor-grab active:cursor-grabbing transition-transform duration-300 ease-out z-10 hover:-translate-y-0.5 group",
+                            "absolute left-1 right-1 rounded-[12px] border-l-[3px] overflow-hidden cursor-grab active:cursor-grabbing transition-transform duration-300 ease-out z-10 hover:-translate-y-0.5 group",
                             isShort ? "p-1.5" : "p-2",
                             colors.border
                           )}
@@ -360,7 +360,7 @@ export function WeekView({
                           onClick={(e) => { e.stopPropagation(); onEventClick(evt); }}
                           onDoubleClick={(e) => { e.stopPropagation(); if (!evt.isSynced) onEventDoubleClick?.(evt); }}
                           className={cn(
-                            "absolute left-1 right-1 rounded-[3px] border-l-[3px] overflow-hidden transition-transform duration-300 ease-out z-20 hover:-translate-y-0.5 group",
+                            "absolute left-1 right-1 rounded-[12px] border-l-[3px] overflow-hidden transition-transform duration-300 ease-out z-20 hover:-translate-y-0.5 group",
                             isShort ? "p-1.5" : "p-2",
                             colors.border,
                             evt.isSynced ? "" : "cursor-grab active:cursor-grabbing"

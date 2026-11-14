@@ -90,3 +90,8 @@
 .button-name::before { display: none; }
 .button-name:hover { background-color: hsl(var(--ink)); border-color: hsl(var(--ink)); color: hsl(var(--background)); transform: none; }
 .button-name:hover svg { color: inherit; }
+
+/* Uma só forma: tudo o que se carrega é redondo. O botão fantasma não tem contorno. */
+.button-name.btn-ghost { border-color: transparent; }
+.button-name.btn-ghost:hover { background-color: hsl(var(--ink) / 0.07); border-color: transparent; color: hsl(var(--ink)); }
+.button-name.btn-destructive { background-color: hsl(var(--destructive)); border-color: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }

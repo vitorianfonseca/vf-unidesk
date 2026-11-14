@@ -11,10 +11,10 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-md",
-        outline: "border border-border hover:bg-secondary hover:border-primary rounded-md transition-all",
-        secondary: "border border-border hover:bg-secondary hover:border-primary rounded-md transition-all",
-        ghost: "hover:bg-secondary hover:text-foreground rounded-md transition-all",
+        destructive: "btn-destructive",
+        outline: "",
+        secondary: "",
+        ghost: "btn-ghost",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
