@@ -48,8 +48,20 @@ export default defineConfig(() => ({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Só o núcleo vai para a cache de instalação. O editor, o leitor de PDF e as
+        // gramáticas de código (mais de 10 MB) ficam em cache à medida que são usados.
+        globPatterns: ['index.html', '**/*.{css,ico,png,svg}', 'assets/index-*.js', 'assets/*-latin-*.woff2'],
         runtimeCaching: [
+          {
+            // Ficheiros com hash no nome nunca mudam: servem-se sempre da cache.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'unidesk-assets',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'CacheFirst',

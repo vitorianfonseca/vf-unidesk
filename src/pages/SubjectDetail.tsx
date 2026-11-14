@@ -22,7 +22,7 @@ import { NotesTab } from '@/components/subjects/NotesTab';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { logger } from '@/lib/logger';
 import type { Note } from '@/types/subjects';
-import { BlockEditor } from '@/components/editor/BlockEditor';
+import { BlockEditor } from '@/components/editor/LazyBlockEditor';
 import { ResourcesTab, ResourceItem } from '@/components/subjects/ResourcesTab';
 import { ResourceFolderItem } from '@/components/subjects/ResourceFolderItem';
 import type { ResourceFolderNode } from '@/components/subjects/ResourceFolderItem';

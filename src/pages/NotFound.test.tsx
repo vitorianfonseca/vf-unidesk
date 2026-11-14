@@ -5,17 +5,18 @@ import NotFound from './NotFound';
 describe('NotFound page', () => {
   it('should render 404 heading', () => {
     render(<NotFound />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('404');
+    expect(screen.getByText('404')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Esta página não existe');
   });
 
   it('should render error message', () => {
     render(<NotFound />);
-    expect(screen.getByText(/page not found/i)).toBeInTheDocument();
+    expect(screen.getByText(/não leva a lado nenhum/i)).toBeInTheDocument();
   });
 
   it('should render link to home page', () => {
     render(<NotFound />);
-    const homeLink = screen.getByRole('link', { name: /return to home/i });
+    const homeLink = screen.getByRole('link', { name: /voltar ao início/i });
     expect(homeLink).toBeInTheDocument();
     expect(homeLink).toHaveAttribute('href', '/');
   });

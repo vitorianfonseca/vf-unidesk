@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, Edit, ExternalLink, File, FolderInput, MoreHorizontal, Plus, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { ResourceFile, ResourceFolder } from '@/services/resource-folders.service';
-import { PDFViewer } from './PDFViewer';
+import { PDFViewer } from './LazyPDFViewer';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,

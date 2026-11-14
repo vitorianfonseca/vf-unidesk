@@ -10,8 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { BlockEditor } from '@/components/editor/BlockEditor';
-import type { HeadingItem, BlockEditorHandle } from '@/components/editor/BlockEditor';
+import { BlockEditor } from '@/components/editor/LazyBlockEditor';
+import type { HeadingItem, BlockEditorHandle } from '@/components/editor/LazyBlockEditor';
 import { NoteItem } from './NoteItem';
 import { FolderItem } from './FolderItem';
 import { HtmlNoteViewer } from './HtmlNoteViewer';
