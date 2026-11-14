@@ -1,6 +1,6 @@
 import { ReactNode, useState, useCallback, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { AppSidebar, SIDEBAR_DEFAULT_WIDTH } from "./AppSidebar";
+import { AppSidebar, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_GAP } from "./AppSidebar";
 import { AppHeader } from "./AppHeader";
 import { SectionErrorBoundary } from "@/components/error";
 
@@ -53,6 +53,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background">
+      <div className="ambient" aria-hidden />
       <AppSidebar
         collapsed={sidebarCollapsed}
         onToggle={handleToggle}
@@ -63,8 +64,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         onMobileOpenChange={setMobileSidebarOpen}
       />
       <div
-        className="transition-[margin-left] duration-300"
-        style={{ marginLeft: isMobile ? 0 : (sidebarCollapsed ? 64 : sidebarWidth) }}
+        className="relative z-10 transition-[margin-left] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+        style={{ marginLeft: isMobile ? 0 : (sidebarCollapsed ? 64 : sidebarWidth) + SIDEBAR_GAP * 2 }}
       >
         <AppHeader onMenuClick={() => setMobileSidebarOpen(true)} />
         <main key={location.pathname} className="p-4 md:p-6 animate-fade-in">

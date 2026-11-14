@@ -46,14 +46,14 @@
     /* Background principal: #faf9f7 — mesmo que o template das notas IA */
     --background: 38 23% 97%;
     /* Texto principal: #6B7280 */
-    --foreground: 220 9% 46%;
+    --foreground: 220 13% 28%;
 
     /* Background cards: branco puro para contrastar com o fundo quente */
     --card: 0 0% 100%;
-    --card-foreground: 220 9% 46%;
+    --card-foreground: 220 13% 28%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 9% 46%;
+    --popover-foreground: 220 13% 28%;
 
     /* Cor principal: lime orgânico (saturação 72%, sem neon) */
     --primary: 62 72% 44%;
@@ -61,11 +61,11 @@
 
     /* Background hover cards */
     --secondary: 55 15% 96%;
-    --secondary-foreground: 220 9% 46%;
+    --secondary-foreground: 220 13% 28%;
 
     --muted: 55 15% 96%;
     /* Texto secundário: #9CA3AF */
-    --muted-foreground: 220 9% 64%;
+    --muted-foreground: 220 9% 48%;
 
     /* Lime accent suave */
     --accent: 62 68% 50%;
@@ -85,7 +85,7 @@
 
     /* Sidebar - branco puro para contrastar */
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 220 9% 46%;
+    --sidebar-foreground: 220 10% 40%;
     --sidebar-primary: 62 72% 44%;
     --sidebar-primary-foreground: 30 10% 15%;
     --sidebar-accent: 62 60% 95%;
@@ -108,7 +108,7 @@
 
     /* Cinzento claro para botões: #E5E7EB */
     --neutral-accent: 220 13% 97%;
-    --neutral-accent-foreground: 220 9% 46%;
+    --neutral-accent-foreground: 220 13% 28%;
 
     /* Neutral scale — brand system (Tailwind Gray-based) */
     --neutral-900: 221 39% 11%;
@@ -395,3 +395,101 @@
   /* Gráficos mais escuros */
 }
 
+
+
+/* ── Vidro, wordmark e movimento ─────────────────────────────────────────── */
+@layer components {
+  /* Barra lateral flutuante em vidro fosco. */
+  .glass-sidebar {
+    background: hsl(var(--sidebar-background) / 0.58);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    backdrop-filter: blur(22px) saturate(1.7);
+    border: 1px solid hsl(0 0% 100% / 0.7);
+    box-shadow:
+      0 18px 40px -18px hsl(220 20% 20% / 0.22),
+      0 2px 6px -2px hsl(220 20% 20% / 0.08),
+      inset 0 1px 0 hsl(0 0% 100% / 0.75);
+  }
+  .dark .glass-sidebar {
+    border-color: hsl(0 0% 100% / 0.08);
+    box-shadow:
+      0 18px 40px -18px hsl(0 0% 0% / 0.6),
+      inset 0 1px 0 hsl(0 0% 100% / 0.06);
+  }
+
+  /* Luz ambiente por trás da app: é o que o vidro deixa ver. Só transform, sem custo. */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .ambient::before,
+  .ambient::after {
+    content: '';
+    position: absolute;
+    border-radius: 9999px;
+    will-change: transform;
+  }
+  .ambient::before {
+    width: 720px;
+    height: 720px;
+    left: -260px;
+    top: -200px;
+    background: radial-gradient(circle, hsl(var(--primary) / 0.34) 0%, hsl(var(--primary) / 0.1) 42%, transparent 68%);
+    animation: ambient-a 26s ease-in-out infinite;
+  }
+  .ambient::after {
+    width: 620px;
+    height: 620px;
+    left: -180px;
+    bottom: -260px;
+    background: radial-gradient(circle, hsl(var(--primary) / 0.22) 0%, hsl(var(--primary) / 0.06) 45%, transparent 68%);
+    animation: ambient-b 32s ease-in-out infinite;
+  }
+
+  /* O wordmark: serifa de alto contraste, apertada. */
+  .wordmark {
+    font-family: 'Bodoni Moda Variable', 'Playfair Display', 'Didot', serif;
+    font-optical-sizing: auto;
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 0.9;
+    color: hsl(220 13% 24%);
+  }
+  .dark .wordmark {
+    color: hsl(0 0% 88%);
+  }
+
+  /* Revelação única, de baixo para cima. */
+  .reveal-up {
+    animation: reveal-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+  }
+
+  /* Cartão que inclina com o rato (ver useTilt). */
+  .tilt {
+    transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(var(--tilt-lift, 0px));
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+}
+
+@keyframes ambient-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(70px, 90px, 0) scale(1.12); }
+}
+@keyframes ambient-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(60px, -80px, 0) scale(0.92); }
+}
+@keyframes reveal-up {
+  from { clip-path: inset(0 0 100% 0); transform: translate3d(0, 28px, 0); }
+  to { clip-path: inset(-10% -5% -10% -5%); transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient::before, .ambient::after, .reveal-up { animation: none; }
+  .tilt { transform: none; transition: none; }
+}

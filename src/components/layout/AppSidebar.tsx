@@ -19,6 +19,25 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useRole } from "@/hooks/useRole";
 import { useAuth } from "@/hooks/useAuth";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+/** Espaço entre a barra flutuante e a margem do ecrã (de cada lado). */
+export const SIDEBAR_GAP = 12;
+
+/** Com a barra recolhida, mostra o nome do destino ao lado do ícone. */
+function RailTip({ label, show, children }: { label: string; show: boolean; children: React.ReactElement }) {
+  if (!show) return children;
+  return (
+    <TooltipProvider delayDuration={80}>
+      <Tooltip>
+        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipContent side="right" sideOffset={14} className="rounded-full px-3 py-1.5 text-xs font-medium">
+          {label}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 interface AppSidebarProps {
   collapsed: boolean;
@@ -104,17 +123,17 @@ export function AppSidebar({
   }, [collapsed, onWidthChange]);
 
   const NavItem = ({ item, index = 0 }: { item: typeof academicItems[0]; index?: number }) => (
+    <RailTip label={item.title} show={!isMobile && collapsed}>
     <NavLink
       to={item.url}
       className={cn(
         "group relative flex items-center py-2.5 text-[14px] rounded-xl transition-colors duration-150",
         !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
         isActive(item.url)
-          ? "font-semibold text-foreground bg-card shadow-sm border-l-[3px] border-[var(--color-active-indicator)]"
-          : "font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+          ? "font-semibold text-foreground bg-card/90 shadow-sm border-l-[3px] border-[var(--color-active-indicator)]"
+          : "font-medium text-muted-foreground hover:text-foreground hover:bg-card/60"
       )}
       style={{ animationDelay: `${index * 30}ms` }}
-      title={!isMobile && collapsed ? item.title : undefined}
     >
       <item.icon
         className={cn(
@@ -129,6 +148,7 @@ export function AppSidebar({
       )}
 
     </NavLink>
+    </RailTip>
   );
 
   // Computed here so sidebarContent (used by both mobile Sheet and desktop) can reference it
@@ -140,7 +160,7 @@ export function AppSidebar({
     <>
       {/* Logo and Toggle */}
       <div className={cn(
-        "h-12 border-b border-sidebar-border flex items-center",
+        "h-14 border-b border-sidebar-border/60 flex items-center",
         (!isMobile && isEffectivelyCollapsed) ? "justify-center px-2" : "pl-4 pr-2"
       )}>
         {(!isMobile && isEffectivelyCollapsed) ? (
@@ -156,7 +176,7 @@ export function AppSidebar({
           <>
             <span
               title={titleTooltip}
-              className="text-[20px] font-semibold tracking-tight text-foreground whitespace-nowrap"
+              className={cn("whitespace-nowrap text-foreground", title ? "text-[20px] font-semibold tracking-tight" : "wordmark text-[24px]")}
             >
               {title || 'Unidesk'}
             </span>
@@ -197,10 +217,10 @@ export function AppSidebar({
                 "group relative flex items-center py-2.5 text-[14px] rounded-xl transition-colors duration-150 mb-6",
                 !isMobile && collapsed ? "justify-center px-0" : "gap-3 px-3",
                 isActive("/")
-                  ? "font-semibold text-foreground bg-card shadow-sm border-l-[3px] border-[var(--color-active-indicator)]"
-                  : "font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+                  ? "font-semibold text-foreground bg-card/90 shadow-sm border-l-[3px] border-[var(--color-active-indicator)]"
+                  : "font-medium text-muted-foreground hover:text-foreground hover:bg-card/60"
               )}
-              title={!isMobile && collapsed ? t('nav.dashboard') : undefined}
+              aria-label={t('nav.dashboard')}
             >
               <LayoutDashboard
                 className={cn(
@@ -245,7 +265,7 @@ export function AppSidebar({
           </nav>
 
           {/* Logout */}
-          <div className="p-3 border-t border-sidebar-border">
+          <div className="p-3 border-t border-sidebar-border/60">
             <button
               onClick={signOut}
               className={cn(
@@ -280,7 +300,7 @@ export function AppSidebar({
   // Desktop: Fixed sidebar
   return (
     <aside
-      className="h-screen bg-sidebar border-r border-sidebar-border flex flex-col fixed left-0 top-0 transition-[width] duration-200 ease-out"
+      className="glass-sidebar fixed left-3 top-3 bottom-3 z-30 flex flex-col overflow-hidden rounded-[26px] transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
       style={{ width: sidebarWidth }}
     >
       {sidebarContent}

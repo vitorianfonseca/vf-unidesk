@@ -1,5 +1,6 @@
 import { User, Calendar, Clock, MapPin, MoreVertical, Edit, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { useTilt } from "@/hooks/use-tilt";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,13 +20,14 @@ interface CourseCardProps {
   onDelete?: () => void;
 }
 
-export function CourseCard({ name, code, professor, room, delay = 0, onEdit, onDelete }: CourseCardProps) {
+export function CourseCard({ name, code, professor, room, onEdit, onDelete }: CourseCardProps) {
   const emptyText = "Por preencher";
+  const tilt = useTilt();
 
   return (
     <Card
-      className="group p-5 bg-card border-border/50 shadow-sm hover:shadow-xl hover:border-l-[3px] hover:border-l-primary hover:-translate-y-1.5 hover:bg-gradient-to-br hover:from-card hover:to-primary/[0.02] transition-all duration-300 ease-out animate-fade-in"
-      style={{ animationDelay: `${delay}ms`, animationFillMode: 'backwards' }}
+      className="tilt group p-5 bg-card border-border/50 shadow-sm hover:shadow-xl hover:bg-gradient-to-br hover:from-card hover:to-primary/[0.04]"
+      {...tilt}
     >
       <div className="flex items-start gap-3 mb-4">
         <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center flex-shrink-0">

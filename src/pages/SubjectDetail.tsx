@@ -1344,7 +1344,7 @@ export default function SubjectDetail() {
       />
       <div
         className="flex-1 flex flex-col overflow-hidden relative"
-        style={{ marginLeft: isMobile ? 0 : (sidebarCollapsed ? 32 : sidebarWidth) }}
+        style={{ marginLeft: isMobile ? 0 : (sidebarCollapsed ? 32 : sidebarWidth) + 24 }}
       >
         {/* Transition progress bar */}
         <div className={cn(

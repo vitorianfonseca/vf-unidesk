@@ -15,20 +15,44 @@ export function WelcomeHero() {
     : null;
 
   return (
-    <section className="relative rounded-2xl overflow-hidden mb-8">
+    <section
+      className="relative rounded-2xl overflow-hidden mb-8"
+      onPointerMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty('--px', String((e.clientX - rect.left) / rect.width - 0.5));
+        e.currentTarget.style.setProperty('--py', String((e.clientY - rect.top) / rect.height - 0.5));
+      }}
+      onPointerLeave={(e) => {
+        e.currentTarget.style.setProperty('--px', '0');
+        e.currentTarget.style.setProperty('--py', '0');
+      }}
+    >
       {/* CSS Gradient Background - themeable */}
       <div className="absolute inset-0">
         <div
           className="absolute inset-0"
           style={{
             background: `
-              radial-gradient(ellipse 80% 100% at 70% 20%, hsl(var(--primary) / 0.35), transparent 60%),
+              radial-gradient(ellipse 80% 100% at 70% 20%, hsl(var(--primary) / 0.5), transparent 60%),
               radial-gradient(ellipse 60% 80% at 40% 80%, hsl(var(--primary) / 0.15), transparent 50%),
               linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)
             `
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-card/80 via-card/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-card/85 via-card/40 to-transparent" />
+      </div>
+
+      {/* Wordmark sobre o gradiente. Segue o rato uns píxeis, para dar profundidade. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-6 hidden select-none items-center lg:flex xl:right-10"
+      >
+        <span
+          className="wordmark reveal-up block text-[clamp(72px,8.6vw,148px)] uppercase"
+          style={{ translate: 'calc(var(--px, 0) * -14px) calc(var(--py, 0) * -8px)', transition: 'translate 0.5s cubic-bezier(0.16, 1, 0.3, 1)' }}
+        >
+          Unidesk
+        </span>
       </div>
 
       {/* Content - all fades in together when loaded */}
@@ -47,7 +71,7 @@ export function WelcomeHero() {
             {yearSemester}
           </p>
         )}
-        <p className="text-muted-foreground max-w-xl mb-6 leading-relaxed">
+        <p className="text-muted-foreground max-w-xl lg:max-w-sm mb-6 leading-relaxed">
           {t('dashboard.progress')}
         </p>
         <button
