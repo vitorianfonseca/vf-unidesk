@@ -244,25 +244,21 @@ export default function Onboarding() {
       {/* Animated Gradient Mesh Background */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div 
-          className="absolute w-[900px] h-[900px] -top-[300px] -right-[100px] rounded-full animate-float"
+          className="absolute w-[900px] h-[900px] -top-[300px] -right-[100px] rounded-full"
           style={{
-            background: `radial-gradient(circle, hsl(62 91% 47% / 0.25) 0%, hsl(62 91% 47% / 0.08) 40%, transparent 70%)`,
+            background: `radial-gradient(circle, hsl(var(--primary) / 0.25) 0%, hsl(var(--primary) / 0.08) 40%, transparent 70%)`,
           }}
         />
         <div 
-          className="absolute w-[700px] h-[700px] -bottom-[200px] -left-[100px] rounded-full animate-float"
+          className="absolute w-[700px] h-[700px] -bottom-[200px] -left-[100px] rounded-full"
           style={{
-            background: `radial-gradient(circle, hsl(62 91% 47% / 0.2) 0%, hsl(62 91% 47% / 0.05) 40%, transparent 70%)`,
-            animationDelay: '-10s',
-            animationDirection: 'reverse',
+            background: `radial-gradient(circle, hsl(var(--primary) / 0.2) 0%, hsl(var(--primary) / 0.05) 40%, transparent 70%)`,
           }}
         />
         <div 
-          className="absolute w-[500px] h-[500px] top-[20%] right-[10%] rounded-full animate-float"
+          className="absolute w-[500px] h-[500px] top-[20%] right-[10%] rounded-full"
           style={{
-            background: `radial-gradient(circle, hsl(62 91% 47% / 0.15) 0%, transparent 60%)`,
-            animationDelay: '-5s',
-            animationDuration: '25s',
+            background: `radial-gradient(circle, hsl(var(--primary) / 0.15) 0%, transparent 60%)`,
           }}
         />
       </div>
@@ -291,7 +287,7 @@ export default function Onboarding() {
         <Card className="p-6 shadow-lg border-border/50">
           {/* Step 1: Institution */}
           {step === 1 && (
-            <div className="space-y-6 animate-fade-in">
+            <div className="space-y-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-primary/10">
                   <Building2 className="h-5 w-5 text-primary-ink" />
@@ -349,7 +345,7 @@ export default function Onboarding() {
 
           {/* Step 2: Course */}
           {step === 2 && (
-            <div className="space-y-6 animate-fade-in">
+            <div className="space-y-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-primary/10">
                   <GraduationCap className="h-5 w-5 text-primary-ink" />
@@ -413,7 +409,7 @@ export default function Onboarding() {
 
           {/* Step 3: Academic Year */}
           {step === 3 && (
-            <div className="space-y-6 animate-fade-in">
+            <div className="space-y-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-primary/10">
                   <Calendar className="h-5 w-5 text-primary-ink" />
@@ -475,7 +471,7 @@ export default function Onboarding() {
 
           {/* Step 4: Confirmation & Preview */}
           {step === 4 && (
-            <div className="space-y-6 animate-fade-in">
+            <div className="space-y-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-primary/10">
                   <Sparkles className="h-5 w-5 text-primary-ink" />

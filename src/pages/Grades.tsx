@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { cn } from '@/lib/utils';
+import { subjectColor } from '@/lib/subject-color';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
 
@@ -36,14 +37,14 @@ import { format, parseISO } from 'date-fns';
 const normalize = (g: Grade) => (g.grade / (g.max_grade || 20)) * 20;
 
 const gradeColor = (n: number) =>
-  n >= 14 ? 'hsl(var(--primary))' :
-  n >= 10 ? 'hsl(var(--warning))' :
+  n >= 14 ? 'hsl(var(--success))' :
+  n >= 9.5 ? 'hsl(var(--foreground))' :
   'hsl(var(--destructive))';
 
 const gradeLabel = (n: number, lang: string) => {
   if (n >= 16) return lang === 'pt' ? 'Excelente' : 'Excellent';
   if (n >= 14) return lang === 'pt' ? 'Bom' : 'Good';
-  if (n >= 10) return lang === 'pt' ? 'Suficiente' : 'Pass';
+  if (n >= 9.5) return lang === 'pt' ? 'Suficiente' : 'Pass';
   return lang === 'pt' ? 'Reprovado' : 'Fail';
 };
 
@@ -264,7 +265,7 @@ function GradeDialog({ open, onOpenChange, editing, subjects, exams, assignments
           </div>
           <div className="flex gap-2 justify-end pt-1">
             <Button variant="ghost" onClick={() => onOpenChange(false)}>{pt ? 'Cancelar' : 'Cancel'}</Button>
-            <Button onClick={handleSave}>{editing ? (pt ? 'Guardar' : 'Save') : (pt ? 'Adicionar' : 'Add')}</Button>
+            <Button variant="primary" onClick={handleSave}>{editing ? (pt ? 'Guardar' : 'Save') : (pt ? 'Adicionar' : 'Add')}</Button>
           </div>
         </div>
       </DialogContent>
@@ -307,6 +308,7 @@ export default function Grades() {
       .map(s => ({
         id: s.id,
         name: s.abbreviation || s.name,
+        color: subjectColor(s),
         avg: gradesService.calculateWeightedAverage(gradesBySubject[s.id]) ?? 0,
       }))
       .sort((a, b) => b.avg - a.avg),
@@ -321,8 +323,8 @@ export default function Grades() {
     [subjects, subjectsWithGrades]);
 
   const excellent = grades.filter(g => normalize(g) >= 16).length;
-  const approved  = grades.filter(g => { const n = normalize(g); return n >= 10 && n < 16; }).length;
-  const failed    = grades.filter(g => normalize(g) < 10).length;
+  const approved  = grades.filter(g => { const n = normalize(g); return n >= 9.5 && n < 16; }).length;
+  const failed    = grades.filter(g => normalize(g) < 9.5).length;
 
   const filteredGrades = useMemo(() => {
     const list = filterSubject === 'all' ? grades : grades.filter(g => g.subject_id === filterSubject);
@@ -365,17 +367,17 @@ export default function Grades() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-fade-in px-4 sm:px-8 py-6 sm:py-8">
+      <div className="space-y-6">
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">{pt ? 'Notas' : 'Grades'}</h1>
+            <h1 className="text-[28px] font-semibold leading-[1.1] sm:text-[34px]">{pt ? 'Notas' : 'Grades'}</h1>
             <p className="text-sm text-muted-foreground mt-0.5">
               {pt ? 'Acompanha o teu desempenho académico' : 'Track your academic performance'}
             </p>
           </div>
-          <Button onClick={openAdd} size="sm" className="gap-2 self-start sm:self-auto">
+          <Button variant="primary" onClick={openAdd} size="sm" className="gap-2 self-start sm:self-auto">
             <Plus className="h-4 w-4" />
             {pt ? 'Adicionar avaliação' : 'Add evaluation'}
           </Button>
@@ -442,8 +444,7 @@ export default function Grades() {
                       <Bar dataKey="avg" radius={[0, 4, 4, 0]} maxBarSize={22}>
                         {subjectAvgs.map(entry => (
                           <Cell key={entry.id}
-                            fill={gradeColor(entry.avg)} fillOpacity={0.18 + (entry.avg / 20) * 0.62}
-                            stroke={gradeColor(entry.avg)} strokeWidth={1.5} strokeOpacity={0.7} />
+                            fill={entry.color} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -474,7 +475,7 @@ export default function Grades() {
                   </p>
                   <div className="flex gap-2 h-16">
                     {[
-                      { label: pt ? 'Excelente' : 'Excellent', count: excellent, color: 'hsl(var(--primary))' },
+                      { label: pt ? 'Excelente' : 'Excellent', count: excellent, color: 'hsl(var(--success))' },
                       { label: pt ? 'Aprovado' : 'Pass', count: approved, color: 'hsl(var(--warning))' },
                       { label: pt ? 'Reprovado' : 'Fail', count: failed, color: 'hsl(var(--destructive))' },
                     ].filter(d => d.count > 0).map(d => (
@@ -582,7 +583,7 @@ export default function Grades() {
                           </span>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100 transition-opacity">
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>

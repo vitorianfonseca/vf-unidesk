@@ -51,14 +51,14 @@ type AssignmentFormState = {
 const emptyAssignmentForm: AssignmentFormState = { title: '', description: '', due_date: '', priority: 'medium' };
 
 function daysUntilColor(days: number) {
-  if (days < 0) return 'hsl(var(--muted-foreground))';
+  if (days < 0) return 'hsl(var(--destructive))';
   if (days <= 3) return 'hsl(var(--destructive))';
   if (days <= 7) return 'hsl(var(--warning))';
   return 'hsl(var(--muted-foreground))';
 }
 
 function daysLabel(days: number, pt: boolean) {
-  if (days < 0) return pt ? 'Passou' : 'Past';
+  if (days < 0) return pt ? 'Em atraso' : 'Overdue';
   if (days === 0) return pt ? 'Hoje' : 'Today';
   if (days === 1) return pt ? 'Amanhã' : 'Tomorrow';
   return `${days}d`;
@@ -347,7 +347,7 @@ export function SubjectExamsTab({ subjectId }: SubjectExamsTabProps) {
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100 transition-opacity shrink-0">
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>

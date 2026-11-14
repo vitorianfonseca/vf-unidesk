@@ -162,7 +162,7 @@ export function SubjectAttendanceTab({ subjectId, minAttendancePct }: SubjectAtt
                     <Badge variant="outline" className="text-[11px]">{pt ? meta.labelPt : meta.labelEn}</Badge>
                     <Button
                       variant="ghost" size="sm"
-                      className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                      className="h-7 w-7 p-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100 transition-opacity shrink-0"
                       onClick={() => handleDelete(record.id)}
                     >
                       <Trash2 className="h-3.5 w-3.5 text-destructive" />

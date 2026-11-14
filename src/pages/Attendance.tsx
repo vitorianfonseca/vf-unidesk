@@ -343,7 +343,7 @@ function ManualAttendanceDialog({ open, onOpenChange, subjects, language, onSubm
             </Select>
           </div>
 
-          <Button onClick={handleSave} disabled={!subjectId || isSaving} className="w-full">
+          <Button variant="primary" onClick={handleSave} disabled={!subjectId || isSaving} className="w-full">
             {isSaving
               ? language === 'pt'
                 ? 'A guardar...'
@@ -454,9 +454,9 @@ export default function Attendance() {
   if (subjects.length === 0) {
     return (
       <DashboardLayout>
-        <div className="space-y-6 animate-fade-in">
+        <div className="space-y-6">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">
+            <h1 className="text-[28px] font-semibold leading-[1.1] sm:text-[34px]">
               {language === 'pt' ? 'Presenças' : 'Attendance'}
             </h1>
             <p className="text-muted-foreground">
@@ -485,17 +485,17 @@ export default function Attendance() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-fade-in">
+      <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">
+            <h1 className="text-[28px] font-semibold leading-[1.1] sm:text-[34px]">
               {language === 'pt' ? 'Presenças' : 'Attendance'}
             </h1>
             <p className="text-muted-foreground">
               {language === 'pt' ? 'Controlo de assiduidade por cadeira' : 'Attendance tracking by subject'}
             </p>
           </div>
-          <Button onClick={() => setIsManualDialogOpen(true)}>
+          <Button variant="primary" onClick={() => setIsManualDialogOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             {language === 'pt' ? 'Registar presença' : 'Record attendance'}
           </Button>

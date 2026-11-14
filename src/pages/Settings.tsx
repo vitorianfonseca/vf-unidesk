@@ -154,7 +154,7 @@ export default function Settings() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
+      <div className="max-w-3xl mx-auto space-y-6">
         {returnTo && (
           <button
             onClick={() => navigate(returnTo)}
@@ -492,7 +492,7 @@ export default function Settings() {
 
             {/* Custom color picker — shown only when custom theme is active */}
             {colorTheme === 'custom' && (
-              <div className="pt-1 animate-fade-in">
+              <div className="pt-1">
                 <ColorPicker
                   value={customColor}
                   onChange={setCustomColor}

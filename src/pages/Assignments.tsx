@@ -46,14 +46,14 @@ type FilterTab = 'all' | 'exams' | 'assignments' | 'completed';
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function daysUntilColor(days: number) {
-  if (days < 0) return 'hsl(var(--muted-foreground))';
+  if (days < 0) return 'hsl(var(--destructive))';
   if (days <= 3) return 'hsl(var(--destructive))';
   if (days <= 7) return 'hsl(var(--warning))';
   return 'hsl(var(--muted-foreground))';
 }
 
 function daysLabel(days: number, lang: string) {
-  if (days < 0) return lang === 'pt' ? 'Passou' : 'Past';
+  if (days < 0) return lang === 'pt' ? 'Em atraso' : 'Overdue';
   if (days === 0) return lang === 'pt' ? 'Hoje' : 'Today';
   if (days === 1) return lang === 'pt' ? 'Amanhã' : 'Tomorrow';
   return `${days}d`;
@@ -316,13 +316,13 @@ export default function Assignments() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-fade-in px-4 sm:px-8 py-6 sm:py-8">
+      <div className="space-y-6">
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">
-              {pt ? 'Exames & Trabalhos' : 'Exams & Assignments'}
+            <h1 className="text-[28px] font-semibold leading-[1.1] sm:text-[34px]">
+              {pt ? 'Exames e trabalhos' : 'Exams and assignments'}
             </h1>
             <p className="text-sm text-muted-foreground mt-0.5">
               {pt ? 'Datas, prazos e o que está por fazer' : "Dates, deadlines and what's left to do"}
@@ -333,7 +333,7 @@ export default function Assignments() {
               <GraduationCap className="h-4 w-4" />
               {pt ? 'Exame' : 'Exam'}
             </Button>
-            <Button size="sm" onClick={openNewAssignment} className="gap-1.5">
+            <Button variant="primary" size="sm" onClick={openNewAssignment} className="gap-1.5">
               <Plus className="h-4 w-4" />
               {pt ? 'Trabalho' : 'Assignment'}
             </Button>
@@ -508,7 +508,7 @@ export default function Assignments() {
                       <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost" size="sm"
-                          className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                          className="h-7 w-7 p-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100 transition-opacity shrink-0"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
@@ -666,7 +666,7 @@ export default function Assignments() {
 
             <div className="flex gap-2 justify-end pt-2">
               <Button type="button" variant="ghost" onClick={() => setExamDialogOpen(false)}>{pt ? 'Cancelar' : 'Cancel'}</Button>
-              <Button type="submit" disabled={createExamMutation.isPending || updateExamMutation.isPending}>
+              <Button type="submit" variant="primary" disabled={createExamMutation.isPending || updateExamMutation.isPending}>
                 {(createExamMutation.isPending || updateExamMutation.isPending) && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 {pt ? 'Guardar' : 'Save'}
               </Button>
@@ -747,7 +747,7 @@ export default function Assignments() {
 
             <div className="flex gap-2 justify-end pt-2">
               <Button variant="ghost" onClick={() => setAssignmentDialogOpen(false)}>{pt ? 'Cancelar' : 'Cancel'}</Button>
-              <Button onClick={saveAssignment} disabled={createAssignmentMutation.isPending || updateAssignmentMutation.isPending}>
+              <Button variant="primary" onClick={saveAssignment} disabled={createAssignmentMutation.isPending || updateAssignmentMutation.isPending}>
                 {(createAssignmentMutation.isPending || updateAssignmentMutation.isPending) && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 {pt ? 'Guardar' : 'Save'}
               </Button>

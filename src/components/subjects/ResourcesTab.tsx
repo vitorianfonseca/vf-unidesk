@@ -445,7 +445,7 @@ export function ResourcesTab({
                     onClick={(e) => closeTab(tabId, e)}
                     className={cn(
                       'shrink-0 rounded p-0.5 transition-all',
-                      isActive ? 'opacity-40 hover:opacity-100' : 'opacity-0 group-hover:opacity-100',
+                      isActive ? 'opacity-40 hover:opacity-100' : 'md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100',
                       'hover:bg-foreground/10 text-muted-foreground hover:text-foreground'
                     )}
                   >

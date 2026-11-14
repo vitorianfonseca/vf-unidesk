@@ -205,7 +205,7 @@ export function ColorPicker({ value, onChange, presetColors }: ColorPickerProps)
 
       {/* Expanded: gradient picker */}
       {isExpanded && (
-        <div className="space-y-3 animate-fade-in" style={{ animationDuration: '0.2s' }}>
+        <div className="space-y-3" style={{ animationDuration: '0.2s' }}>
           {/* Saturation/Brightness gradient */}
           <div
             ref={gradientRef}
