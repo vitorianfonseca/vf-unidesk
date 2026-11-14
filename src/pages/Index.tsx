@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { format, formatDistanceStrict } from "date-fns";
 import { enGB, pt as ptLocale } from "date-fns/locale";
@@ -7,8 +7,6 @@ import { toast } from "sonner";
 
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/button";
-import { Deck3D } from "@/components/motion/Deck3D";
-import { SubjectFace } from "@/components/editorial/SubjectFace";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAcademicEvents } from "@/hooks/use-academic-events";
 import { useAssignments, useUpdateAssignmentStatus } from "@/hooks/use-assignments";
@@ -72,7 +70,6 @@ const Index = () => {
   const now = useNow();
   const navigate = useNavigate();
   const { profile } = useProfile();
-  const [card, setCard] = useState<number | null>(null);
 
   const subjectsQ = useSubjects();
   const eventsQ = useAcademicEvents();
@@ -158,71 +155,36 @@ const Index = () => {
     return { s, avg, rate, min, nextUp };
   });
 
-  // Começa no meio do baralho, para haver cartões dos dois lados.
-  const activeCard = Math.min(card ?? Math.floor((rows.length - 1) / 2), Math.max(rows.length - 1, 0));
-
   const colTitle = "mb-3 flex items-baseline justify-between gap-3";
 
   return (
     <DashboardLayout>
-      {/* ── Abertura: a saudação em grande e as cadeiras num leque de cartas ─ */}
-      <section className="grid grid-cols-1 items-center gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      {/* ── Abertura: a saudação a toda a largura; a frase e os atalhos à direita ─ */}
+      <section className="grid grid-cols-1 items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div>
           <p className="t-label mb-5">{format(now, language === 'pt' ? "d 'de' MMMM 'de' yyyy" : 'd MMMM yyyy', { locale })}</p>
           <div className="relative w-fit">
             <h1 className="relative z-[1]">
-              <span className="rise block"><span className="t-heavy block text-[clamp(52px,7.2vw,116px)]">{heavy}</span></span>
-              <span className="rise block" data-d="1"><span className="t-thin block text-[clamp(52px,7.2vw,116px)]">{thin}</span></span>
+              <span className="rise block"><span className="t-heavy block text-[clamp(56px,10vw,164px)]">{heavy}</span></span>
+              <span className="rise block" data-d="1"><span className="t-thin block text-[clamp(56px,10vw,164px)]">{thin}</span></span>
             </h1>
-            <span aria-hidden className="t-script draw absolute bottom-[-0.2em] left-[34%] z-[2] whitespace-nowrap text-[clamp(84px,10.5vw,170px)]" style={{ rotate: '-7deg' }}>
+            <span aria-hidden className="t-script draw absolute bottom-[-0.14em] left-[42%] z-[2] whitespace-nowrap text-[clamp(90px,14vw,230px)]" style={{ rotate: '-7deg' }}>
               {weekday}
             </span>
           </div>
-          {subjects.length > 0 && (
-            <>
-              <p className="relative z-[3] mt-12 max-w-sm text-[17px] leading-relaxed text-[hsl(var(--ink))]">
-                {today.length === 0 ? t.noClasses : t.classesToday(today.length)}{' '}
-                {deadlines.length === 0 ? t.nothingDue : `${today.length > 0 ? `${t.and} ` : ''}${t.due(deadlines.length)}.`}
-              </p>
-              <div className="relative z-[3] mt-6 flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/trabalhos')}><Plus className="h-4 w-4" />{language === 'pt' ? 'Entrega' : 'Assignment'}</Button>
-                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/notas')}><Plus className="h-4 w-4" />{language === 'pt' ? 'Nota' : 'Grade'}</Button>
-                <Button size="sm" className="gap-1.5" onClick={() => navigate('/horario')}>{t.schedule}<ArrowUpRight className="h-4 w-4" /></Button>
-              </div>
-            </>
-          )}
         </div>
 
         {subjects.length > 0 && (
-          <div className="hidden lg:block">
-            <Deck3D
-              ariaLabel={t.subjects}
-              active={activeCard}
-              onActiveChange={setCard}
-              onOpen={(slug) => navigate(`/cadeiras/${slug}`)}
-              cardWidth={260}
-              cardHeight={340}
-              items={rows.map(({ s, avg, rate }, i) => ({
-                id: s.slug,
-                label: s.name,
-                face: (
-                  <SubjectFace
-                    index={i}
-                    short={subjectShortName(s)}
-                    name={s.name}
-                    professor={s.professor}
-                    stats={[
-                      ...(avg !== null ? [{ label: t.average, value: num(avg) }] : []),
-                      ...(rate !== null ? [{ label: t.attendance, value: `${rate}%` }] : []),
-                    ]}
-                  />
-                ),
-              }))}
-            />
-            <p className="t-label mt-2 text-center">
-              <span className="t-num mr-2 text-[15px]">{activeCard + 1} / {rows.length}</span>
-              {language === 'pt' ? 'Escolhe uma cadeira' : 'Pick a course'}
+          <div className="relative z-[3] max-w-sm lg:pb-3 lg:text-right">
+            <p className="text-[17px] leading-relaxed text-[hsl(var(--ink))]">
+              {today.length === 0 ? t.noClasses : t.classesToday(today.length)}{' '}
+              {deadlines.length === 0 ? t.nothingDue : `${today.length > 0 ? `${t.and} ` : ''}${t.due(deadlines.length)}.`}
             </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2 lg:justify-end">
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/trabalhos')}><Plus className="h-4 w-4" />{language === 'pt' ? 'Entrega' : 'Assignment'}</Button>
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/notas')}><Plus className="h-4 w-4" />{language === 'pt' ? 'Nota' : 'Grade'}</Button>
+              <Button size="sm" className="gap-1.5" onClick={() => navigate('/horario')}>{t.schedule}<ArrowUpRight className="h-4 w-4" /></Button>
+            </div>
           </div>
         )}
       </section>
