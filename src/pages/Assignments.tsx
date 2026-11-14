@@ -347,7 +347,7 @@ export default function Assignments() {
         ]}
       />
 
-      <section className="mt-14">
+      <section className="mt-8">
         <LineTabs
           value={tab}
           onChange={setTab}
@@ -370,7 +370,7 @@ export default function Assignments() {
           </Quiet>
         ) : (
           <ol key={tab} className="page-in">
-            {filteredItems.map(({ kind, item, date, done }, i) => {
+            {filteredItems.map(({ kind, item, date, done }) => {
               const days = date ? differenceInCalendarDays(date, new Date()) : null;
               const subject = getSubject(item.subject_id ?? null);
               const isExam = kind === 'exam';
@@ -392,12 +392,11 @@ export default function Assignments() {
               return (
                 <li
                   key={`${kind}-${item.id}`}
-                  className={cn('group flex items-center gap-4 border-b hair py-4 transition-[padding] duration-300 ease-out hover:pl-3 sm:gap-5', done && 'opacity-50')}
+                  className={cn('group flex items-center gap-4 border-b hair py-2.5', done && 'opacity-50')}
                 >
-                  <span className="t-num w-8 shrink-0 text-[20px] !text-primary">{String(i + 1).padStart(2, '0')}</span>
-
+                  
                   <div className="min-w-0 flex-1">
-                    <p className={cn('text-[17px] font-medium text-[hsl(var(--ink))] sm:truncate', done && 'line-through decoration-1')}>{item.title}</p>
+                    <p className={cn('text-[15px] font-medium text-[hsl(var(--ink))] sm:truncate', done && 'line-through decoration-1')}>{item.title}</p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
                       <span>{meta}</span>
                       {materials > 0 && <span className="inline-flex items-center gap-1"><Paperclip className="h-3 w-3" />{materials}</span>}

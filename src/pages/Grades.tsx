@@ -381,8 +381,9 @@ export default function Grades() {
             ]}
           />
 
+          <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           {subjectAvgs.length > 0 && (
-            <section className="mt-14">
+            <section>
               <SectionLabel>{pt ? 'Média por cadeira' : 'Average per subject'}</SectionLabel>
               <ul>
                 {subjectAvgs.map((x) => (
@@ -391,26 +392,26 @@ export default function Grades() {
                       type="button"
                       onClick={() => setFilterSubject(filterSubject === x.id ? 'all' : x.id)}
                       aria-pressed={filterSubject === x.id}
-                      className="group grid w-full grid-cols-[72px_minmax(0,1fr)_88px] items-center gap-5 border-b hair py-3.5 text-left sm:grid-cols-[110px_minmax(0,1fr)_110px]"
+                      className="group grid w-full grid-cols-[64px_minmax(0,1fr)_64px] items-center gap-4 border-b hair py-2.5 text-left transition-colors hover:bg-[hsl(var(--ink)/0.03)]"
                     >
-                      <span className={cn("t-thin text-[30px] transition-colors sm:text-[38px]", filterSubject !== 'all' && filterSubject !== x.id && "opacity-35")}>{x.name}</span>
+                      <span className={cn("t-thin text-[24px] transition-colors", filterSubject !== 'all' && filterSubject !== x.id && "opacity-35")}>{x.name}</span>
                       <span className="relative block h-px bg-[hsl(var(--ink)/0.18)]">
                         {/* O 10 fica marcado na régua. */}
                         <i aria-hidden className="absolute left-1/2 top-[-5px] h-[11px] w-px bg-[hsl(var(--ink)/0.35)]" />
                         <i aria-hidden className="bar-grow absolute left-0 top-[-2px] block h-[5px] origin-left bg-primary" style={{ width: `${Math.min((x.avg / 20) * 100, 100)}%` }} />
                       </span>
                       <span className="text-right">
-                        <span className="t-num text-[34px] sm:text-[42px]">{num(x.avg)}</span>
+                        <span className="t-num text-[26px]">{num(x.avg)}</span>
                       </span>
                     </button>
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-[13px] text-muted-foreground">{pt ? 'O traço a meio marca o 10. Carrega numa cadeira para ver só as avaliações dela.' : 'The tick in the middle marks 10. Pick a subject to see only its evaluations.'}</p>
+              <p className="mt-3 text-[13px] text-muted-foreground">{pt ? 'O traço marca o 10. Carrega numa cadeira para filtrar as avaliações.' : 'The tick in the middle marks 10. Pick a subject to see only its evaluations.'}</p>
             </section>
           )}
 
-          <section className="mt-14">
+          <section>
             <SectionLabel
               action={
                 <div className="flex flex-wrap items-center gap-2">
@@ -454,14 +455,14 @@ export default function Grades() {
                     gradeLabel(norm, language).toLowerCase(),
                   ].filter(Boolean).join(' · ');
                   return (
-                    <li key={g.id} className="group flex items-center gap-4 border-b hair py-4 transition-[padding] duration-300 ease-out hover:pl-3 sm:gap-5">
+                    <li key={g.id} className="group flex items-center gap-4 border-b hair py-2.5">
                       <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", norm >= 10 ? "bg-primary" : "border border-[hsl(var(--ink)/0.5)]")} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[17px] font-medium text-[hsl(var(--ink))]">{g.name}</p>
+                        <p className="truncate text-[15px] font-medium text-[hsl(var(--ink))]">{g.name}</p>
                         <p className="mt-0.5 text-[13px] text-muted-foreground">{meta}</p>
                       </div>
                       <p className="shrink-0 text-right">
-                        <span className="t-num text-[34px]">{String(g.grade).replace('.', ',')}</span>
+                        <span className="t-num text-[26px]">{String(g.grade).replace('.', ',')}</span>
                         <span className="ml-1 text-[13px] text-muted-foreground">/ {g.max_grade || 20}</span>
                       </p>
                       <DropdownMenu>
@@ -486,6 +487,7 @@ export default function Grades() {
               </ul>
             )}
           </section>
+          </div>
         </>
       )}
 

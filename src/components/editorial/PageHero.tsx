@@ -17,7 +17,7 @@ interface PageHeroProps {
 /** O título de todas as páginas: grotesca pesada e serifa fina empilhadas, com a letra a pincel por cima. */
 export function PageHero({ heavy, thin, script, meta, actions }: PageHeroProps) {
   return (
-    <header className="relative mb-10 flex flex-col gap-6 md:mb-14 md:flex-row md:items-end md:justify-between">
+    <header className="relative mb-10 flex flex-col gap-6 md:mb-12 md:flex-row md:items-end md:justify-between">
       <PageTitle heavy={heavy} thin={thin} script={script} />
       {(meta || actions) && (
         <div className="relative z-[3] flex flex-col items-start gap-4 md:items-end md:pb-2">

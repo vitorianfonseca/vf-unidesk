@@ -129,18 +129,24 @@ export function upcomingDeadlines<T extends { due_date: string | null; status?: 
 // ── Exames ─────────────────────────────────────────────────────────────────
 
 /** O próximo exame por fazer. Nunca um que já passou. */
+/** Exames por fazer, de agora em diante, do mais próximo para o mais distante. */
+export function upcomingExams<T extends { date: string; is_completed?: boolean | null }>(
+  exams: T[],
+  now: Date,
+): { item: T; date: Date; days: number }[] {
+  return exams
+    .filter((exam) => !exam.is_completed)
+    .map((item) => ({ item, date: validDate(item.date) }))
+    .filter((entry): entry is { item: T; date: Date } => entry.date !== null && entry.date.getTime() >= now.getTime())
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .map((entry) => ({ ...entry, days: daysUntil(entry.date, now) }));
+}
+
 export function nextExam<T extends { date: string; is_completed?: boolean | null }>(
   exams: T[],
   now: Date,
 ): { item: T; date: Date; days: number } | null {
-  const upcoming = exams
-    .filter((exam) => !exam.is_completed)
-    .map((item) => ({ item, date: validDate(item.date) }))
-    .filter((entry): entry is { item: T; date: Date } => entry.date !== null && entry.date.getTime() >= now.getTime())
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
-
-  const first = upcoming[0];
-  return first ? { ...first, days: daysUntil(first.date, now) } : null;
+  return upcomingExams(exams, now)[0] ?? null;
 }
 
 // ── Presenças ──────────────────────────────────────────────────────────────
@@ -153,6 +159,14 @@ export interface AttendanceRisk<S> {
   canMiss: number;
   /** `danger`: já abaixo do mínimo. `limit`: no mínimo, sem margem. */
   level: 'danger' | 'limit';
+}
+
+/** Percentagem de aulas a que se foi (as justificadas não contam). `null` sem registos. */
+export function attendanceRate(records: { status: string }[]): number | null {
+  const counted = records.filter((r) => r.status !== 'excused').length;
+  if (counted === 0) return null;
+  const went = records.filter((r) => r.status === 'present' || r.status === 'late').length;
+  return Math.round((went / counted) * 100);
 }
 
 /** Cadeiras abaixo do mínimo de presenças ou sem nenhuma falta de margem, da pior para a melhor. */

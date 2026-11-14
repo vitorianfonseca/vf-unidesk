@@ -1,11 +1,14 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { format, formatDistanceStrict, isSameDay } from "date-fns";
+import { format, formatDistanceStrict } from "date-fns";
 import { enGB, pt as ptLocale } from "date-fns/locale";
-import { ArrowUpRight, Check, MapPin, Plus } from "lucide-react";
+import { ArrowUpRight, Check, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { Button } from "@/components/ui/button";
+import { Deck3D } from "@/components/motion/Deck3D";
+import { SubjectFace } from "@/components/editorial/SubjectFace";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAcademicEvents } from "@/hooks/use-academic-events";
 import { useAssignments, useUpdateAssignmentStatus } from "@/hooks/use-assignments";
@@ -18,7 +21,7 @@ import { useSubjects } from "@/hooks/use-subjects";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useProfile } from "@/hooks/useProfile";
 import { subjectShortName } from "@/lib/subject-color";
-import { classesOn, nextClass, nextExam, overallAverage, subjectsAtRisk, upcomingDeadlines } from "@/lib/today";
+import { attendanceRate, classesOn, nextClass, overallAverage, subjectAverage, subjectsAtRisk, upcomingDeadlines, upcomingExams } from "@/lib/today";
 import { cn } from "@/lib/utils";
 
 const copy = {
@@ -62,34 +65,6 @@ const copy = {
   },
 } as const;
 
-function Label({ children, to, action }: { children: ReactNode; to?: string; action?: string }) {
-  return (
-    <div className="mb-5 flex items-baseline justify-between gap-3 border-t hair pt-4">
-      <h2 className="t-label">{children}</h2>
-      {to && (
-        <Link to={to} className="link-line text-[13px]">
-          {action}
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function Quiet({ text, action, to }: { text: string; action?: string; to?: string }) {
-  return (
-    <div>
-      <p className="t-thin text-[34px] normal-case">{text}</p>
-      {action && to && (
-        <Link to={to} className="link-line mt-4 text-[14px]">
-          <Plus className="h-3.5 w-3.5" />
-          {action}
-        </Link>
-      )}
-    </div>
-  );
-}
-
 const Index = () => {
   const { language } = useLanguage();
   const t = copy[language];
@@ -97,6 +72,7 @@ const Index = () => {
   const now = useNow();
   const navigate = useNavigate();
   const { profile } = useProfile();
+  const [card, setCard] = useState<number | null>(null);
 
   const subjectsQ = useSubjects();
   const eventsQ = useAcademicEvents();
@@ -123,11 +99,9 @@ const Index = () => {
   const today = classesOn(events, now);
   const upcoming = nextClass(events, now);
   const deadlines = upcomingDeadlines(assignments, now);
-  const exam = nextExam(exams, now);
   const risks = useMemo(() => subjectsAtRisk(subjects, records), [subjects, records]);
   const average = useMemo(() => overallAverage(subjects, grades), [subjects, grades]);
   const averageShown = useCountUp(average);
-  const examDays = useCountUp(exam ? exam.days : null, 700);
   const num = (v: number, d = 1) => v.toLocaleString(language === 'pt' ? 'pt-PT' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
 
   const complete = (task: { id: string; title: string }) => {
@@ -162,181 +136,242 @@ const Index = () => {
     );
   }
 
-  const ongoing = upcoming?.ongoing ?? false;
   const hour = now.getHours();
   const [heavy, thin] = language === 'pt'
     ? [hour < 6 || hour >= 20 ? 'Boa noite' : hour < 12 ? 'Bom dia' : 'Boa tarde', profile?.first_name || 'por aqui']
     : [hour < 6 || hour >= 20 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon', profile?.first_name || 'there'];
   const weekday = format(now, 'EEEE', { locale }).replace(/-feira$/, '').replace(/^./, (c) => c.toUpperCase());
 
-  // Régua do dia: das 8 às 19, alargada se houver aulas fora disso.
-  const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60;
-  const dayStart = Math.min(8, ...today.map((o) => Math.floor(hourOf(o.start))));
-  const dayEnd = Math.max(19, ...today.map((o) => Math.ceil(hourOf(o.end))));
-  const span = dayEnd - dayStart;
-  const pos = (h: number) => `${Math.min(Math.max(((h - dayStart) / span) * 100, 0), 100)}%`;
-  const nowHour = hourOf(now);
-  const nowInRange = nowHour >= dayStart && nowHour <= dayEnd;
+  const examList = upcomingExams(exams, now).slice(0, 4);
+  const allDeadlines = upcomingDeadlines(assignments, now, 60);
+
+  // Uma linha por cadeira: média, presenças e o que vem a seguir.
+  const rows = subjects.map((s) => {
+    const avg = subjectAverage(grades.filter((g) => g.subject_id === s.id));
+    const rate = attendanceRate(records.filter((r) => r.subject_id === s.id));
+    const min = s.min_attendance_pct ?? 0;
+    const due = allDeadlines.find((d) => d.item.subject_id === s.id);
+    const ex = upcomingExams(exams.filter((e) => e.subject_id === s.id), now)[0];
+    const nextUp = due && (!ex || due.days <= ex.days)
+      ? { title: due.item.title, days: due.days, overdue: due.overdue }
+      : ex ? { title: ex.item.title, days: ex.days, overdue: false } : null;
+    return { s, avg, rate, min, nextUp };
+  });
+
+  // Começa no meio do baralho, para haver cartões dos dois lados.
+  const activeCard = Math.min(card ?? Math.floor((rows.length - 1) / 2), Math.max(rows.length - 1, 0));
+
+  const colTitle = "mb-3 flex items-baseline justify-between gap-3";
 
   return (
     <DashboardLayout>
-      {/* ── Abertura: a saudação de um lado, a hora que importa do outro ──── */}
-      <section className="grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      {/* ── Abertura: a saudação em grande e as cadeiras num leque de cartas ─ */}
+      <section className="grid grid-cols-1 items-center gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <div>
           <p className="t-label mb-5">{format(now, language === 'pt' ? "d 'de' MMMM 'de' yyyy" : 'd MMMM yyyy', { locale })}</p>
           <div className="relative w-fit">
             <h1 className="relative z-[1]">
-              <span className="rise block"><span className="t-heavy block text-[clamp(44px,5.6vw,92px)]">{heavy}</span></span>
-              <span className="rise block" data-d="1"><span className="t-thin block text-[clamp(44px,5.6vw,92px)]">{thin}</span></span>
+              <span className="rise block"><span className="t-heavy block text-[clamp(52px,7.2vw,116px)]">{heavy}</span></span>
+              <span className="rise block" data-d="1"><span className="t-thin block text-[clamp(52px,7.2vw,116px)]">{thin}</span></span>
             </h1>
-            <span aria-hidden className="t-script draw absolute bottom-[-0.3em] left-[38%] z-[2] whitespace-nowrap text-[clamp(70px,8vw,132px)]" style={{ rotate: '-7deg' }}>
+            <span aria-hidden className="t-script draw absolute bottom-[-0.2em] left-[34%] z-[2] whitespace-nowrap text-[clamp(84px,10.5vw,170px)]" style={{ rotate: '-7deg' }}>
               {weekday}
             </span>
           </div>
-          <p className="relative z-[3] mt-12 max-w-sm text-[17px] leading-relaxed text-[hsl(var(--ink))]">
-            {subjects.length === 0 ? t.startBody : (
-              <>
+          {subjects.length > 0 && (
+            <>
+              <p className="relative z-[3] mt-12 max-w-sm text-[17px] leading-relaxed text-[hsl(var(--ink))]">
                 {today.length === 0 ? t.noClasses : t.classesToday(today.length)}{' '}
                 {deadlines.length === 0 ? t.nothingDue : `${today.length > 0 ? `${t.and} ` : ''}${t.due(deadlines.length)}.`}
-              </>
-            )}
-          </p>
-          {subjects.length === 0 && (
-            <button type="button" onClick={() => navigate('/cadeiras')} className="link-line mt-5 text-[15px]"><Plus className="h-4 w-4" />{t.startAction}</button>
+              </p>
+              <div className="relative z-[3] mt-6 flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/trabalhos')}><Plus className="h-4 w-4" />{language === 'pt' ? 'Entrega' : 'Assignment'}</Button>
+                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/notas')}><Plus className="h-4 w-4" />{language === 'pt' ? 'Nota' : 'Grade'}</Button>
+                <Button size="sm" className="gap-1.5" onClick={() => navigate('/horario')}>{t.schedule}<ArrowUpRight className="h-4 w-4" /></Button>
+              </div>
+            </>
           )}
         </div>
 
         {subjects.length > 0 && (
-          <div>
-            <Label to="/horario" action={t.schedule}>
-              <span className="inline-flex items-center gap-2">
-                {ongoing && <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />}
-                {ongoing ? t.now : t.next}
-              </span>
-            </Label>
-            {upcoming ? (
-              <div className="flex flex-col gap-x-10 gap-y-4 xl:flex-row xl:items-end">
-                <p className="t-num text-[clamp(110px,15vw,236px)] !leading-[0.8]">{format(upcoming.start, 'HH:mm')}</p>
-                <div className="min-w-0 xl:pb-3">
-                  <p className="text-[clamp(20px,1.9vw,28px)] font-medium leading-tight text-[hsl(var(--ink))]">{upcoming.event.title}</p>
-                  <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[15px] text-muted-foreground">
-                    {upcoming.event.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{upcoming.event.location}</span>}
-                    <span>
-                      {ongoing ? `${t.until} ${format(upcoming.end, 'HH:mm')}` : isSameDay(upcoming.start, now) ? formatDistanceStrict(upcoming.start, now, { addSuffix: true, locale }) : format(upcoming.start, 'EEEE', { locale })}
-                    </span>
-                  </p>
-                </div>
-              </div>
-            ) : <Quiet text={t.freeTitle} />}
+          <div className="hidden lg:block">
+            <Deck3D
+              ariaLabel={t.subjects}
+              active={activeCard}
+              onActiveChange={setCard}
+              onOpen={(slug) => navigate(`/cadeiras/${slug}`)}
+              cardWidth={260}
+              cardHeight={340}
+              items={rows.map(({ s, avg, rate }, i) => ({
+                id: s.slug,
+                label: s.name,
+                face: (
+                  <SubjectFace
+                    index={i}
+                    short={subjectShortName(s)}
+                    name={s.name}
+                    professor={s.professor}
+                    stats={[
+                      ...(avg !== null ? [{ label: t.average, value: num(avg) }] : []),
+                      ...(rate !== null ? [{ label: t.attendance, value: `${rate}%` }] : []),
+                    ]}
+                  />
+                ),
+              }))}
+            />
+            <p className="t-label mt-2 text-center">
+              <span className="t-num mr-2 text-[15px]">{activeCard + 1} / {rows.length}</span>
+              {language === 'pt' ? 'Escolhe uma cadeira' : 'Pick a course'}
+            </p>
           </div>
         )}
       </section>
 
-      {subjects.length > 0 && (
+      {subjects.length === 0 ? (
+        <div className="mt-8 border-t hair pt-8">
+          <p className="t-thin text-[40px] normal-case">{t.startTitle}</p>
+          <p className="mt-3 max-w-sm text-muted-foreground">{t.startBody}</p>
+          <button type="button" onClick={() => navigate('/cadeiras')} className="link-line mt-5 text-[15px]"><Plus className="h-4 w-4" />{t.startAction}</button>
+        </div>
+      ) : (
         <>
-          {/* ── O dia numa régua: as aulas no sítio certo e a hora a andar ──── */}
-          <section className="mt-16">
-            <Label>{t.day}</Label>
-            {today.length === 0 ? <Quiet text={t.dayFree} /> : (
-              <div className="relative pb-9 pt-2">
-                <div className="relative h-[76px]">
+          {/* ── Hoje, entregas e exames, lado a lado ────────────────────────── */}
+          <section className="mt-14 grid grid-cols-1 border-y hair lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] lg:divide-x lg:divide-[hsl(var(--ink)/0.14)]">
+            <div className="py-5 lg:pr-7">
+              <div className={colTitle}>
+                <h2 className="t-label">{language === 'pt' ? 'Hoje' : 'Today'}</h2>
+                <Link to="/horario" className="link-line text-[13px]">{t.schedule}</Link>
+              </div>
+              {today.length === 0 ? (
+                <p className="py-2 text-[15px] text-muted-foreground">
+                  {t.dayFree}.{upcoming ? ` ${t.next}: ${upcoming.event.title}, ${format(upcoming.start, "EEEE HH:mm", { locale })}.` : ''}
+                </p>
+              ) : (
+                <ol>
                   {today.map((occ) => {
                     const over = occ.end.getTime() <= now.getTime();
+                    const live = !over && occ.start.getTime() <= now.getTime();
+                    const isNext = !over && !live && upcoming?.event.id === occ.event.id && upcoming.start.getTime() === occ.start.getTime();
                     return (
-                      <div
-                        key={`${occ.event.id}-${occ.start.getTime()}`}
-                        className={cn("bar-grow absolute inset-y-0 flex flex-col justify-between overflow-hidden rounded-[14px] px-3.5 py-2.5", over ? "bg-[hsl(var(--ink)/0.07)]" : "bg-primary")}
-                        style={{ left: pos(hourOf(occ.start)), width: `calc(${((hourOf(occ.end) - hourOf(occ.start)) / span) * 100}% - 4px)` }}
-                        title={`${occ.event.title} · ${format(occ.start, 'HH:mm')}–${format(occ.end, 'HH:mm')}`}
-                      >
-                        <p className={cn("truncate text-[14px] font-medium text-[hsl(var(--ink))]", over && "line-through decoration-1 opacity-60")}>{labelOf(occ.event.subject_id) ?? occ.event.title}</p>
-                        <p className="truncate text-[12px] text-[hsl(var(--ink)/0.7)]">{format(occ.start, 'HH:mm')}{occ.event.location ? ` · ${occ.event.location}` : ''}</p>
-                      </div>
+                      <li key={`${occ.event.id}-${occ.start.getTime()}`} className={cn("flex items-center gap-4 border-t hair py-2.5 first:border-t-0", over && "opacity-45")}>
+                        <span className="t-num w-[58px] shrink-0 text-[24px]">{format(occ.start, 'HH:mm')}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className={cn("truncate text-[15px] font-medium text-[hsl(var(--ink))]", over && "line-through decoration-1")}>{occ.event.title}</p>
+                          <p className="text-[12.5px] text-muted-foreground">{t.until} {format(occ.end, 'HH:mm')}{occ.event.location ? ` · ${occ.event.location}` : ''}</p>
+                        </div>
+                        {live && <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-[12px] font-medium text-[hsl(var(--ink))]"><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-[hsl(var(--ink))]" />{t.now}</span>}
+                        {isNext && <span className="shrink-0 text-[12.5px] font-medium text-[hsl(var(--ink))]">{formatDistanceStrict(occ.start, now, { addSuffix: true, locale })}</span>}
+                      </li>
                     );
                   })}
-                  {nowInRange && (
-                    <span aria-hidden className="absolute -inset-y-2 z-[2] w-px bg-[hsl(var(--ink))] transition-[left] duration-1000" style={{ left: pos(nowHour) }}>
-                      <i className="absolute -left-[3.5px] -top-1 h-2 w-2 rounded-full bg-[hsl(var(--ink))]" />
-                    </span>
-                  )}
-                </div>
-                <div className="relative mt-3 h-px bg-[hsl(var(--ink)/0.18)]">
-                  {Array.from({ length: span + 1 }, (_, i) => dayStart + i).map((h) => (
-                    <span key={h} className={cn("absolute top-0 -translate-x-1/2", (h - dayStart) % 2 === 1 && "hidden sm:block")} style={{ left: pos(h) }}>
-                      <i className="mx-auto block h-2 w-px bg-[hsl(var(--ink)/0.3)]" />
-                      <span className="t-num mt-1.5 block text-[15px] opacity-70">{h}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
+                </ol>
+              )}
+            </div>
 
-          {/* ── Entregas à esquerda; exame e média empilhados à direita ─────── */}
-          <section className="mt-14 grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div>
-              <Label to="/trabalhos" action={t.seeAll}>{t.toDeliver}</Label>
-              {deadlines.length === 0 ? <Quiet text={t.noDue} action={t.addTask} to="/trabalhos" /> : (
-                <ol>
-                  {deadlines.slice(0, 6).map(({ item, date, days, overdue }, i) => (
-                    <li key={item.id} className="group flex items-center gap-5 border-b hair py-4 transition-[padding] duration-300 ease-out hover:pl-3">
-                      <span className="t-num w-8 shrink-0 text-[20px] !text-primary">{String(i + 1).padStart(2, '0')}</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[17px] font-medium text-[hsl(var(--ink))]">{item.title}</p>
-                        <p className="mt-0.5 text-[13px] text-muted-foreground">
-                          {labelOf(item.subject_id) ? `${labelOf(item.subject_id)} · ` : ''}{format(date, language === 'pt' ? "EEEE, d 'de' MMM" : 'EEEE, d MMM', { locale })}
-                        </p>
-                      </div>
-                      <span className={cn("shrink-0 text-[14px] font-medium", overdue ? "text-destructive" : days <= 1 ? "text-[hsl(var(--ink))]" : "text-muted-foreground")}>{t.rel(days)}</span>
+            <div className="border-t hair py-5 lg:border-t-0 lg:px-7">
+              <div className={colTitle}>
+                <h2 className="t-label">{t.toDeliver}{deadlines.length > 0 && <span className="ml-1.5 text-[hsl(var(--ink))]">{deadlines.length}</span>}</h2>
+                <Link to="/trabalhos" className="link-line text-[13px]">{t.seeAll}</Link>
+              </div>
+              {deadlines.length === 0 ? <p className="py-2 text-[15px] text-muted-foreground">{t.noDue}.</p> : (
+                <ul>
+                  {deadlines.slice(0, 5).map(({ item, date, days, overdue }) => (
+                    <li key={item.id} className="flex items-center gap-3 border-t hair py-2.5 first:border-t-0">
                       <button
                         type="button"
                         aria-label={t.markDone(item.title)}
                         disabled={updateStatus.isPending}
                         onClick={() => complete(item)}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[hsl(var(--ink)/0.3)] text-transparent transition-all duration-300 hover:scale-110 hover:border-primary hover:bg-primary hover:text-[hsl(var(--ink))]"
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[hsl(var(--ink)/0.35)] text-transparent transition-all duration-200 hover:border-primary hover:bg-primary hover:text-[hsl(var(--ink))]"
                       >
-                        <Check className="h-4 w-4" strokeWidth={2.5} />
+                        <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
                       </button>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-medium text-[hsl(var(--ink))]">{item.title}</p>
+                        <p className="text-[12.5px] text-muted-foreground">{labelOf(item.subject_id) ? `${labelOf(item.subject_id)} · ` : ''}{format(date, language === 'pt' ? "EEE, d 'de' MMM" : 'EEE, d MMM', { locale })}</p>
+                      </div>
+                      <span className={cn("shrink-0 text-[13px] font-medium", overdue ? "text-destructive" : days <= 1 ? "text-[hsl(var(--ink))]" : "text-muted-foreground")}>{t.rel(days)}</span>
                     </li>
                   ))}
-                </ol>
+                </ul>
               )}
             </div>
 
-            <div className="flex flex-col gap-12">
-              <div>
-                <Label to="/trabalhos" action={t.seeAll}>{t.exam}</Label>
-                {exam ? (
-                  <div className="flex items-end justify-between gap-6">
-                    <p className="flex items-baseline gap-3">
-                      <span className="t-num text-[clamp(64px,6.4vw,96px)]">{exam.days === 0 ? '0' : Math.round(examDays ?? 0)}</span>
-                      <span className="t-thin text-[26px] normal-case">{exam.days === 0 ? t.today : t.days(exam.days)}</span>
-                    </p>
-                    <div className="min-w-0 pb-1 text-right">
-                      <p className="truncate text-[17px] font-medium text-[hsl(var(--ink))]">{exam.item.title}</p>
-                      <p className="mt-1 text-[13px] text-muted-foreground">{labelOf(exam.item.subject_id)} · {format(exam.date, language === 'pt' ? "d 'de' MMM, HH:mm" : 'd MMM, HH:mm', { locale })}</p>
-                    </div>
-                  </div>
-                ) : <Quiet text={t.noExam} action={t.addExam} to="/trabalhos" />}
+            <div className="border-t hair py-5 lg:border-t-0 lg:pl-7">
+              <div className={colTitle}>
+                <h2 className="t-label">{language === 'pt' ? 'Exames' : 'Exams'}</h2>
+                <Link to="/trabalhos" className="link-line text-[13px]">{t.seeAll}</Link>
               </div>
-
-              <div>
-                <Label to="/notas" action={t.seeAll}>{t.average}</Label>
-                {average !== null ? (
-                  <div className="flex items-end justify-between gap-6">
-                    <p className="flex items-baseline gap-3">
-                      <span className="t-num text-[clamp(64px,6.4vw,96px)]">{num(averageShown ?? 0)}</span>
-                      <span className="t-thin text-[26px] normal-case">{t.of20}</span>
-                    </p>
-                    <p className="max-w-[200px] pb-1 text-right text-[13px] leading-relaxed text-muted-foreground">
-                      {risks.length === 0
-                        ? (records.length > 0 ? `${t.attendance}: ${t.allGood.toLowerCase()}.` : '')
-                        : risks.slice(0, 2).map((r) => `${subjectShortName(r.subject)} ${r.rate}% (${r.level === 'danger' ? t.below : t.limit})`).join(' · ')}
-                    </p>
-                  </div>
-                ) : <Quiet text={t.noGrades} action={t.addGrade} to="/notas" />}
-              </div>
+              {examList.length === 0 ? <p className="py-2 text-[15px] text-muted-foreground">{t.noExam}.</p> : (
+                <ul>
+                  {examList.map(({ item, date, days }) => (
+                    <li key={item.id} className="flex items-center gap-4 border-t hair py-2.5 first:border-t-0">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-medium text-[hsl(var(--ink))]">{item.title}</p>
+                        <p className="text-[12.5px] text-muted-foreground">{labelOf(item.subject_id) ? `${labelOf(item.subject_id)} · ` : ''}{format(date, language === 'pt' ? "d 'de' MMM, HH:mm" : 'd MMM, HH:mm', { locale })}</p>
+                      </div>
+                      <p className="shrink-0 text-right">
+                        <span className="t-num text-[26px]">{days}</span>
+                        <span className="ml-1 text-[12.5px] text-muted-foreground">{days === 0 ? t.today.toLowerCase() : t.days(days)}</span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
+          </section>
+
+          {/* ── As cadeiras numa tabela: média, presenças e o que vem a seguir ─ */}
+          <section className="mt-8">
+            <div className="mb-1 flex items-baseline justify-between gap-4">
+              <h2 className="t-label">{t.subjects}</h2>
+              <p className="text-[13px] text-muted-foreground">
+                {average !== null && <>{t.average} <span className="t-num ml-1 text-[22px]">{num(averageShown ?? 0)}</span> <span className="ml-0.5">{t.of20}</span></>}
+              </p>
+            </div>
+            <div className="hidden grid-cols-[minmax(0,1.5fr)_90px_minmax(0,1fr)_minmax(0,1.4fr)_20px] gap-x-6 border-b hair pb-2 text-[12.5px] text-muted-foreground md:grid">
+              <span>{language === 'pt' ? 'Cadeira' : 'Course'}</span>
+              <span className="text-right">{t.average}</span>
+              <span>{t.attendance}</span>
+              <span>{language === 'pt' ? 'A seguir' : 'Up next'}</span>
+              <span />
+            </div>
+            <ul>
+              {rows.map(({ s, avg, rate, min, nextUp }) => {
+                const low = rate !== null && min > 0 && rate < min;
+                return (
+                  <li key={s.id} className="border-b hair">
+                    <Link to={`/cadeiras/${s.slug}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-3 transition-colors hover:bg-[hsl(var(--ink)/0.03)] md:grid-cols-[minmax(0,1.5fr)_90px_minmax(0,1fr)_minmax(0,1.4fr)_20px]">
+                      <span className="flex min-w-0 items-baseline gap-3">
+                        <span className="t-thin w-[62px] shrink-0 text-[24px]">{subjectShortName(s)}</span>
+                        <span className="truncate text-[15px] font-medium text-[hsl(var(--ink))]">{s.name}</span>
+                      </span>
+                      <span className={cn("t-num text-right text-[24px]", avg === null && "opacity-30")}>{avg === null ? '—' : num(avg)}</span>
+                      <span className="col-span-2 flex items-center gap-3 md:col-span-1">
+                        <span className="relative block h-[5px] flex-1 overflow-hidden rounded-full bg-[hsl(var(--ink)/0.1)]">
+                          {rate !== null && <i className={cn("bar-grow absolute inset-y-0 left-0 block rounded-full", low ? "bg-[hsl(var(--ink))]" : "bg-primary")} style={{ width: `${Math.min(rate, 100)}%` }} />}
+                        </span>
+                        <span className={cn("w-[42px] shrink-0 text-right text-[13px] tabular-nums", low ? "font-semibold text-[hsl(var(--ink))]" : "text-muted-foreground")}>{rate === null ? '—' : `${rate}%`}</span>
+                      </span>
+                      <span className="col-span-2 min-w-0 truncate text-[13.5px] text-muted-foreground md:col-span-1">
+                        {nextUp ? (
+                          <>
+                            <span className="text-[hsl(var(--ink))]">{nextUp.title}</span>
+                            <span className={cn("ml-2", nextUp.overdue && "text-destructive")}>{t.rel(nextUp.days).toLowerCase()}</span>
+                          </>
+                        ) : '—'}
+                      </span>
+                      <ArrowUpRight className="hidden h-4 w-4 text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[hsl(var(--ink))] md:block" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            {risks.length > 0 && (
+              <p className="mt-3 text-[13px] text-muted-foreground">
+                {t.attendance}: {risks.slice(0, 3).map((r) => `${subjectShortName(r.subject)} ${r.rate}% (${r.level === 'danger' ? t.below : t.limit})`).join(' · ')}.
+              </p>
+            )}
           </section>
         </>
       )}

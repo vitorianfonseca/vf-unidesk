@@ -86,7 +86,7 @@ function StatusButtons({ language, currentStatus, disabled, onSelect }: StatusBu
             aria-pressed={isActive}
             onClick={() => onSelect(status)}
             className={cn(
-              'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-all duration-300 disabled:opacity-50',
+              'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-all duration-300 disabled:opacity-50',
               isActive
                 ? 'border-primary bg-primary text-[hsl(var(--ink))]'
                 : 'border-[hsl(var(--ink)/0.2)] text-muted-foreground hover:border-[hsl(var(--ink))] hover:text-[hsl(var(--ink))]',
@@ -115,10 +115,10 @@ function TodayClassCard({ event, subject, existingRecord, language, onSetStatus,
   const end = parseISO(event.end_time);
 
   return (
-    <li className="flex flex-col gap-4 border-b hair py-5 lg:flex-row lg:items-center lg:gap-8">
-      <span className="t-num w-[120px] shrink-0 text-[44px]">{format(start, 'HH:mm')}</span>
+    <li className="flex flex-col gap-3 border-b hair py-3 lg:flex-row lg:items-center lg:gap-6">
+      <span className="t-num w-[72px] shrink-0 text-[26px]">{format(start, 'HH:mm')}</span>
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-[19px] font-medium text-[hsl(var(--ink))]">{event.title}</h3>
+        <h3 className="truncate text-[15px] font-medium text-[hsl(var(--ink))]">{event.title}</h3>
         <p className="mt-0.5 text-[13px] text-muted-foreground">
           {subject ? `${subject.abbreviation || subject.name} · ` : ''}{language === 'pt' ? 'até às' : 'until'} {format(end, 'HH:mm')}
         </p>
@@ -162,8 +162,8 @@ function SubjectAttendanceSummary({ subject, language }: SubjectAttendanceSummar
   const canMiss = empty ? 0 : calculateAllowedAbsences(stats, minPct);
 
   return (
-    <li className="grid grid-cols-[72px_minmax(0,1fr)_96px] items-center gap-x-5 gap-y-1 border-b hair py-4 sm:grid-cols-[110px_minmax(0,1fr)_120px]">
-      <span className={cn('t-thin text-[30px] sm:text-[38px]', empty && 'opacity-35')}>{short}</span>
+    <li className="grid grid-cols-[64px_minmax(0,1fr)_72px] items-center gap-x-4 gap-y-1 border-b hair py-3">
+      <span className={cn('t-thin text-[24px]', empty && 'opacity-35')}>{short}</span>
       <div className="min-w-0">
         <p className="truncate text-[15px] font-medium text-[hsl(var(--ink))]">{subject.name}</p>
         <span className="relative mt-3 block h-px bg-[hsl(var(--ink)/0.18)]">
@@ -199,8 +199,8 @@ function SubjectAttendanceSummary({ subject, language }: SubjectAttendanceSummar
       <span className="text-right">
         {empty ? <span className="t-num text-[34px] opacity-35">—</span> : (
           <>
-            <span className="t-num text-[34px] sm:text-[42px]">{percentage}</span>
-            <span className="t-thin ml-0.5 text-[18px]">%</span>
+            <span className="t-num text-[26px]">{percentage}</span>
+            <span className="t-thin ml-0.5 text-[14px]">%</span>
           </>
         )}
       </span>
@@ -485,7 +485,7 @@ export default function Attendance() {
         )}
       </section>
 
-      <section className="mt-14">
+      <section className="mt-8">
         <SectionLabel>{pt ? 'Por cadeira' : 'By subject'}</SectionLabel>
         {recordsLoading ? (
           <p className="py-8 text-sm text-muted-foreground">{pt ? 'A carregar…' : 'Loading…'}</p>
