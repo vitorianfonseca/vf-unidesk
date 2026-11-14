@@ -19,7 +19,7 @@ export function SubjectLanding({ subjectName, notes, onOpenNote, onCreateNote, o
       {subjectName && <p className="t-label mb-5">{subjectName}</p>}
       <PageTitle heavy="Notas" thin="&Recursos" script="estudo" />
 
-      <div className="mt-16 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="mt-16 grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div>
           <p className="max-w-sm text-[17px] leading-relaxed text-[hsl(var(--ink))]">
             Escreve notas com texto formatado, código e equações. Guarda aqui também os PDFs e os slides da cadeira.
