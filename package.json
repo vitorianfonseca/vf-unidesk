@@ -15,7 +15,8 @@
     "test:coverage": "vitest run --coverage",
     "seed:example": "node scripts/seed-with-auth.mjs",
     "crawl": "node scraper/crawl_courses.js",
-    "shots": "node e2e/shots.mjs"
+    "shots": "node e2e/shots.mjs",
+    "demo": "node e2e/demo/server.mjs & VITE_SUPABASE_URL=http://localhost:54321 VITE_SUPABASE_PUBLISHABLE_KEY=demo VITE_SUPABASE_PROJECT_ID=localhost vite --port 8081 --strictPort"
   },
   "dependencies": {
     "@blocknote/core": "0.47.0",
