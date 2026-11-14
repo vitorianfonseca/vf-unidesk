@@ -118,7 +118,9 @@ export function upcomingDeadlines<T extends { due_date: string | null; status?: 
       item,
       date,
       days: daysUntil(date, now),
-      overdue: date.getTime() < now.getTime(),
+      // Por dia de calendário: as datas de entrega gravam-se à meia-noite UTC, e comparar
+      // instantes dava como atrasado, o dia todo, um trabalho que é para hoje.
+      overdue: daysUntil(date, now) < 0,
     }))
     .filter((d) => d.days <= windowDays)
     .sort((a, b) => a.date.getTime() - b.date.getTime());

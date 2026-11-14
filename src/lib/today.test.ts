@@ -110,6 +110,12 @@ describe('upcomingDeadlines', () => {
     expect(list).toEqual([]);
   });
 
+  it('um trabalho para hoje gravado à meia-noite não aparece como atrasado', () => {
+    const [d] = upcomingDeadlines([task({ due_date: new Date(2026, 10, 14, 0, 0).toISOString() })], NOW);
+    expect(d.days).toBe(0);
+    expect(d.overdue).toBe(false);
+  });
+
   it('um trabalho para hoje mais tarde conta como 0 dias e não como atrasado', () => {
     const [d] = upcomingDeadlines([task({ due_date: iso(2026, 11, 14, 23, 59) })], NOW);
     expect(d.days).toBe(0);

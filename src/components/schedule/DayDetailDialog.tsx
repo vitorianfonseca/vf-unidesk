@@ -1,4 +1,4 @@
-import { format, getDay, isSameDay } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import { pt, enUS } from "date-fns/locale";
 import { Calendar, Plus, CheckSquare, Trash2, BookOpen, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { ScheduleEvent, Task, eventCardStyle } from "./types";
+import { columnOfDate } from "./weekday";
 
 interface DayDetailDialogProps {
   open: boolean;
@@ -34,8 +35,8 @@ export function DayDetailDialog({
   onToggleTask,
   onDeleteTask,
 }: DayDetailDialogProps) {
-  const dayOfWeek = getDay(selectedDate);
-  const adjustedDayIndex = dayOfWeek === 0 ? 4 : dayOfWeek - 1;
+  // Coluna do horário (0 = segunda … 6 = domingo), a mesma convenção de `evt.day`.
+  const adjustedDayIndex = columnOfDate(selectedDate);
   const recurringEvents = syncedEvents.filter(e => e.recurring && e.day === adjustedDayIndex);
   const nonRecurringEvents = syncedEvents.filter(e => e.date && isSameDay(e.date, selectedDate) && !e.recurring);
   const dayEvents = [...recurringEvents, ...nonRecurringEvents].sort((a, b) => a.startTime.localeCompare(b.startTime));

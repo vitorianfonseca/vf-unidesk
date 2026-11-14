@@ -109,10 +109,10 @@ Só em resposta a ações. Uma transição por momento, 150–220 ms, respeitand
 
 | | Antes | Depois |
 |---|---|---|
-| Testes | 271 | 361 |
+| Testes | 271 | 362 |
 | Erros de tipos | 0 | 0 |
 | Bloco `SubjectDetail` | 2 177 kB | 192 kB |
-| Cache de instalação da PWA | 13 875 KiB | 1 644 KiB |
+| Cache de instalação da PWA | 13 875 KiB | 2 907 KiB (toda a app menos editor, PDF e gramáticas) |
 | Bloco principal `index` | 696 kB | 691 kB (não mexido) |
 
 Bugs encontrados e corrigidos pelo caminho:

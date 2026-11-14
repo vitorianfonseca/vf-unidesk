@@ -50,7 +50,8 @@ export default defineConfig(() => ({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // Só o núcleo vai para a cache de instalação. O editor, o leitor de PDF e as
         // gramáticas de código (mais de 10 MB) ficam em cache à medida que são usados.
-        globPatterns: ['index.html', '**/*.{css,ico,png,svg}', 'assets/index-*.js', 'assets/*-latin-*.woff2'],
+        globPatterns: ['index.html', '**/*.{js,css,ico,png,svg}', 'assets/*-latin-*.woff2'],
+        globIgnores: ['assets/sob-pedido/**', 'assets/BlockEditor-*.css', 'assets/PDFViewer-*.css', 'pdf.worker.min.mjs'],
         runtimeCaching: [
           {
             // Ficheiros com hash no nome nunca mudam: servem-se sempre da cache.
@@ -103,5 +104,16 @@ export default defineConfig(() => ({
   },
   build: {
     sourcemap: true,
+    rollupOptions: {
+      output: {
+        // O editor, o leitor de PDF e as gramáticas de código vão para uma pasta à parte,
+        // para ficarem fora da cache de instalação da PWA sem deixar de fora o resto da app.
+        chunkFileNames: (chunk) =>
+          /BlockEditor|PDFViewer/.test(chunk.name) ||
+          chunk.moduleIds.some((id) => /node_modules\/(?:@shikijs|shiki|monaco-editor|@monaco-editor|@blocknote|pdfjs-dist|react-pdf|katex|highlight\.js|lowlight)\//.test(id))
+            ? 'assets/sob-pedido/[name]-[hash].js'
+            : 'assets/[name]-[hash].js',
+      },
+    },
   },
 }));
