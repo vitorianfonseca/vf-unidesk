@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { format, formatDistanceStrict, isSameDay } from "date-fns";
 import { enGB, pt as ptLocale } from "date-fns/locale";
@@ -15,12 +15,10 @@ import { useExams } from "@/hooks/use-exams";
 import { useGrades } from "@/hooks/use-grades";
 import { useNow } from "@/hooks/use-now";
 import { useSubjects } from "@/hooks/use-subjects";
-import { Deck3D } from "@/components/motion/Deck3D";
-import { SubjectFace } from "@/components/editorial/SubjectFace";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useProfile } from "@/hooks/useProfile";
 import { subjectShortName } from "@/lib/subject-color";
-import { classesOn, nextClass, nextExam, overallAverage, subjectAverage, subjectsAtRisk, upcomingDeadlines } from "@/lib/today";
+import { classesOn, nextClass, nextExam, overallAverage, subjectsAtRisk, upcomingDeadlines } from "@/lib/today";
 import { cn } from "@/lib/utils";
 
 const copy = {
@@ -99,7 +97,6 @@ const Index = () => {
   const now = useNow();
   const navigate = useNavigate();
   const { profile } = useProfile();
-  const [card, setCard] = useState<number | null>(null);
 
   const subjectsQ = useSubjects();
   const eventsQ = useAcademicEvents();
@@ -129,13 +126,6 @@ const Index = () => {
   const exam = nextExam(exams, now);
   const risks = useMemo(() => subjectsAtRisk(subjects, records), [subjects, records]);
   const average = useMemo(() => overallAverage(subjects, grades), [subjects, grades]);
-  const perSubject = useMemo(
-    () => subjects
-      .map((s) => ({ s, v: subjectAverage(grades.filter((g) => g.subject_id === s.id)) }))
-      .filter((x): x is { s: (typeof subjects)[number]; v: number } => x.v !== null),
-    [subjects, grades],
-  );
-
   const averageShown = useCountUp(average);
   const examDays = useCountUp(exam ? exam.days : null, 700);
   const num = (v: number, d = 1) => v.toLocaleString(language === 'pt' ? 'pt-PT' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -179,108 +169,111 @@ const Index = () => {
     : [hour < 6 || hour >= 20 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon', profile?.first_name || 'there'];
   const weekday = format(now, 'EEEE', { locale }).replace(/-feira$/, '').replace(/^./, (c) => c.toUpperCase());
 
-  const deck = subjects.map((s, i) => {
-    const avg = perSubject.find((x) => x.s.id === s.id)?.v ?? null;
-    return {
-      id: s.slug,
-      label: s.name,
-      face: <SubjectFace index={i} short={subjectShortName(s)} name={s.name} professor={s.professor} stats={avg !== null ? [{ label: t.average, value: num(avg) }] : []} />,
-    };
-  });
-
-  // Começa no meio do baralho, para haver cartões dos dois lados.
-  const activeCard = Math.min(card ?? Math.floor((deck.length - 1) / 2), Math.max(deck.length - 1, 0));
+  // Régua do dia: das 8 às 19, alargada se houver aulas fora disso.
+  const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60;
+  const dayStart = Math.min(8, ...today.map((o) => Math.floor(hourOf(o.start))));
+  const dayEnd = Math.max(19, ...today.map((o) => Math.ceil(hourOf(o.end))));
+  const span = dayEnd - dayStart;
+  const pos = (h: number) => `${Math.min(Math.max(((h - dayStart) / span) * 100, 0), 100)}%`;
+  const nowHour = hourOf(now);
+  const nowInRange = nowHour >= dayStart && nowHour <= dayEnd;
 
   return (
     <DashboardLayout>
-      {/* ── Abertura: as três letras e o baralho das cadeiras ─────────────── */}
-      <section className="relative grid items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <div className="relative">
+      {/* ── Abertura: a saudação de um lado, a hora que importa do outro ──── */}
+      <section className="grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div>
           <p className="t-label mb-5">{format(now, language === 'pt' ? "d 'de' MMMM 'de' yyyy" : 'd MMMM yyyy', { locale })}</p>
-          <h1 className="relative z-[1]">
-            <span className="rise block"><span className="t-heavy block text-[clamp(56px,9.4vw,150px)]">{heavy}</span></span>
-            <span className="rise block" data-d="1"><span className="t-thin block text-[clamp(56px,9.4vw,150px)]">{thin}</span></span>
-          </h1>
-          <span aria-hidden className="t-script draw absolute bottom-[14%] left-[30%] z-[2] whitespace-nowrap text-[clamp(90px,13vw,210px)]" style={{ rotate: '-7deg' }}>
-            {weekday}
-          </span>
-          <p className="relative z-[3] mt-10 max-w-sm text-[17px] leading-relaxed text-[hsl(var(--ink))]">
-            {today.length === 0 ? t.noClasses : t.classesToday(today.length)}{' '}
-            {deadlines.length === 0 ? t.nothingDue : `${today.length > 0 ? `${t.and} ` : ''}${t.due(deadlines.length)}.`}
+          <div className="relative w-fit">
+            <h1 className="relative z-[1]">
+              <span className="rise block"><span className="t-heavy block text-[clamp(44px,5.6vw,92px)]">{heavy}</span></span>
+              <span className="rise block" data-d="1"><span className="t-thin block text-[clamp(44px,5.6vw,92px)]">{thin}</span></span>
+            </h1>
+            <span aria-hidden className="t-script draw absolute bottom-[-0.3em] left-[38%] z-[2] whitespace-nowrap text-[clamp(70px,8vw,132px)]" style={{ rotate: '-7deg' }}>
+              {weekday}
+            </span>
+          </div>
+          <p className="relative z-[3] mt-12 max-w-sm text-[17px] leading-relaxed text-[hsl(var(--ink))]">
+            {subjects.length === 0 ? t.startBody : (
+              <>
+                {today.length === 0 ? t.noClasses : t.classesToday(today.length)}{' '}
+                {deadlines.length === 0 ? t.nothingDue : `${today.length > 0 ? `${t.and} ` : ''}${t.due(deadlines.length)}.`}
+              </>
+            )}
           </p>
+          {subjects.length === 0 && (
+            <button type="button" onClick={() => navigate('/cadeiras')} className="link-line mt-5 text-[15px]"><Plus className="h-4 w-4" />{t.startAction}</button>
+          )}
         </div>
 
-        {subjects.length > 0 ? (
-          <div className="relative hidden lg:block">
-            <Deck3D items={deck} active={activeCard} onActiveChange={setCard} onOpen={(slug) => navigate(`/cadeiras/${slug}`)} cardWidth={270} cardHeight={350} ariaLabel={t.subjects} />
-            <p className="t-label mt-2 text-center">
-              <span className="t-num mr-2 text-[15px]">{activeCard + 1} / {deck.length}</span>
-              {language === 'pt' ? 'Escolhe uma cadeira' : 'Pick a course'}
-            </p>
-          </div>
-        ) : (
-          <div className="border-t hair pt-6">
-            <p className="t-thin text-[40px] normal-case">{t.startTitle}</p>
-            <p className="mt-3 max-w-sm text-muted-foreground">{t.startBody}</p>
-            <button type="button" onClick={() => navigate('/cadeiras')} className="link-line mt-5 text-[15px]"><Plus className="h-4 w-4" />{t.startAction}</button>
+        {subjects.length > 0 && (
+          <div>
+            <Label to="/horario" action={t.schedule}>
+              <span className="inline-flex items-center gap-2">
+                {ongoing && <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />}
+                {ongoing ? t.now : t.next}
+              </span>
+            </Label>
+            {upcoming ? (
+              <div className="flex flex-col gap-x-10 gap-y-4 xl:flex-row xl:items-end">
+                <p className="t-num text-[clamp(110px,15vw,236px)] !leading-[0.8]">{format(upcoming.start, 'HH:mm')}</p>
+                <div className="min-w-0 xl:pb-3">
+                  <p className="text-[clamp(20px,1.9vw,28px)] font-medium leading-tight text-[hsl(var(--ink))]">{upcoming.event.title}</p>
+                  <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[15px] text-muted-foreground">
+                    {upcoming.event.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{upcoming.event.location}</span>}
+                    <span>
+                      {ongoing ? `${t.until} ${format(upcoming.end, 'HH:mm')}` : isSameDay(upcoming.start, now) ? formatDistanceStrict(upcoming.start, now, { addSuffix: true, locale }) : format(upcoming.start, 'EEEE', { locale })}
+                    </span>
+                  </p>
+                </div>
+              </div>
+            ) : <Quiet text={t.freeTitle} />}
           </div>
         )}
       </section>
 
       {subjects.length > 0 && (
         <>
-          {/* ── Três números, separados só por linhas ──────────────────────── */}
-          <section className="mt-16 grid gap-x-12 gap-y-10 md:grid-cols-3">
-            <div>
-              <Label to="/horario" action={t.schedule}>{ongoing ? t.now : t.next}</Label>
-              {upcoming ? (
-                <>
-                  <p className="t-num text-[clamp(64px,7vw,104px)]">{format(upcoming.start, 'HH:mm')}</p>
-                  <p className="mt-4 text-[17px] font-medium leading-snug text-[hsl(var(--ink))]">{upcoming.event.title}</p>
-                  <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-[14px] text-muted-foreground">
-                    {upcoming.event.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{upcoming.event.location}</span>}
-                    <span>
-                      {ongoing ? `${t.until} ${format(upcoming.end, 'HH:mm')}` : isSameDay(upcoming.start, now) ? formatDistanceStrict(upcoming.start, now, { addSuffix: true, locale }) : format(upcoming.start, 'EEEE', { locale })}
+          {/* ── O dia numa régua: as aulas no sítio certo e a hora a andar ──── */}
+          <section className="mt-16">
+            <Label>{t.day}</Label>
+            {today.length === 0 ? <Quiet text={t.dayFree} /> : (
+              <div className="relative pb-9 pt-2">
+                <div className="relative h-[76px]">
+                  {today.map((occ) => {
+                    const over = occ.end.getTime() <= now.getTime();
+                    return (
+                      <div
+                        key={`${occ.event.id}-${occ.start.getTime()}`}
+                        className={cn("bar-grow absolute inset-y-0 flex flex-col justify-between overflow-hidden rounded-[14px] px-3.5 py-2.5", over ? "bg-[hsl(var(--ink)/0.07)]" : "bg-primary")}
+                        style={{ left: pos(hourOf(occ.start)), width: `calc(${((hourOf(occ.end) - hourOf(occ.start)) / span) * 100}% - 4px)` }}
+                        title={`${occ.event.title} · ${format(occ.start, 'HH:mm')}–${format(occ.end, 'HH:mm')}`}
+                      >
+                        <p className={cn("truncate text-[14px] font-medium text-[hsl(var(--ink))]", over && "line-through decoration-1 opacity-60")}>{labelOf(occ.event.subject_id) ?? occ.event.title}</p>
+                        <p className="truncate text-[12px] text-[hsl(var(--ink)/0.7)]">{format(occ.start, 'HH:mm')}{occ.event.location ? ` · ${occ.event.location}` : ''}</p>
+                      </div>
+                    );
+                  })}
+                  {nowInRange && (
+                    <span aria-hidden className="absolute -inset-y-2 z-[2] w-px bg-[hsl(var(--ink))] transition-[left] duration-1000" style={{ left: pos(nowHour) }}>
+                      <i className="absolute -left-[3.5px] -top-1 h-2 w-2 rounded-full bg-[hsl(var(--ink))]" />
                     </span>
-                  </p>
-                </>
-              ) : <Quiet text={t.freeTitle} />}
-            </div>
-
-            <div>
-              <Label to="/trabalhos" action={t.seeAll}>{t.exam}</Label>
-              {exam ? (
-                <>
-                  <p className="flex items-baseline gap-3">
-                    <span className="t-num text-[clamp(64px,7vw,104px)]">{exam.days === 0 ? '0' : Math.round(examDays ?? 0)}</span>
-                    <span className="t-thin text-[28px] normal-case">{exam.days === 0 ? t.today : t.days(exam.days)}</span>
-                  </p>
-                  <p className="mt-4 text-[17px] font-medium leading-snug text-[hsl(var(--ink))]">{exam.item.title}</p>
-                  <p className="mt-1.5 text-[14px] text-muted-foreground">{labelOf(exam.item.subject_id)} · {format(exam.date, language === 'pt' ? "d 'de' MMM, HH:mm" : 'd MMM, HH:mm', { locale })}</p>
-                </>
-              ) : <Quiet text={t.noExam} action={t.addExam} to="/trabalhos" />}
-            </div>
-
-            <div>
-              <Label to="/notas" action={t.seeAll}>{t.average}</Label>
-              {average !== null ? (
-                <>
-                  <p className="flex items-baseline gap-3">
-                    <span className="t-num text-[clamp(64px,7vw,104px)]">{num(averageShown ?? 0)}</span>
-                    <span className="t-thin text-[28px] normal-case">{t.of20}</span>
-                  </p>
-                  <p className="mt-4 text-[14px] text-muted-foreground">
-                    {risks.length === 0
-                      ? (records.length > 0 ? `${t.attendance}: ${t.allGood.toLowerCase()}.` : '')
-                      : risks.slice(0, 2).map((r) => `${subjectShortName(r.subject)} ${r.rate}% (${r.level === 'danger' ? t.below : t.limit})`).join(' · ')}
-                  </p>
-                </>
-              ) : <Quiet text={t.noGrades} action={t.addGrade} to="/notas" />}
-            </div>
+                  )}
+                </div>
+                <div className="relative mt-3 h-px bg-[hsl(var(--ink)/0.18)]">
+                  {Array.from({ length: span + 1 }, (_, i) => dayStart + i).map((h) => (
+                    <span key={h} className={cn("absolute top-0 -translate-x-1/2", (h - dayStart) % 2 === 1 && "hidden sm:block")} style={{ left: pos(h) }}>
+                      <i className="mx-auto block h-2 w-px bg-[hsl(var(--ink)/0.3)]" />
+                      <span className="t-num mt-1.5 block text-[15px] opacity-70">{h}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
 
-          {/* ── Listas: entregas numeradas e o dia ─────────────────────────── */}
-          <section className="mt-16 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          {/* ── Entregas à esquerda; exame e média empilhados à direita ─────── */}
+          <section className="mt-14 grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div>
               <Label to="/trabalhos" action={t.seeAll}>{t.toDeliver}</Label>
               {deadlines.length === 0 ? <Quiet text={t.noDue} action={t.addTask} to="/trabalhos" /> : (
@@ -310,26 +303,39 @@ const Index = () => {
               )}
             </div>
 
-            <div>
-              <Label to="/horario" action={t.schedule}>{t.day}</Label>
-              {today.length === 0 ? <Quiet text={t.dayFree} /> : (
-                <ol>
-                  {today.map((occ) => {
-                    const over = occ.end.getTime() <= now.getTime();
-                    const live = !over && occ.start.getTime() <= now.getTime();
-                    return (
-                      <li key={`${occ.event.id}-${occ.start.getTime()}`} className={cn("flex items-baseline gap-5 border-b hair py-4", over && "opacity-45")}>
-                        <span className="t-num w-[74px] shrink-0 text-[28px]">{format(occ.start, 'HH:mm')}</span>
-                        <div className="min-w-0 flex-1">
-                          <p className={cn("truncate text-[17px] font-medium text-[hsl(var(--ink))]", over && "line-through decoration-1")}>{occ.event.title}</p>
-                          <p className="mt-0.5 text-[13px] text-muted-foreground">{t.until} {format(occ.end, 'HH:mm')}{occ.event.location ? ` · ${occ.event.location}` : ''}</p>
-                        </div>
-                        {live && <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-primary" aria-label={t.now} />}
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
+            <div className="flex flex-col gap-12">
+              <div>
+                <Label to="/trabalhos" action={t.seeAll}>{t.exam}</Label>
+                {exam ? (
+                  <div className="flex items-end justify-between gap-6">
+                    <p className="flex items-baseline gap-3">
+                      <span className="t-num text-[clamp(64px,6.4vw,96px)]">{exam.days === 0 ? '0' : Math.round(examDays ?? 0)}</span>
+                      <span className="t-thin text-[26px] normal-case">{exam.days === 0 ? t.today : t.days(exam.days)}</span>
+                    </p>
+                    <div className="min-w-0 pb-1 text-right">
+                      <p className="truncate text-[17px] font-medium text-[hsl(var(--ink))]">{exam.item.title}</p>
+                      <p className="mt-1 text-[13px] text-muted-foreground">{labelOf(exam.item.subject_id)} · {format(exam.date, language === 'pt' ? "d 'de' MMM, HH:mm" : 'd MMM, HH:mm', { locale })}</p>
+                    </div>
+                  </div>
+                ) : <Quiet text={t.noExam} action={t.addExam} to="/trabalhos" />}
+              </div>
+
+              <div>
+                <Label to="/notas" action={t.seeAll}>{t.average}</Label>
+                {average !== null ? (
+                  <div className="flex items-end justify-between gap-6">
+                    <p className="flex items-baseline gap-3">
+                      <span className="t-num text-[clamp(64px,6.4vw,96px)]">{num(averageShown ?? 0)}</span>
+                      <span className="t-thin text-[26px] normal-case">{t.of20}</span>
+                    </p>
+                    <p className="max-w-[200px] pb-1 text-right text-[13px] leading-relaxed text-muted-foreground">
+                      {risks.length === 0
+                        ? (records.length > 0 ? `${t.attendance}: ${t.allGood.toLowerCase()}.` : '')
+                        : risks.slice(0, 2).map((r) => `${subjectShortName(r.subject)} ${r.rate}% (${r.level === 'danger' ? t.below : t.limit})`).join(' · ')}
+                    </p>
+                  </div>
+                ) : <Quiet text={t.noGrades} action={t.addGrade} to="/notas" />}
+              </div>
             </div>
           </section>
         </>
