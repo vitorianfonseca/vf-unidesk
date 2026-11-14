@@ -104,3 +104,32 @@ Só em resposta a ações. Uma transição por momento, 150–220 ms, respeitand
 - Barra inferior no telemóvel.
 - Retirar o `ClickSpark`.
 - Dados de demonstração por interceção de rede, por o backend estar inacessível.
+
+## Resultado medido (14/11, fim do trabalho)
+
+| | Antes | Depois |
+|---|---|---|
+| Testes | 271 | 361 |
+| Erros de tipos | 0 | 0 |
+| Bloco `SubjectDetail` | 2 177 kB | 192 kB |
+| Cache de instalação da PWA | 13 875 KiB | 1 644 KiB |
+| Bloco principal `index` | 696 kB | 691 kB (não mexido) |
+
+Bugs encontrados e corrigidos pelo caminho:
+
+- Horário: aulas um dia à frente (duas convenções de dia da semana misturadas); domingo caía na sexta na vista mensal.
+- Horário: as tarefas viviam só em memória e perdiam-se ao recarregar.
+- Cadeira inexistente: o estado "não encontrada" nunca aparecia (condição impossível).
+- Painel: botão "Ver Estatísticas Completas" sem ação.
+- Entrada: caixa "Lembrar-me" sem efeito; falha de rede mostrava "Failed to fetch".
+- Cadeiras: o ecrã de erro oferecia "Criar primeira cadeira" sem abrir nada; editar permitia apagar o nome.
+- Classificações: melhor e pior nota sempre a lima e a vermelho; pesos podiam passar de 100 %.
+- Temas personalizados: letra branca sobre amarelo (decisão por luminosidade HSL).
+- Seletor de cor: chaves duplicadas no modo escuro.
+
+Ficou por fazer:
+
+- Recuperação de palavra-passe (não existe; precisa do backend para ser testada).
+- Dados já gravados pelo horário antigo: aulas criadas na grelha ficaram guardadas um dia antes do pretendido e vão aparecer um dia antes. Sem acesso ao backend não foi possível corrigi-los.
+- Separadores "Exames e trabalhos" e "Presenças" dentro da cadeira, Definições e Admin só receberam as mudanças transversais (cores, tipografia, botões).
+- 179 avisos de lint (eram 177).

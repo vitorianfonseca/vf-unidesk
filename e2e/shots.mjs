@@ -44,6 +44,7 @@ const SCREENS = [
   { name: 'cadeira-classificacoes', path: '/cadeiras/pa', tab: /Classificações|Grades/ },
   { name: 'cadeira-exames', path: '/cadeiras/pa', tab: /Exames/ },
   { name: 'cadeira-presencas', path: '/cadeiras/sgi', tab: /Presenças|Attendance/ },
+  { name: 'cadeira-inexistente', path: '/cadeiras/nao-existe', expectMissing: true },
   { name: 'horario', path: '/horario' },
   { name: 'trabalhos', path: '/trabalhos' },
   { name: 'notas', path: '/notas' },
@@ -69,6 +70,8 @@ const problems = [];
 
 for (const screen of SCREENS) {
   if (only.length && !only.includes(screen.name)) continue;
+  // Numa conta vazia não há cadeiras para abrir: esses ecrãs ficam cobertos por 'cadeira-inexistente'.
+  if (state === 'empty' && screen.path.startsWith('/cadeiras/') && !screen.expectMissing) continue;
 
   const context = await browser.newContext({
     viewport: { width, height: width < 768 ? 844 : 900 },
@@ -85,6 +88,8 @@ for (const screen of SCREENS) {
     const text = msg.text();
     if (IGNORED_CONSOLE.some((re) => re.test(text))) return;
     if (state === 'offline' && /Failed to load resource|net::ERR|fetch/i.test(text)) return;
+    // Pedir uma cadeira que não existe devolve 406; é o que este ecrã testa.
+    if (screen.expectMissing && /406/.test(text)) return;
     errors.push(text);
   });
   page.on('pageerror', (err) => errors.push(`exceção: ${err.message}`));

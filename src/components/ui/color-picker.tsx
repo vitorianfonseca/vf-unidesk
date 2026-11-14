@@ -52,7 +52,8 @@ function hexToHsv(hex: string): { h: number; s: number; v: number } {
 }
 
 export function ColorPicker({ value, onChange, presetColors }: ColorPickerProps) {
-  const themePresets = useMemo(() => [
+  // Sem repetições: no modo escuro várias cores do tema coincidem e geravam chaves duplicadas.
+  const themePresets = useMemo(() => Array.from(new Set([
     getCssColorAsHex('--primary'),
     getCssColorAsHex('--event-delivery', '#3B82F6'),
     getCssColorAsHex('--event-personal', '#14B8A6'),
@@ -65,7 +66,7 @@ export function ColorPicker({ value, onChange, presetColors }: ColorPickerProps)
     getCssColorAsHex('--event-class', '#6B7280'),
     getCssColorAsHex('--foreground', '#4B5563'),
     getCssColorAsHex('--muted-foreground', '#9CA3AF'),
-  ], []);
+  ])), []);
 
   const resolvedPresets = presetColors || themePresets;
   const initialHsv = hexToHsv(value || '#3B82F6');

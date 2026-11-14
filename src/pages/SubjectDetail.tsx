@@ -984,24 +984,26 @@ export default function SubjectDetail() {
     return found ? found.color : 'text-muted-foreground';
   };
 
-  // Error state
-  if (!subjectLoading && !subject && subjectId) {
+  // Cadeira inexistente (ligação antiga, cadeira eliminada) ou que não chegou a carregar.
+  // Antes a condição incluía `subjectId`, que só existe quando há cadeira: nunca era verdadeira
+  // e via-se um espaço de notas vazio com botões que não tinham onde gravar.
+  if (!subjectLoading && !subject) {
     return (
-      <div className="h-screen bg-background flex overflow-hidden">
-        <div className="flex-1 flex flex-col items-center justify-center">
-          <div className="text-center max-w-md p-8">
-            <div className="text-6xl mb-4">⚠️</div>
-            <h1 className="text-2xl font-bold mb-2">Cadeira não encontrada</h1>
-            <p className="text-muted-foreground mb-6">
-              A cadeira não foi encontrada na base de dados.
-            </p>
-            <Button onClick={() => navigate('/cadeiras')}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Voltar para Cadeiras
+      <main className="flex h-screen items-center justify-center bg-background px-6">
+        <div className="max-w-md text-center">
+          <h1 className="text-[28px] font-semibold leading-tight">Não encontrámos esta cadeira</h1>
+          <p className="mt-2 text-muted-foreground">
+            Pode ter sido eliminada, ou a ligação está errada. Se estás sem internet, volta a tentar quando tiveres ligação.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <Button onClick={() => queryClient.invalidateQueries({ queryKey: ['subjects'] })}>Tentar outra vez</Button>
+            <Button variant="primary" onClick={() => navigate('/cadeiras')}>
+              <ArrowLeft />
+              Ver as minhas cadeiras
             </Button>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
