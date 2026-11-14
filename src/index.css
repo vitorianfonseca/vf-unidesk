@@ -212,3 +212,40 @@
   /* Gráficos mais escuros */
 }
 
+
+@layer components {
+  /* O marcador sobre texto: a assinatura do Unidesk. Usa-se em factos
+     (uma hora, um número), nunca para decorar. */
+  .marker {
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    padding: 0.02em 0.22em;
+    margin: 0 -0.04em;
+    border-radius: 0.14em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Rótulo de secção: pequeno, em minúsculas, sem espaçamento forçado. */
+  .section-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* Números que têm de alinhar em coluna. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
