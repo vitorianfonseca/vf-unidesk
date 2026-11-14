@@ -176,7 +176,7 @@ export function AppSidebar({
           <>
             <span
               title={titleTooltip}
-              className={cn("whitespace-nowrap text-foreground", title ? "text-[20px] font-semibold tracking-tight" : "wordmark text-[24px]")}
+              className="text-[20px] font-semibold tracking-tight text-foreground whitespace-nowrap"
             >
               {title || 'Unidesk'}
             </span>

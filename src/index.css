@@ -449,17 +449,15 @@
     animation: ambient-b 32s ease-in-out infinite;
   }
 
-  /* O wordmark: serifa de alto contraste, apertada. */
+  /* O wordmark: a mesma letra a pincel do portfolio (Kolker Brush), em preto. */
   .wordmark {
-    font-family: 'Bodoni Moda Variable', 'Playfair Display', 'Didot', serif;
-    font-optical-sizing: auto;
-    font-weight: 500;
-    letter-spacing: -0.045em;
-    line-height: 0.9;
-    color: hsl(220 13% 24%);
+    font-family: 'Kolker Brush', 'Brush Script MT', cursive;
+    font-weight: 400;
+    line-height: 1;
+    color: hsl(30 8% 10%);
   }
   .dark .wordmark {
-    color: hsl(0 0% 88%);
+    color: hsl(0 0% 92%);
   }
 
   /* Revelação única, de baixo para cima. */
@@ -485,8 +483,8 @@
   50% { transform: translate3d(60px, -80px, 0) scale(0.92); }
 }
 @keyframes reveal-up {
-  from { clip-path: inset(0 0 100% 0); transform: translate3d(0, 28px, 0); }
-  to { clip-path: inset(-10% -5% -10% -5%); transform: translate3d(0, 0, 0); }
+  from { clip-path: inset(-40% -20% 140% -20%); transform: translate3d(0, 28px, 0); }
+  to { clip-path: inset(-40% -20% -40% -20%); transform: translate3d(0, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -48,7 +48,7 @@ export function WelcomeHero() {
         className="pointer-events-none absolute inset-y-0 right-6 hidden select-none items-center lg:flex xl:right-10"
       >
         <span
-          className="wordmark reveal-up block text-[clamp(72px,8.6vw,148px)] uppercase"
+          className="wordmark reveal-up block whitespace-nowrap pr-4 text-[clamp(120px,15vw,250px)]"
           style={{ translate: 'calc(var(--px, 0) * -14px) calc(var(--py, 0) * -8px)', transition: 'translate 0.5s cubic-bezier(0.16, 1, 0.3, 1)' }}
         >
           Unidesk
