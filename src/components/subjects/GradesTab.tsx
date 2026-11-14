@@ -218,7 +218,7 @@ export const GradesTab = forwardRef<GradesTabRef, GradesTabProps>(function Grade
                   <p className="text-xs text-muted-foreground">Pior nota</p>
                   <p
                     className="text-xl font-bold"
-                    style={{ color: 'hsl(var(--destructive))' }}
+                    style={{ color: gradeColor(Math.min(...grades.map(g => (g.grade / (g.max_grade || 20)) * 20))) }}
                   >
                     {Math.min(...grades.map(g => (g.grade / (g.max_grade || 20)) * 20)).toFixed(1)}
                   </p>
