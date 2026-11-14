@@ -45,3 +45,7 @@ memory/
 scripts/screenshots.mjs
 "CleanShot 2026-02-28 at 18.46.26@2x.png"
 "CleanShot 2026-03-01 at 15.34.20@2x.png"
+
+# Capturas e ficheiros de sessões de browser
+e2e/out/
+.playwright-mcp/

@@ -14,7 +14,8 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "seed:example": "node scripts/seed-with-auth.mjs",
-    "crawl": "node scraper/crawl_courses.js"
+    "crawl": "node scraper/crawl_courses.js",
+    "shots": "node e2e/shots.mjs"
   },
   "dependencies": {
     "@blocknote/core": "0.47.0",
