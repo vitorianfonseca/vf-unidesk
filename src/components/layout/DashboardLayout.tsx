@@ -2,6 +2,7 @@ import { ReactNode, useState, useCallback, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { AppSidebar, SIDEBAR_DEFAULT_WIDTH } from "./AppSidebar";
 import { GlassRail, RAIL_SPACE } from "./GlassRail";
+import { CursorDot } from "@/components/motion/CursorDot";
 import { AppHeader } from "./AppHeader";
 import { SectionErrorBoundary } from "@/components/error";
 
@@ -53,8 +54,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="ambient" aria-hidden />
+    <div className="min-h-screen overflow-x-clip bg-background">
+      <CursorDot />
       {/* Computador: calha de vidro. Telemóvel: o menu deslizante de sempre. */}
       {isMobile ? (
         <AppSidebar
@@ -71,7 +72,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       )}
       <div className="relative z-10" style={{ marginLeft: isMobile ? 0 : RAIL_SPACE }}>
         {isMobile && <AppHeader onMenuClick={() => setMobileSidebarOpen(true)} />}
-        <main key={location.pathname} className="page-in mx-auto w-full max-w-[1320px] px-4 py-5 md:px-8 md:py-8">
+        <main key={location.pathname} className="page-in mx-auto w-full max-w-[1440px] px-5 pb-16 pt-6 md:px-10 md:pt-9">
           <SectionErrorBoundary sectionName="Conteúdo">
             {children}
           </SectionErrorBoundary>

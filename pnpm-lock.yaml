@@ -20,9 +20,6 @@ importers:
       '@floating-ui/react':
         specifier: ^0.27.18
         version: 0.27.18(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@fontsource-variable/bodoni-moda':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@fontsource/kolker-brush':
         specifier: ^5.3.0
         version: 5.3.0
@@ -1138,9 +1135,6 @@ packages:
 
   '@floating-ui/utils@0.2.10':
     resolution: {integrity: sha512-aGTxbpbg8/b5JfU1HXSrbH3wXZuLPJcNEcZQFMxLs3oSzgtVu6nFPkbbGGUvBcUjKV2YyB9Wxxabo+HEH9tcRQ==}
-
-  '@fontsource-variable/bodoni-moda@5.3.0':
-    resolution: {integrity: sha512-yTDXk4+/J8I20KjtkHBbXDQNeE5PR3BZa0gv/YRza+kyxsz+mmg0la/n/hsr6+WvSfVP7Lc8lRTjHGIYwBW43A==}
 
   '@fontsource/kolker-brush@5.3.0':
     resolution: {integrity: sha512-iVqCZshYVYenvfJqUGVfohUwc54vGY2kxPTGBxhRDfqIHGdoJ2mjWqjgmd8NEvNnuCf3HUJaYakvEmfKCtd/1g==}
@@ -6618,8 +6612,6 @@ snapshots:
       tabbable: 6.4.0
 
   '@floating-ui/utils@0.2.10': {}
-
-  '@fontsource-variable/bodoni-moda@5.3.0': {}
 
   '@fontsource/kolker-brush@5.3.0': {}
 

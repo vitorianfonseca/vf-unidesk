@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { PageTitle } from '@/components/editorial/PageTitle';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useGrades, useCreateGrade, useUpdateGrade, useDeleteGrade } from '@/hooks/use-grades';
@@ -370,7 +371,7 @@ export default function Grades() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">{pt ? 'Notas' : 'Grades'}</h1>
+            <PageTitle size="md" heavy={pt ? 'As tuas' : 'Your'} thin={pt ? 'Notas' : 'Grades'} script={pt ? 'média' : 'average'} className="mb-3" />
             <p className="text-sm text-muted-foreground mt-0.5">
               {pt ? 'Acompanha o teu desempenho académico' : 'Track your academic performance'}
             </p>

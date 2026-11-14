@@ -194,7 +194,7 @@ export default function Auth() {
       <div className="w-full max-w-md relative z-10">
         {/* Logo */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-foreground tracking-tight mb-2">Unidesk</h1>
+          <h1 className="t-script !text-[hsl(var(--ink))] text-[104px] leading-[0.8]">Unidesk</h1>
           <p className="text-muted-foreground">
             {isRecovery ? 'Escolhe uma password nova' : isLogin ? 'Entra na tua conta' : 'Cria a tua conta'}
           </p>

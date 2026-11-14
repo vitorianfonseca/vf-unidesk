@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PageTitle } from '@/components/editorial/PageTitle';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { examSchema } from '@/schemas/exams.schema';
@@ -322,9 +323,7 @@ export default function Assignments() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">
-              {pt ? 'Exames & Trabalhos' : 'Exams & Assignments'}
-            </h1>
+            <PageTitle size="md" heavy={pt ? 'Exames' : 'Exams'} thin={pt ? '&Trabalhos' : '&Assignments'} script={pt ? 'prazos' : 'deadlines'} className="mb-3" />
             <p className="text-sm text-muted-foreground mt-0.5">
               {pt ? 'Datas, prazos e o que está por fazer' : "Dates, deadlines and what's left to do"}
             </p>

@@ -270,7 +270,7 @@ export default function Onboarding() {
       <div className="w-full max-w-lg relative z-10">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">Unidesk</h1>
+          <h1 className="t-script !text-[hsl(var(--ink))] text-[104px] leading-[0.8]">Unidesk</h1>
           <p className="text-muted-foreground mt-2">
             Vamos personalizar a tua experiência
           </p>

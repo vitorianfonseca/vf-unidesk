@@ -1,4 +1,5 @@
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { PageTitle } from '@/components/editorial/PageTitle';
 import { useLanguage } from "@/hooks/useLanguage";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useExams } from "@/hooks/use-exams";
@@ -746,7 +747,7 @@ const Schedule = () => {
       <div className="mb-4 sm:mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">{t('schedule.title')}</h1>
+            <PageTitle size="md" heavy={language === 'pt' ? 'O teu' : 'Your'} thin={language === 'pt' ? 'Horário' : 'Schedule'} script={language === 'pt' ? 'semana' : 'week'} className="mb-3" />
             <p className="text-muted-foreground mt-1 hidden sm:block">{t('schedule.subtitle')}</p>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">

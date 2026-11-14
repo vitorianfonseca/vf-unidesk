@@ -2,7 +2,6 @@ import { createRoot } from "react-dom/client";
 import * as Sentry from "@sentry/react";
 import App from "./App.tsx";
 import "@fontsource/kolker-brush/latin-400.css";
-import "@fontsource-variable/bodoni-moda";
 import "./index.css";
 
 // Initialize Sentry error tracking

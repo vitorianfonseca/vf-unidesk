@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PageTitle } from '@/components/editorial/PageTitle';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useToast } from '@/hooks/use-toast';
@@ -456,9 +457,7 @@ export default function Attendance() {
       <DashboardLayout>
         <div className="space-y-6 animate-fade-in">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">
-              {language === 'pt' ? 'Presenças' : 'Attendance'}
-            </h1>
+            <PageTitle size="md" heavy={language === 'pt' ? 'As tuas' : 'Your'} thin={language === 'pt' ? 'Presenças' : 'Attendance'} script={language === 'pt' ? 'faltas' : 'absences'} className="mb-3" />
             <p className="text-muted-foreground">
               {language === 'pt' ? 'Controlo de assiduidade por cadeira' : 'Attendance tracking by subject'}
             </p>
@@ -488,9 +487,7 @@ export default function Attendance() {
       <div className="space-y-6 animate-fade-in">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">
-              {language === 'pt' ? 'Presenças' : 'Attendance'}
-            </h1>
+            <PageTitle size="md" heavy={language === 'pt' ? 'As tuas' : 'Your'} thin={language === 'pt' ? 'Presenças' : 'Attendance'} script={language === 'pt' ? 'faltas' : 'absences'} className="mb-3" />
             <p className="text-muted-foreground">
               {language === 'pt' ? 'Controlo de assiduidade por cadeira' : 'Attendance tracking by subject'}
             </p>

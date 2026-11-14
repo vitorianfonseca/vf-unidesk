@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { PageTitle } from '@/components/editorial/PageTitle';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -165,7 +166,7 @@ export default function Settings() {
           </button>
         )}
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{t('settings.title')}</h1>
+          <PageTitle size="md" heavy={language === 'pt' ? 'As tuas' : 'Your'} thin={language === 'pt' ? 'Definições' : 'Settings'} script={language === 'pt' ? 'perfil' : 'profile'} className="mb-3" />
           <p className="text-muted-foreground">{t('settings.subtitle')}</p>
         </div>
 

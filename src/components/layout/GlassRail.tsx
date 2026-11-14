@@ -14,7 +14,7 @@ import { GlobalSearch } from "./GlobalSearch";
 import { NotificationsDropdown } from "./NotificationsDropdown";
 
 /** Largura da calha mais a folga à esquerda e à direita: é o espaço que o conteúdo tem de deixar. */
-export const RAIL_SPACE = 104;
+export const RAIL_SPACE = 100;
 
 const ITEM = 44;
 const GAP = 6;
@@ -62,15 +62,15 @@ export function GlassRail() {
     <TooltipProvider delayDuration={60}>
       <aside
         aria-label={pt ? 'Navegação principal' : 'Main navigation'}
-        className="glass-sidebar fixed bottom-4 left-4 top-4 z-30 flex w-[68px] flex-col items-center rounded-full py-3"
+        className="glass-sidebar fixed left-5 top-1/2 z-30 flex w-[64px] -translate-y-1/2 flex-col items-center gap-0 rounded-full py-3"
       >
         <Tip label="Unidesk">
           <Link
             to="/"
             aria-label="Unidesk"
-            className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_16px_-6px_hsl(var(--primary))] transition-transform duration-300 hover:rotate-[-8deg] hover:scale-105"
+            className="mb-2 flex h-11 w-11 items-center justify-center rounded-full text-[hsl(var(--ink))] transition-transform duration-300 hover:rotate-[-8deg] hover:scale-110"
           >
-            <span className="wordmark translate-y-[2px] text-[30px]">U</span>
+            <span className="t-script translate-y-[3px] !text-[hsl(var(--ink))] text-[38px]">U</span>
           </Link>
         </Tip>
 
@@ -87,7 +87,7 @@ export function GlassRail() {
           {activeIndex >= 0 && (
             <span
               aria-hidden
-              className="absolute left-0 top-0 h-11 w-11 rounded-full bg-card shadow-[0_4px_14px_-4px_hsl(var(--ink)/0.3)] ring-1 ring-primary/50 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              className="absolute left-0 top-0 h-11 w-11 rounded-full bg-primary transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
               style={{ transform: `translateY(${activeIndex * (ITEM + GAP)}px)` }}
             />
           )}
@@ -103,7 +103,9 @@ export function GlassRail() {
           })}
         </nav>
 
-        <div className="mt-auto flex flex-col items-center" style={{ gap: GAP }}>
+        <span aria-hidden className="my-2 h-px w-6 bg-foreground/15" />
+
+        <div className="flex flex-col items-center" style={{ gap: GAP }}>
           <Tip label={pt ? 'Notificações' : 'Notifications'}>
             <span className="flex h-11 w-11 items-center justify-center [&_button]:rounded-full">
               <NotificationsDropdown />
@@ -115,7 +117,7 @@ export function GlassRail() {
             </button>
           </Tip>
           <Tip label={t('nav.settings')}>
-            <NavLink to="/definicoes" aria-label={t('nav.settings')} aria-current={pathname === '/definicoes' ? 'page' : undefined} className={cn("rail-btn", pathname === '/definicoes' && "bg-card shadow-sm ring-1 ring-primary/50")}>
+            <NavLink to="/definicoes" aria-label={t('nav.settings')} aria-current={pathname === '/definicoes' ? 'page' : undefined} className={cn("rail-btn", pathname === '/definicoes' && "bg-primary")}>
               <Settings className="h-[19px] w-[19px]" strokeWidth={1.75} />
             </NavLink>
           </Tip>

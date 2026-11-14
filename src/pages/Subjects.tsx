@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { SubjectsHero } from '@/components/subjects/SubjectsHero';
+import { PageHero } from '@/components/editorial/PageHero';
+import { SubjectFace } from '@/components/editorial/SubjectFace';
+import { Deck3D } from '@/components/motion/Deck3D';
+import { subjectShortName } from '@/lib/subject-color';
 import { useLanguage } from '@/hooks/useLanguage';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -14,14 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Folder, Plus, Search, ChevronRight, MoreVertical, Trash2, Edit, FileText, GraduationCap, GripVertical } from 'lucide-react';
+import { Plus, ChevronRight, Trash2, Edit } from 'lucide-react';
 import { useSubjects, useCreateSubject, useDeleteSubject, useUpdateSubject } from '@/hooks/use-subjects';
 import { useSubjectNotes } from '@/hooks/use-notes';
 import { useSubjectGrades } from '@/hooks/use-grades';
@@ -47,31 +42,14 @@ function parseMinAttendancePct(value: string): number | null {
   return rounded;
 }
 
-function SubjectCardStats({ subjectId }: { subjectId: string }) {
-  const { data: notes = [] } = useSubjectNotes(subjectId);
-  const { subjectAverage } = useSubjectGrades(subjectId);
-
-  if (notes.length === 0 && subjectAverage === null) return null;
-
-  return (
-    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-      {notes.length > 0 && (
-        <span className="flex items-center gap-1">
-          <FileText className="h-3 w-3" />
-          {notes.length} {notes.length === 1 ? 'nota' : 'notas'}
-        </span>
-      )}
-      {subjectAverage !== null && (
-        <span className={cn(
-          "flex items-center gap-1 font-medium",
-          subjectAverage >= 10 ? "text-green-600" : "text-red-500"
-        )}>
-          <GraduationCap className="h-3 w-3" />
-          {subjectAverage.toFixed(1)} val
-        </span>
-      )}
-    </div>
-  );
+function SubjectDeckFace({ subject, index }: { subject: Subject; index: number }) {
+  const { data: notes = [] } = useSubjectNotes(subject.id);
+  const { subjectAverage } = useSubjectGrades(subject.id);
+  const stats = [
+    ...(subjectAverage !== null ? [{ label: 'Média', value: subjectAverage.toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }] : []),
+    { label: notes.length === 1 ? 'nota' : 'notas', value: String(notes.length) },
+  ];
+  return <SubjectFace index={index} short={subjectShortName(subject)} name={subject.name} professor={subject.professor} stats={stats} />;
 }
 
 export default function Subjects() {
@@ -82,7 +60,7 @@ export default function Subjects() {
   const { resolvedTheme } = useTheme();
   const { colorTheme, customColor } = useColorTheme();
 
-  const [searchQuery, setSearchQuery] = useState('');
+  const searchQuery = '';
   const [isCreatingSubject, setIsCreatingSubject] = useState(false);
 
   // Recalculate theme color when light/dark mode or color theme changes.
@@ -134,6 +112,10 @@ export default function Subjects() {
     s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (s.abbreviation || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const safeIndex = Math.min(activeIndex ?? Math.floor((filteredSubjects.length - 1) / 2), Math.max(filteredSubjects.length - 1, 0));
+  const current = filteredSubjects[safeIndex];
 
   const handleSubjectDragStart = (e: React.DragEvent, id: string) => {
     setDraggedId(id);
@@ -333,124 +315,87 @@ export default function Subjects() {
 
   return (
     <DashboardLayout>
-      <SubjectsHero />
-      <div className="space-y-4 animate-fade-in">
-        {/* Info bar with count and actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">{subjects?.length || 0}</span>
-            <span>{language === 'pt' ? (subjects?.length === 1 ? 'cadeira' : 'cadeiras') : (subjects?.length === 1 ? 'subject' : 'subjects')}</span>
-            {searchQuery && (
-              <>
-                <span>•</span>
-                <span>{filteredSubjects.length} {language === 'pt' ? 'resultados' : 'results'}</span>
-              </>
-            )}
-          </div>
-          <div className="flex items-center gap-2 sm:ml-auto">
-            <div className="relative flex-1 sm:flex-none">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder={language === 'pt' ? 'Pesquisar...' : 'Search...'}
-                className="pl-9 w-full sm:w-56"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-            <Button onClick={() => setIsCreatingSubject(true)} className="shrink-0">
-              <Plus className="h-4 w-4 mr-2" />
-              {language === 'pt' ? 'Nova Cadeira' : 'New Subject'}
-            </Button>
-          </div>
-        </div>
-
-        {filteredSubjects.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredSubjects.map((subject, index) => {
-              const subjectColor = subject.color || themeColor;
-              return (
-              <Card
-                key={subject.id}
-                draggable
-                onDragStart={(e) => handleSubjectDragStart(e, subject.id)}
-                onDragOver={(e) => handleSubjectDragOver(e, subject.id)}
-                onDragEnd={handleSubjectDragEnd}
-                className="p-4 group animate-fade-in transition-[box-shadow,background-color,border-color,transform] duration-200 ease-out hover:shadow-md hover:bg-muted hover:-translate-y-0.5"
-                style={{
-                  animationDelay: `${index * 30}ms`,
-                  animationFillMode: 'backwards',
-                  borderLeft: `3px solid ${subjectColor}`,
-                  opacity: draggedId === subject.id ? 0.4 : 1,
-                }}
-                onClick={() => navigate(`/cadeiras/${subject.slug}`)}
-              >
-                <div className="flex items-start gap-3">
-                  <GripVertical className="h-4 w-4 shrink-0 mt-1 text-muted-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab" onClick={e => e.stopPropagation()} />
-                  <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 group-hover:scale-110 bg-secondary text-muted-foreground"
+      <PageHero
+        heavy={language === 'pt' ? 'As tuas' : 'Your'}
+        thin={language === 'pt' ? 'Cadeiras' : 'Courses'}
+        script={current ? (current.abbreviation || current.name).slice(0, 14) : undefined}
+        meta={language === 'pt'
+          ? `${subjects?.length || 0} ${subjects?.length === 1 ? 'cadeira' : 'cadeiras'} neste semestre. Usa as setas ou clica num cartão.`
+          : `${subjects?.length || 0} ${subjects?.length === 1 ? 'course' : 'courses'} this semester. Use the arrow keys or click a card.`}
+        actions={
+          <button type="button" className="link-line text-[15px]" onClick={() => setIsCreatingSubject(true)}>
+            <Plus className="h-4 w-4" />
+            {language === 'pt' ? 'Nova cadeira' : 'New subject'}
+          </button>
+        }
+      />
+      <div>
+        {filteredSubjects.length > 0 && current ? (
+          <div className="grid items-center gap-10 lg:grid-cols-[230px_minmax(0,1fr)]">
+            {/* Índice numerado; arrasta para reordenar */}
+            <ol className="order-2 lg:order-1">
+              {filteredSubjects.map((subject, index) => (
+                <li
+                  key={subject.id}
+                  draggable
+                  onDragStart={(e) => handleSubjectDragStart(e, subject.id)}
+                  onDragOver={(e) => handleSubjectDragOver(e, subject.id)}
+                  onDragEnd={handleSubjectDragEnd}
+                  style={{ opacity: draggedId === subject.id ? 0.4 : 1 }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActiveIndex(index)}
+                    onDoubleClick={() => navigate(`/cadeiras/${subject.slug}`)}
+                    className={cn(
+                      "group flex w-full items-baseline gap-4 py-2 text-left transition-[padding,color] duration-300 ease-out",
+                      index === safeIndex ? "pl-2 text-[hsl(var(--ink))]" : "text-muted-foreground hover:pl-2 hover:text-[hsl(var(--ink))]",
+                    )}
                   >
-                    {(subject.abbreviation || subject.name).substring(0, 3).toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold truncate">{subject.name}</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {subject.professor || <span className="italic opacity-60">Por preencher</span>}
-                    </p>
-                    <SubjectCardStats subjectId={subject.id} />
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={(e) => handleEditSubject(subject, e)}>
-                          <Edit className="mr-2 h-4 w-4" />
-                          Editar
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={(e) => handleDeleteSubject(subject.id, subject.name, e)}
-                          className="text-destructive"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Eliminar
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <ChevronRight className="h-5 w-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
-                  </div>
-                </div>
-              </Card>
-              );
-            })}
+                    <span className="t-num w-6 text-[14px] !text-inherit">{String(index + 1).padStart(2, '0')}</span>
+                    <span className={cn("truncate text-[16px]", index === safeIndex && "font-medium")}>{subject.abbreviation || subject.name}</span>
+                    <span className={cn("h-px flex-1 origin-left bg-primary transition-transform duration-500", index === safeIndex ? "scale-x-100" : "scale-x-0")} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+
+            <div className="order-1 min-w-0 lg:order-2">
+              <Deck3D
+                ariaLabel={language === 'pt' ? 'Cadeiras' : 'Courses'}
+                items={filteredSubjects.map((subject, index) => ({
+                  id: subject.slug,
+                  label: subject.name,
+                  face: <SubjectDeckFace subject={subject} index={index} />,
+                }))}
+                active={safeIndex}
+                onActiveChange={setActiveIndex}
+                onOpen={(slug) => navigate(`/cadeiras/${slug}`)}
+                cardWidth={300}
+                cardHeight={390}
+              />
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+                <span className="t-num text-[18px]">{safeIndex + 1} / {filteredSubjects.length}</span>
+                <button type="button" className="link-line text-[15px]" onClick={() => navigate(`/cadeiras/${current.slug}`)}>
+                  {language === 'pt' ? 'Abrir' : 'Open'} <ChevronRight className="h-4 w-4" />
+                </button>
+                <button type="button" className="link-line text-[15px]" onClick={(e) => handleEditSubject(current, e)}>
+                  <Edit className="h-3.5 w-3.5" /> {language === 'pt' ? 'Editar' : 'Edit'}
+                </button>
+                <button type="button" className="link-line text-[15px] !text-destructive" onClick={(e) => handleDeleteSubject(current.id, current.name, e)}>
+                  <Trash2 className="h-3.5 w-3.5" /> {language === 'pt' ? 'Eliminar' : 'Delete'}
+                </button>
+              </div>
+            </div>
           </div>
         ) : (
-          <Card className="p-12 text-center animate-fade-in">
-            <Folder className="h-16 w-16 mx-auto text-muted-foreground/30 mb-4 animate-bounce-in" />
-            <p className="text-muted-foreground mb-2">
-              {searchQuery
-                ? 'Nenhuma cadeira encontrada'
-                : 'Ainda não tens cadeiras'}
-            </p>
-            <p className="text-sm text-muted-foreground/70 mb-4">
-              {searchQuery
-                ? 'Tenta outro termo de pesquisa'
-                : 'Cria a tua primeira cadeira para começar'}
-            </p>
-            {!searchQuery && (
-              <Button onClick={() => setIsCreatingSubject(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Criar primeira cadeira
-              </Button>
-            )}
-          </Card>
+          <div className="border-t hair pt-8">
+            <p className="t-thin text-[48px] normal-case">{language === 'pt' ? 'Ainda não tens cadeiras' : 'No courses yet'}</p>
+            <p className="mt-3 max-w-sm text-muted-foreground">{language === 'pt' ? 'Cria a primeira para começares a guardar notas, exames e presenças.' : 'Create your first one to start keeping notes, exams and attendance.'}</p>
+            <button type="button" className="link-line mt-5 text-[15px]" onClick={() => setIsCreatingSubject(true)}>
+              <Plus className="h-4 w-4" /> {language === 'pt' ? 'Criar primeira cadeira' : 'Create first course'}
+            </button>
+          </div>
         )}
 
         {/* Dialog for creating new subject */}

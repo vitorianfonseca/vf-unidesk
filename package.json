@@ -23,7 +23,6 @@
     "@blocknote/mantine": "0.47.0",
     "@blocknote/react": "0.47.0",
     "@floating-ui/react": "^0.27.18",
-    "@fontsource-variable/bodoni-moda": "^5.3.0",
     "@fontsource/kolker-brush": "^5.3.0",
     "@hookform/resolvers": "^3.10.0",
     "@monaco-editor/react": "^4.7.0",
